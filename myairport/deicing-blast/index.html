@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>De-Icing Blast｜冬季除冰大作戰</title>
+  <style>
+    :root {
+      --bg: #070d16;
+      --panel: #131c2a;
+      --border: #2c3e55;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --orange: #f97316;
+      --orange-lt: #fb923c;
+      --emerald: #10b981;
+      --emerald-lt: #34d399;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ============ STRICT 3-SECTION 100dvh FLEX LAYOUT ============ */
+    #app {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 0 70px rgba(0, 0, 0, 0.95);
+    }
+
+    /* Section 1: Compact Top HUD Bar */
+    .hud {
+      flex: 0 0 auto;
+      min-height: 46px;
+      padding: calc(4px + var(--safe-t)) 7px 5px;
+      background: linear-gradient(180deg, #070d16 0%, #101a28 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 30;
+    }
+    .hud-g { display: flex; align-items: center; gap: 3px; min-width: 0; }
+    .hud-c { flex: 1 1 auto; justify-content: center; overflow: hidden; }
+    .pill {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2.5px 5px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+    .pill.lv {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: rgba(251, 146, 60, 0.6);
+      color: #fed7aa;
+    }
+    .pill.lv.t10 {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+    .pill.ice { border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .pill.anti { border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+    .pill.anti.dim { opacity: 0.45; }
+    .pill.tank.low { border-color: #f87171; color: #fecaca; background: rgba(127, 29, 29, 0.72); animation: pulseRed 0.55s infinite alternate; }
+    .pill.timer.warn { border-color: #f87171; color: #fecaca; background: rgba(127, 29, 29, 0.72); animation: pulseRed 0.55s infinite alternate; }
+    @keyframes pulseRed { from { opacity: 0.72; } to { opacity: 1; } }
+    .shields { font-size: 11px; letter-spacing: 0.5px; white-space: nowrap; }
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #172233;
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Section 2: Unobstructed Viewport Canvas */
+    .stage {
+      flex: 1 1 0;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: #070d16;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Floating Station Tabs */
+    .station-bar {
+      position: absolute;
+      top: 6px;
+      left: 7px;
+      right: 7px;
+      z-index: 15;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .st-tab {
+      border: 1.5px solid rgba(148, 163, 184, 0.4);
+      background: rgba(9, 15, 26, 0.84);
+      color: #cbd5e1;
+      border-radius: 9px;
+      padding: 5px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .st-tab.active {
+      border-color: var(--orange-lt);
+      background: rgba(30, 41, 59, 0.94);
+      color: #f8fafc;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.35);
+    }
+    .st-tab .n { font-size: 9.5px; font-weight: 900; }
+    .st-tab .p { font-size: 8.5px; font-weight: 800; color: #38bdf8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .st-tab .p.ok { color: #34d399; }
+
+    /* Wind & Anomaly Strip */
+    .sub-strip {
+      position: absolute;
+      top: 48px;
+      left: 8px;
+      right: 8px;
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .wind-pill {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(7, 13, 22, 0.82);
+      border: 1px solid #475569;
+      color: #fde68a;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .wind-pill.gust {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.88);
+      color: #fecaca;
+      animation: pulseRed 0.25s infinite alternate;
+    }
+    .anom-wrap { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+    .anom-pill {
+      font-size: 8px;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(127, 29, 29, 0.78);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      white-space: nowrap;
+    }
+
+    /* Live Toast / Alert */
+    .toast {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      background: rgba(7, 13, 22, 0.92);
+      border: 1.5px solid var(--amber);
+      color: #fef08a;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+    }
+    .toast.show { opacity: 1; }
+    .toast.ok { border-color: var(--emerald-lt); color: #a7f3d0; background: rgba(6, 78, 59, 0.94); }
+    .toast.err { border-color: #f87171; color: #fecaca; background: rgba(127, 29, 29, 0.94); }
+    .toast.ir { border-color: var(--cyan); color: #cffafe; background: rgba(8, 51, 68, 0.94); }
+
+    /* Section 3: Bottom Brushed-Steel Operator Console */
+    .console {
+      flex: 0 0 auto;
+      padding: 0 8px max(8px, var(--safe-b));
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.016) 0px,
+          rgba(255, 255, 255, 0.016) 2px,
+          rgba(0, 0, 0, 0.03) 2px,
+          rgba(0, 0, 0, 0.03) 4px
+        ),
+        linear-gradient(180deg, #243144 0%, #101722 100%);
+      border-top: 2px solid #475569;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 30;
+    }
+    .caution-lip {
+      height: 5px;
+      margin: 0 -8px 1px;
+      background: repeating-linear-gradient(-45deg, #f97316 0px, #f97316 8px, #0f172a 8px, #0f172a 16px);
+      border-bottom: 1px solid #090e17;
+    }
+    .ctl-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .ctl-row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 5px;
+    }
+    .cbtn {
+      height: 44px;
+      border-radius: 9px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #2a394e 0%, #151e2c 100%);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.08;
+      padding: 2px;
+      box-shadow: 0 3px 0 #070b12;
+      position: relative;
+    }
+    .cbtn .s { font-size: 8px; font-weight: 800; color: #94a3b8; margin-top: 2px; }
+    .cbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #070b12; }
+
+    .cbtn.t1.active {
+      border-color: #fdba74;
+      background: linear-gradient(180deg, #ea580c 0%, #9a3412 100%);
+      color: #fff7ed;
+    }
+    .cbtn.t1.active .s { color: #ffedd5; }
+
+    .cbtn.t4.active {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #059669 0%, #064e3b 100%);
+      color: #ecfdf5;
+    }
+    .cbtn.t4.active .s { color: #a7f3d0; }
+
+    .cbtn.noz.active {
+      border-color: #7dd3fc;
+      background: linear-gradient(180deg, #0284c7 0%, #0c4a6e 100%);
+      color: #f0f9ff;
+    }
+    .cbtn.noz.active .s { color: #bae6fd; }
+
+    .cbtn.ir.active {
+      border-color: #67e8f9;
+      background: linear-gradient(180deg, #0891b2 0%, #164e63 100%);
+      color: #ecfeff;
+      box-shadow: 0 3px 0 #083344, 0 0 12px rgba(34, 211, 238, 0.55);
+    }
+    .ir-bar {
+      position: absolute;
+      bottom: 2px;
+      left: 6px;
+      right: 6px;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .ir-fill { height: 100%; width: 100%; background: #22d3ee; }
+
+    .cbtn.wiper.jam {
+      border-color: #f87171;
+      background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+      color: #fecaca;
+      animation: pulseRed 0.28s infinite alternate;
+    }
+
+    .cbtn.release {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      color: #022c22;
+      font-size: 12.5px;
+    }
+    .cbtn.release .s { color: #052e16; }
+
+    /* ============ iOS-SAFE SCROLLABLE MODALS ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(4, 8, 15, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      height: 86%;
+      max-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(16, 26, 44, 0.96) 0%, rgba(7, 12, 20, 0.98) 100%);
+      border: 1.5px solid #334155;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92);
+    }
+    .m-head {
+      flex: 0 0 auto;
+      padding: 13px 16px 10px;
+      text-align: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      position: relative;
+    }
+    .brand {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.3px;
+      color: var(--orange-lt);
+      background: rgba(249, 115, 22, 0.15);
+      border: 1px solid rgba(251, 146, 60, 0.4);
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .m-title {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #fed7aa 0%, #fb923c 45%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .m-sub { font-size: 11.5px; font-weight: 800; color: #cbd5e1; margin-top: 2px; }
+    .tot-stars {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde047;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+    .m-mute { position: absolute; top: 12px; right: 12px; }
+    .m-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 12px;
+    }
+    .lv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .lv-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1.5px solid #283a54;
+      background: rgba(11, 19, 32, 0.92);
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+    }
+    .lv-btn.selected {
+      border-color: var(--orange-lt);
+      background: rgba(67, 20, 7, 0.82);
+      box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.45);
+    }
+    .lv-l { display: flex; flex-direction: column; gap: 1px; }
+    .lv-num { font-size: 12px; font-weight: 900; }
+    .lv-tag { font-size: 9.5px; font-weight: 700; color: #cbd5e1; }
+    .lv-r { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+    .lv-stars { font-size: 9px; color: #fbbf24; }
+    .lv-best { font-size: 8.5px; font-weight: 800; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+    .t-green .lv-num { color: #34d399; }
+    .t-amber .lv-num { color: #fbbf24; }
+    .t-red .lv-num { color: #f87171; }
+    .t-purple .lv-num { color: #c084fc; }
+    .m-foot {
+      flex: 0 0 auto;
+      padding: 10px 12px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(5, 10, 18, 0.72);
+    }
+    .btn-primary {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+      color: #431407;
+      font-size: 15.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #7c2d12;
+    }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #7c2d12; }
+
+    /* Clipboard Report Modal (iOS-safe explicit height: 86%) */
+    .clipboard {
+      width: 100%;
+      max-width: 400px;
+      height: 86%;
+      max-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 18px;
+      border-top: 10px solid #1e293b;
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.94);
+    }
+    .clip-head {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clip-k { font-size: 9px; font-weight: 800; letter-spacing: 0.8px; color: var(--orange-lt); }
+    .clip-t { font-size: 13.5px; font-weight: 900; margin-top: 2px; }
+    .clip-stamp {
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 2px solid currentColor;
+      transform: rotate(-4deg);
+      white-space: nowrap;
+    }
+    .st-ok { color: #6ee7b7; background: rgba(6, 78, 59, 0.75); }
+    .st-f { color: #fca5a5; background: rgba(127, 29, 29, 0.8); }
+    .clip-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px;
+    }
+    .clip-rating { text-align: center; font-size: 19px; font-weight: 900; }
+    .clip-cost { text-align: center; font-size: 13px; font-weight: 900; color: #b91c1c; margin-top: 3px; }
+    .clip-stars { text-align: center; font-size: 18px; letter-spacing: 3px; color: #f59e0b; margin: 2px 0 6px; }
+    .clip-quote {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .clip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+    .clip-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+    .clip-cell .l { font-size: 8.5px; font-weight: 700; color: #64748b; }
+    .clip-cell .v { font-size: 12px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .clip-foot {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      padding: 10px 14px 14px;
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .btn-clip { height: 40px; border: none; border-radius: 10px; font-size: 12px; font-weight: 900; cursor: pointer; }
+    .btn-clip.retry { background: #0f172a; color: #fde047; }
+    .btn-clip.next { background: #059669; color: #ffffff; }
+    .btn-clip.menu { grid-column: span 2; height: 34px; background: #cbd5e1; color: #0f172a; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- SECTION 1: TOP COMPACT HUD BAR -->
+    <header class="hud">
+      <div class="hud-g">
+        <button id="menuBtn" class="icon-btn" type="button" title="主選單">☰</button>
+        <span id="hudLv" class="pill lv">LV.1 #A7K2</span>
+      </div>
+      <div class="hud-g hud-c">
+        <span id="hudIce" class="pill ice">除冰 0%</span>
+        <span id="hudAnti" class="pill anti dim">防冰 --</span>
+        <span id="hudTank" class="pill tank">液 100%</span>
+        <span id="hudTimer" class="pill timer">02:00</span>
+      </div>
+      <div class="hud-g">
+        <span id="hudShields" class="shields">🛡️🛡️🛡️</span>
+        <button id="muteBtn" class="icon-btn" type="button" title="靜音">🔊</button>
+      </div>
+    </header>
+
+    <!-- SECTION 2: FULL-BLEED UNOBSTRUCTED CANVAS -->
+    <main id="stage" class="stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Floating Station Tabs -->
+      <div class="station-bar">
+        <button id="tab0" class="st-tab active" type="button"><span class="n">左翼 L-WING</span><span id="stP0" class="p">0%</span></button>
+        <button id="tab1" class="st-tab" type="button"><span class="n">機頭/機身 NOSE</span><span id="stP1" class="p">0%</span></button>
+        <button id="tab2" class="st-tab" type="button"><span class="n">右翼/尾翼 R+TAIL</span><span id="stP2" class="p">0%</span></button>
+      </div>
+
+      <!-- Wind & Anomaly Strip -->
+      <div class="sub-strip">
+        <span id="windPill" class="wind-pill">CALM 2kt</span>
+        <div id="anomWrap" class="anom-wrap"></div>
+      </div>
+
+      <div id="toast" class="toast">拖曳畫面瞄準並噴灑</div>
+    </main>
+
+    <!-- SECTION 3: INDUSTRIAL OPERATOR CONSOLE -->
+    <footer class="console">
+      <div class="caution-lip"></div>
+      <div class="ctl-row">
+        <button id="btnT1" class="cbtn t1 active" type="button"><span>TYPE I</span><span class="s">橙熱液除冰</span></button>
+        <button id="btnT4" class="cbtn t4" type="button"><span>TYPE IV</span><span class="s">綠防冰保護</span></button>
+        <button id="btnWide" class="cbtn noz active" type="button"><span>WIDE</span><span class="s">扇形大範圍</span></button>
+        <button id="btnJet" class="cbtn noz" type="button"><span>JET</span><span class="s">高壓精準</span></button>
+      </div>
+      <div class="ctl-row2">
+        <button id="btnIR" class="cbtn ir" type="button"><span>熱像 IR</span><span id="lblIR" class="s">透視黑冰</span><div class="ir-bar"><div id="irFill" class="ir-fill"></div></div></button>
+        <button id="btnWiper" class="cbtn wiper" type="button"><span>除霧 WIPER</span><span id="lblWiper" class="s">清鏡霜雪</span></button>
+        <button id="btnRelease" class="cbtn release" type="button"><span>完成放行</span><span class="s">RELEASE</span></button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START MODAL (5x2 LV GRID) -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="m-head">
+        <button id="startMuteBtn" class="icon-btn m-mute" type="button" title="靜音">🔊</button>
+        <div class="brand">CAPTBERGLABS · DE-ICE OPS</div>
+        <h1 class="m-title">DE-ICING BLAST</h1>
+        <div class="m-sub">冬季除冰大作戰</div>
+        <div id="totalStars" class="tot-stars">★ 0 / 30</div>
+      </div>
+      <div class="m-body">
+        <div id="lvGrid" class="lv-grid"></div>
+      </div>
+      <div class="m-foot">
+        <button id="startBtn" class="btn-primary" type="button">開始執勤（隨機班次）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS-SAFE CLIPBOARD REPORT MODAL -->
+  <div id="reportModal" class="modal-backdrop hidden">
+    <div class="clipboard">
+      <div class="clip-head">
+        <div>
+          <div id="clipSub" class="clip-k">CAPTBERGLABS · DE-ICE CLEARANCE</div>
+          <div id="clipTitle" class="clip-t">CX888 · A320neo · BAY A</div>
+        </div>
+        <span id="clipStamp" class="clip-stamp st-ok">SAFE TO TAXI</span>
+      </div>
+      <div class="clip-body">
+        <div id="clipRating" class="clip-rating">完美除冰放行！</div>
+        <div id="clipCost" class="clip-cost hidden">環保/維修帳單：HK$ 185,000</div>
+        <div id="clipStars" class="clip-stars">★★★</div>
+        <div id="clipQuote" class="clip-quote">機身零結冰＋完美綠漿覆蓋，機長廣播多謝地勤：「Smooth operator!」</div>
+        <div class="clip-grid">
+          <div class="clip-cell"><div class="l">左翼 L-WING</div><div id="rSt0" class="v">100%</div></div>
+          <div class="clip-cell"><div class="l">機頭 NOSE</div><div id="rSt1" class="v">100%</div></div>
+          <div class="clip-cell"><div class="l">右翼/尾翼</div><div id="rSt2" class="v">100%</div></div>
+          <div class="clip-cell"><div class="l">殘留黑冰</div><div id="rClear" class="v">0.0%</div></div>
+          <div class="clip-cell"><div class="l">Type IV 覆蓋</div><div id="rAnti" class="v">95%</div></div>
+          <div class="clip-cell"><div class="l">剩餘時隙/液量</div><div id="rRes" class="v">48s / 32%</div></div>
+          <div class="clip-cell"><div class="l">流失廢液罰款</div><div id="rWaste" class="v">HK$ 0</div></div>
+          <div class="clip-cell"><div class="l">總失誤</div><div id="rStrikes" class="v">0 / 3</div></div>
+          <div class="clip-cell"><div class="l">總分 SCORE</div><div id="rScore" class="v">1480</div></div>
+        </div>
+      </div>
+      <div class="clip-foot">
+        <button id="rRetryBtn" class="btn-clip retry" type="button">重玩本級（新班次）</button>
+        <button id="rNextBtn" class="btn-clip next" type="button">下一級</button>
+        <button id="rMenuBtn" class="btn-clip menu" type="button">返回選單</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. SAFE STORAGE ================= */
+      const STORE_KEY = 'DeIcingBlast_v1';
+      const store = { levels: {} };
+      function loadStore() {
+        try {
+          const raw = window.localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.levels && typeof p.levels === 'object') store.levels = p.levels;
+          }
+        } catch (e) {}
+      }
+      function saveStore() {
+        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+      }
+
+      /* ================= 2. PURE WEB AUDIO SYNTHESIS ================= */
+      class DeiceAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.sprayNode = null; this.sprayFilter = null; this.sprayGain = null;
+          this.windNode = null; this.windFilter = null; this.windGain = null;
+          this.buzzTimer = 0;
+        }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            if (this.ctx && !this.sprayNode) {
+              const len = this.ctx.sampleRate * 2;
+              const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+              this.sprayNode = this.ctx.createBufferSource();
+              this.sprayNode.buffer = buf; this.sprayNode.loop = true;
+              this.sprayFilter = this.ctx.createBiquadFilter();
+              this.sprayFilter.type = 'bandpass'; this.sprayFilter.frequency.value = 950; this.sprayFilter.Q.value = 0.7;
+              this.sprayGain = this.ctx.createGain(); this.sprayGain.gain.value = 0;
+              this.sprayNode.connect(this.sprayFilter); this.sprayFilter.connect(this.sprayGain); this.sprayGain.connect(this.ctx.destination);
+              this.sprayNode.start();
+            }
+            if (this.ctx && !this.windNode) {
+              const len = this.ctx.sampleRate * 2;
+              const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+              this.windNode = this.ctx.createBufferSource();
+              this.windNode.buffer = buf; this.windNode.loop = true;
+              this.windFilter = this.ctx.createBiquadFilter();
+              this.windFilter.type = 'bandpass'; this.windFilter.frequency.value = 320; this.windFilter.Q.value = 2.6;
+              this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0;
+              this.windNode.connect(this.windFilter); this.windFilter.connect(this.windGain); this.windGain.connect(this.ctx.destination);
+              this.windNode.start();
+            }
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const t = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(24, f2), t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.06, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(t); o.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        update(dt, spraying, fluid, noz, windNorm, hazardNear) {
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            const spVol = (!this.muted && spraying) ? (fluid === 4 ? 0.045 : (noz === 'JET' ? 0.075 : 0.055)) : 0;
+            const spFreq = fluid === 4 ? 460 : (noz === 'JET' ? 2100 : 1050);
+            if (this.sprayGain) this.sprayGain.gain.setTargetAtTime(spVol, t, 0.04);
+            if (this.sprayFilter) this.sprayFilter.frequency.setTargetAtTime(spFreq, t, 0.05);
+            if (this.windGain) this.windGain.gain.setTargetAtTime(this.muted ? 0 : windNorm * 0.045, t, 0.14);
+            if (this.windFilter) this.windFilter.frequency.setTargetAtTime(220 + windNorm * 420, t, 0.16);
+            if (hazardNear && spraying && !this.muted) {
+              this.buzzTimer -= dt;
+              if (this.buzzTimer <= 0) {
+                this.tone(860, 620, 0.06, 'square', 0.045);
+                this.buzzTimer = 0.12;
+              }
+            }
+          } catch (e) {}
+        }
+        wiper() { this.tone(360, 180, 0.09, 'triangle', 0.03); }
+        irPing() { this.tone(1120, 740, 0.22, 'sine', 0.05); }
+        strike() { this.tone(190, 62, 0.34, 'sawtooth', 0.11); this.tone(880, 480, 0.2, 'square', 0.06, 0.04); }
+        pass() {
+          this.tone(523.25, 523.25, 0.18, 'sine', 0.08, 0);
+          this.tone(659.25, 659.25, 0.2, 'sine', 0.08, 0.1);
+          this.tone(783.99, 783.99, 0.28, 'sine', 0.09, 0.2);
+          this.tone(1046.5, 1046.5, 0.42, 'sine', 0.09, 0.34);
+        }
+      }
+      const sfx = new DeiceAudio();
+
+      /* ================= 3. DATA: LIVERIES, AIRCRAFT & 10 LEVELS ================= */
+      const LIVERIES = [
+        { code: 'CX', body: '#eef2f6', stripe: '#0d7377', tail: '#0d7377', accent: '#c9a227' },
+        { code: 'UO', body: '#f8fafc', stripe: '#7c3aed', tail: '#7c3aed', accent: '#a855f7' },
+        { code: 'HX', body: '#f8fafc', stripe: '#dc2626', tail: '#dc2626', accent: '#fbbf24' },
+        { code: 'JL', body: '#ffffff', stripe: '#b91c1c', tail: '#b91c1c', accent: '#1e293b' },
+        { code: 'NH', body: '#f8fafc', stripe: '#1d4ed8', tail: '#1e3a8a', accent: '#38bdf8' },
+        { code: 'SQ', body: '#f8fafc', stripe: '#1e3a8a', tail: '#1e3a8a', accent: '#d97706' },
+        { code: 'LH', body: '#f1f5f9', stripe: '#0f172a', tail: '#0f172a', accent: '#facc15' },
+        { code: 'EK', body: '#f7f5f0', stripe: '#b91c1c', tail: '#b91c1c', accent: '#ca8a04' },
+        { code: 'BA', body: '#f1f5f9', stripe: '#1d4ed8', tail: '#1d4ed8', accent: '#dc2626' },
+        { code: 'AF', body: '#f8fafc', stripe: '#1e3a8a', tail: '#dc2626', accent: '#1d4ed8' }
+      ];
+      const BAYS = ['BAY A', 'BAY B', 'BAY C', 'BAY D'];
+      const AIRCRAFT = {
+        A320: { code: 'A320neo', scale: 1.0, wingspan: 'narrow' },
+        B738: { code: 'B737-800', scale: 0.96, wingspan: 'narrow' },
+        A350: { code: 'A350-900', scale: 1.12, wingspan: 'wide' },
+        B777: { code: 'B777-300ER', scale: 1.18, wingspan: 'wide' },
+        A380: { code: 'A380-800', scale: 1.26, wingspan: 'super' }
+      };
+      const ANOM_DEFS = [
+        { id: 'gust',   label: '猛烈陣風' },
+        { id: 'sway',   label: '吊臂狂搖' },
+        { id: 'frost',  label: '鏡面急結霜' },
+        { id: 'wiper',  label: '水撥易卡死' },
+        { id: 'glitch', label: '壓力表故障' },
+        { id: 'refreeze', label: '急促回冰' }
+      ];
+
+      const LEVELS = [
+        { lv: 1,  tag: '晨霜熱身', tier: 't-green',  pool: ['A320'],          needT4: false, cleanReq: 0.88, antiReq: 0.00, time: 135, wind: 3,  sway: 0.0, snow: 0.35, ice: 0.12, clear: 0.00, refreeze: 0.000, wx: 'dawn',     anoms: 0 },
+        { lv: 2,  tag: '微雪初試', tier: 't-green',  pool: ['A320', 'B738'],  needT4: true,  cleanReq: 0.90, antiReq: 0.72, time: 140, wind: 6,  sway: 0.12,snow: 0.45, ice: 0.18, clear: 0.05, refreeze: 0.002, wx: 'light',    anoms: 0 },
+        { lv: 3,  tag: '中雪防冰', tier: 't-green',  pool: ['A320', 'B738'],  needT4: true,  cleanReq: 0.90, antiReq: 0.80, time: 140, wind: 10, sway: 0.25,snow: 0.55, ice: 0.28, clear: 0.10, refreeze: 0.006, wx: 'snow',     anoms: 1 },
+        { lv: 4,  tag: '濕雪凍雨', tier: 't-amber',  pool: ['B738', 'A350'],  needT4: true,  cleanReq: 0.91, antiReq: 0.83, time: 138, wind: 14, sway: 0.42,snow: 0.62, ice: 0.36, clear: 0.16, refreeze: 0.010, wx: 'sleet',    anoms: 1 },
+        { lv: 5,  tag: '黑冰突襲', tier: 't-amber',  pool: ['A350'],          needT4: true,  cleanReq: 0.92, antiReq: 0.85, time: 135, wind: 18, sway: 0.62,snow: 0.68, ice: 0.42, clear: 0.28, refreeze: 0.014, wx: 'night',    anoms: 2 },
+        { lv: 6,  tag: '夜雪狂風', tier: 't-amber',  pool: ['A350', 'B777'],  needT4: true,  cleanReq: 0.92, antiReq: 0.86, time: 135, wind: 22, sway: 0.88,snow: 0.72, ice: 0.48, clear: 0.32, refreeze: 0.018, wx: 'night',    anoms: 2 },
+        { lv: 7,  tag: '暴雪盲視', tier: 't-red',    pool: ['B777', 'A350'],  needT4: true,  cleanReq: 0.93, antiReq: 0.87, time: 132, wind: 27, sway: 1.20,snow: 0.78, ice: 0.54, clear: 0.38, refreeze: 0.023, wx: 'blizzard', anoms: 3 },
+        { lv: 8,  tag: '結霜卡撥', tier: 't-red',    pool: ['A380', 'B777'],  needT4: true,  cleanReq: 0.94, antiReq: 0.88, time: 132, wind: 32, sway: 1.50,snow: 0.82, ice: 0.60, clear: 0.44, refreeze: 0.028, wx: 'blizzard', anoms: 3 },
+        { lv: 9,  tag: '極地白盲', tier: 't-purple', pool: ['A380', 'B777'],  needT4: true,  cleanReq: 0.95, antiReq: 0.90, time: 128, wind: 37, sway: 1.85,snow: 0.88, ice: 0.66, clear: 0.50, refreeze: 0.034, wx: 'whiteout', anoms: 4 },
+        { lv: 10, tag: 'T10地獄',  tier: 't-purple', pool: ['A380', 'B777'],  needT4: true,  cleanReq: 0.95, antiReq: 0.90, time: 126, wind: 42, sway: 2.25,snow: 0.92, ice: 0.72, clear: 0.56, refreeze: 0.042, wx: 'whiteout', anoms: 5 }
+      ];
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      const randSeed = () => {
+        const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        return '#' + ch[Math.floor(Math.random() * ch.length)] + ch[Math.floor(Math.random() * ch.length)] +
+                     ch[Math.floor(Math.random() * ch.length)] + ch[Math.floor(Math.random() * ch.length)];
+      };
+
+      /* ================= 4. STATION GEOMETRY & CELL GRIDS (36x22) ================= */
+      const GX = 36, GY = 22;
+
+      function inPoly(x, y, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i][0], yi = poly[i][1];
+          const xj = poly[j][0], yj = poly[j][1];
+          const hit = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-6) + xi);
+          if (hit) inside = !inside;
+        }
+        return inside;
+      }
+
+      const STATION_DEFS = [
+        {
+          id: 0, name: '左翼 L-WING',
+          poly: [[0.06, 0.56], [0.22, 0.38], [0.94, 0.32], [0.94, 0.64], [0.26, 0.66], [0.06, 0.61]],
+          hazards: [
+            { id: 'engL', type: 'engine', label: '引擎進氣口 NO SPRAY', cx: 0.56, cy: 0.72, rx: 0.11, ry: 0.08 }
+          ]
+        },
+        {
+          id: 1, name: '機頭/機身 NOSE',
+          poly: [[0.08, 0.56], [0.18, 0.36], [0.46, 0.28], [0.94, 0.28], [0.94, 0.68], [0.14, 0.68]],
+          hazards: [
+            { id: 'win', type: 'windshield', label: '駕駛艙擋風玻璃', cx: 0.26, cy: 0.43, rx: 0.085, ry: 0.06 },
+            { id: 'pitot', type: 'pitot', label: 'PITOT 空速管', cx: 0.22, cy: 0.58, rx: 0.05, ry: 0.05 },
+            { id: 'static', type: 'pitot', label: 'STATIC 靜壓口', cx: 0.40, cy: 0.59, rx: 0.045, ry: 0.045 }
+          ]
+        },
+        {
+          id: 2, name: '右翼/尾翼 R+TAIL',
+          poly: [[0.06, 0.38], [0.56, 0.42], [0.76, 0.22], [0.92, 0.22], [0.94, 0.60], [0.06, 0.60]],
+          hazards: [
+            { id: 'engR', type: 'engine', label: '右引擎 NO SPRAY', cx: 0.30, cy: 0.70, rx: 0.10, ry: 0.075 },
+            { id: 'apu', type: 'apu', label: 'APU 進氣口', cx: 0.87, cy: 0.56, rx: 0.045, ry: 0.04 }
+          ]
+        }
+      ];
+
+      /* ================= 5. GAME STATE ================= */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      let W = 390, H = 500, dpr = 1;
+      let animT = 0, lastTs = 0;
+      let mode = 'start';
+      let selectedLv = 1;
+      let cfg = LEVELS[0];
+      let ac = AIRCRAFT.A320;
+      let livery = LIVERIES[0];
+      let flightNo = 'CX888', bayNo = 'BAY A', shiftSeed = '#A7K2';
+      let anoms = new Set();
+
+      let stations = []; // [{cells, activeCount}]
+      let curSt = 0;
+      let fluid = 1; // 1 = Type I orange, 4 = Type IV green
+      let nozzle = 'WIDE'; // 'WIDE' | 'JET'
+      let irOn = false, irEnergy = 1.0;
+      let visorFrost = 0, wiperPhase = 0, wiperActive = 0, wiperJammed = false;
+      let tank = 100, wastedFluid = 0, timeLeft = 135, strikes = 0;
+      let windKt = 0, windDir = 1, gustTimer = 4, gustActive = 0;
+      let swayX = 0, swayY = 0;
+      let aiming = false, spraying = false;
+      let aimX = 0.5, aimY = 0.5;
+      let hazCharge = 0; // warns briefly before strike
+      let pilotMsg = '', pilotMsgT = 0;
+      let particles = [];
+      let snowFlakes = [];
+      for (let i = 0; i < 110; i++) snowFlakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: 0.6 + Math.random() * 1.1 });
+
+      let toastTimer = null;
+      function showToast(txt, cls, ms) {
+        const el = document.getElementById('toast');
+        el.textContent = txt;
+        el.className = 'toast show' + (cls ? ' ' + cls : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1300);
+      }
+      function sayPilot(txt, dur) { pilotMsg = txt; pilotMsgT = dur || 2.5; }
+
+      /* ================= 6. SHIFT INITIALIZATION ================= */
+      function buildStationGrid(def) {
+        const cells = [];
+        let activeCount = 0;
+        const p1x = Math.random() * 0.6 + 0.2, p1y = Math.random() * 0.4 + 0.3;
+        const p2x = Math.random() * 0.6 + 0.2, p2y = Math.random() * 0.4 + 0.3;
+        for (let gy = 0; gy < GY; gy++) {
+          for (let gx = 0; gx < GX; gx++) {
+            const u = (gx + 0.5) / GX;
+            const v = (gy + 0.5) / GY;
+            const active = inPoly(u, v, def.poly);
+            let snow = 0, ice = 0, clear = 0;
+            if (active) {
+              activeCount++;
+              const n1 = Math.sin(u * 14 + p1x * 9) * Math.cos(v * 11 + p1y * 7) * 0.5 + 0.5;
+              const n2 = Math.hypot(u - p2x, v - p2y);
+              snow = clamp(cfg.snow * (0.55 + n1 * 0.65), 0.12, 1.0);
+              ice = n1 > 0.45 ? clamp(cfg.ice * (0.5 + n1 * 0.6), 0, 1.0) : 0;
+              clear = (cfg.clear > 0 && n2 < 0.24 + cfg.clear * 0.18) ? clamp(0.45 + Math.random() * 0.55, 0, 1.0) : 0;
+            }
+            cells.push({ gx, gy, u, v, active, snow, ice, clear, anti: 0 });
+          }
+        }
+        return { def, cells, activeCount };
+      }
+
+      function startShift(lvNum) {
+        sfx.unlock();
+        selectedLv = clamp(lvNum, 1, 10);
+        cfg = LEVELS[selectedLv - 1];
+        shiftSeed = randSeed();
+        ac = AIRCRAFT[pick(cfg.pool)];
+        livery = pick(LIVERIES);
+        flightNo = livery.code + (100 + Math.floor(Math.random() * 890));
+        bayNo = pick(BAYS);
+
+        anoms = new Set();
+        const pool = ANOM_DEFS.map(a => a.id).filter(id => !(selectedLv <= 2 && ['wiper', 'glitch', 'sway'].includes(id)));
+        for (let i = 0; i < cfg.anoms && pool.length > 0; i++) {
+          const idx = Math.floor(Math.random() * pool.length);
+          anoms.add(pool.splice(idx, 1)[0]);
+        }
+
+        stations = STATION_DEFS.map(buildStationGrid);
+        curSt = 0; fluid = 1; nozzle = 'WIDE';
+        irOn = false; irEnergy = 1.0;
+        visorFrost = cfg.lv >= 7 ? 0.22 : 0; wiperActive = 0; wiperJammed = false;
+        tank = 100; wastedFluid = 0; timeLeft = cfg.time; strikes = 0;
+        windDir = Math.random() < 0.5 ? 1 : -1;
+        windKt = cfg.wind; gustTimer = 3.5 + Math.random() * 3.0; gustActive = 0;
+        hazCharge = 0; pilotMsg = ''; pilotMsgT = 0; particles = [];
+
+        syncControlsUI();
+        renderAnomStrip();
+        updateStationTabs();
+        document.getElementById('startModal').classList.add('hidden');
+        document.getElementById('reportModal').classList.add('hidden');
+        mode = 'play';
+        sayPilot(cfg.needT4 ? '先噴橙熱液，再上綠防冰！' : '早更除霜，小心 Pitot 管！', 2.8);
+        showToast(shiftSeed + ' · ' + flightNo + ' (' + ac.code + ')', '', 1600);
+      }
+
+      function renderAnomStrip() {
+        const w = document.getElementById('anomWrap');
+        w.innerHTML = '';
+        anoms.forEach(id => {
+          const d = ANOM_DEFS.find(x => x.id === id);
+          if (!d) return;
+          const sp = document.createElement('span'); sp.className = 'anom-pill'; sp.textContent = d.label; w.appendChild(sp);
+        });
+      }
+
+      function syncControlsUI() {
+        document.getElementById('btnT1').classList.toggle('active', fluid === 1);
+        document.getElementById('btnT4').classList.toggle('active', fluid === 4);
+        document.getElementById('btnWide').classList.toggle('active', nozzle === 'WIDE');
+        document.getElementById('btnJet').classList.toggle('active', nozzle === 'JET');
+        document.getElementById('btnIR').classList.toggle('active', irOn);
+        document.getElementById('btnWiper').classList.toggle('jam', wiperJammed);
+        document.getElementById('lblWiper').textContent = wiperJammed ? '卡死!連撳' : '清鏡霜雪';
+        STATION_DEFS.forEach((_, i) => document.getElementById('tab' + i).classList.toggle('active', curSt === i));
+      }
+
+      function computeStationStats(st) {
+        let cleanCells = 0, antiCells = 0, clearLeft = 0;
+        for (const c of st.cells) {
+          if (!c.active) continue;
+          const iceSum = c.snow + c.ice + c.clear;
+          if (iceSum <= 0.12) cleanCells++;
+          if (c.anti >= 0.45) antiCells++;
+          if (c.clear > 0.18) clearLeft++;
+        }
+        return {
+          cleanPct: cleanCells / Math.max(1, st.activeCount),
+          antiPct: antiCells / Math.max(1, st.activeCount),
+          clearPct: clearLeft / Math.max(1, st.activeCount)
+        };
+      }
+
+      function updateStationTabs() {
+        let totClean = 0, totAnti = 0;
+        stations.forEach((st, i) => {
+          const s = computeStationStats(st);
+          totClean += s.cleanPct; totAnti += s.antiPct;
+          const el = document.getElementById('stP' + i);
+          const done = s.cleanPct >= cfg.cleanReq && (!cfg.needT4 || s.antiPct >= cfg.antiReq);
+          el.textContent = cfg.needT4 ? (Math.round(s.cleanPct * 100) + '% / G' + Math.round(s.antiPct * 100) + '%') : (Math.round(s.cleanPct * 100) + '%');
+          el.classList.toggle('ok', done);
+        });
+        const avgC = Math.round((totClean / 3) * 100);
+        const avgA = Math.round((totAnti / 3) * 100);
+        const lvTxt = 'LV.' + cfg.lv + ' ' + shiftSeed;
+        const lvEl = document.getElementById('hudLv');
+        lvEl.textContent = lvTxt;
+        lvEl.classList.toggle('t10', cfg.lv === 10);
+        document.getElementById('hudIce').textContent = '除冰 ' + avgC + '%';
+        const antiEl = document.getElementById('hudAnti');
+        antiEl.textContent = cfg.needT4 ? ('防冰 ' + avgA + '%') : '防冰 免';
+        antiEl.classList.toggle('dim', !cfg.needT4);
+
+        const glitchTank = anoms.has('glitch') && Math.sin(animT * 17) > 0.65;
+        const tkEl = document.getElementById('hudTank');
+        tkEl.textContent = glitchTank ? '液 ERR' : ('液 ' + Math.round(tank) + '%');
+        tkEl.classList.toggle('low', tank < 20);
+        document.getElementById('hudShields').textContent = '🛡️'.repeat(Math.max(0, 3 - strikes)) + '✖️'.repeat(strikes);
+      }
+
+      /* ================= 7. STRIKES & CLIPBOARD REPORT ================= */
+      function addStrike(reason, quote, fine) {
+        strikes++;
+        hazCharge = 0;
+        sfx.strike();
+        showToast(reason + ' (' + strikes + '/3)', 'err', 1700);
+        sayPilot('喂！！' + reason, 2.6);
+        if (strikes >= 3) {
+          finishShift(false, 'AOG 違規停牌', 'HK$ ' + (fine || '185,000'), quote);
+        }
+      }
+
+      function inspectAndRelease() {
+        if (mode !== 'play') return;
+        sfx.unlock();
+        const stats = stations.map(computeStationStats);
+        const avgClean = stats.reduce((s, x) => s + x.cleanPct, 0) / 3;
+        const avgAnti = stats.reduce((s, x) => s + x.antiPct, 0) / 3;
+        const avgClear = stats.reduce((s, x) => s + x.clearPct, 0) / 3;
+
+        if (avgClean < cfg.cleanReq) {
+          const quote = avgClear > 0.03
+            ? '左翼/機身漏咗 ' + (avgClear * 100).toFixed(1) + '% 透明黑冰！機長：「你想我起飛變雪橇？」'
+            : '仲未除乾淨冰呀！CLEAN AIRCRAFT 違規停飛！';
+          finishShift(false, 'DE-ICE FAIL', 'HK$ 140,000', quote);
+          return;
+        }
+        if (cfg.needT4 && avgAnti < cfg.antiReq) {
+          finishShift(false, 'TYPE IV 不足', 'HK$ 95,000', '暴雪天氣防冰綠漿覆蓋唔夠！Holdover Time 未達標不能放行。');
+          return;
+        }
+        finishShift(true, 'SAFE TO TAXI', '', '機身零結冰＋完美綠漿覆蓋，機長廣播多謝地勤：「Smooth operator!」');
+      }
+
+      function finishShift(win, stamp, costStr, quote) {
+        mode = 'report';
+        spraying = false;
+        const stats = stations.map(computeStationStats);
+        const avgClean = stats.reduce((s, x) => s + x.cleanPct, 0) / 3;
+        const avgAnti = stats.reduce((s, x) => s + x.antiPct, 0) / 3;
+        const avgClear = stats.reduce((s, x) => s + x.clearPct, 0) / 3;
+        const wasteFee = Math.round(wastedFluid * 420);
+
+        let stars = 0, score = 0;
+        if (win) {
+          sfx.pass();
+          stars = (strikes === 0 && tank >= 22 && avgClean >= 0.96) ? 3 : (strikes <= 1 ? 2 : 1);
+          score = Math.round((800 + timeLeft * 5 + tank * 8 - strikes * 220 - wastedFluid * 3) * (1 + cfg.lv * 0.2));
+          const prev = store.levels[cfg.lv] || { stars: 0, best: 0 };
+          if (stars > prev.stars) prev.stars = stars;
+          if (score > prev.best) prev.best = score;
+          store.levels[cfg.lv] = prev;
+          saveStore();
+        } else {
+          sfx.strike();
+        }
+
+        document.getElementById('clipSub').textContent = 'LV.' + cfg.lv + ' ' + cfg.tag + ' · ' + shiftSeed;
+        document.getElementById('clipTitle').textContent = flightNo + ' · ' + ac.code + ' · ' + bayNo;
+        const stEl = document.getElementById('clipStamp');
+        stEl.textContent = stamp;
+        stEl.className = 'clip-stamp ' + (win ? 'st-ok' : 'st-f');
+        document.getElementById('clipRating').textContent = win ? '完美除冰放行！' : '除冰未通過 — 暫緩起飛';
+        const costEl = document.getElementById('clipCost');
+        if (costStr) { costEl.textContent = '帳單：' + costStr; costEl.classList.remove('hidden'); }
+        else costEl.classList.add('hidden');
+        document.getElementById('clipStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        document.getElementById('clipQuote').textContent = quote;
+        document.getElementById('rSt0').textContent = Math.round(stats[0].cleanPct * 100) + '%';
+        document.getElementById('rSt1').textContent = Math.round(stats[1].cleanPct * 100) + '%';
+        document.getElementById('rSt2').textContent = Math.round(stats[2].cleanPct * 100) + '%';
+        document.getElementById('rClear').textContent = (avgClear * 100).toFixed(1) + '%';
+        document.getElementById('rAnti').textContent = cfg.needT4 ? (Math.round(avgAnti * 100) + '%') : '--';
+        document.getElementById('rRes').textContent = Math.round(timeLeft) + 's / ' + Math.round(tank) + '%';
+        document.getElementById('rWaste').textContent = 'HK$ ' + wasteFee.toLocaleString();
+        document.getElementById('rStrikes').textContent = strikes + ' / 3';
+        document.getElementById('rScore').textContent = String(score);
+        document.getElementById('rNextBtn').style.display = win ? '' : 'none';
+        document.getElementById('reportModal').classList.remove('hidden');
+      }
+
+      /* ================= 8. SIMULATION UPDATE ================= */
+      function update(dt) {
+        animT += dt;
+        if (pilotMsgT > 0) { pilotMsgT -= dt; if (pilotMsgT <= 0) pilotMsg = ''; }
+
+        // Wiper sweep
+        if (wiperActive > 0) {
+          wiperPhase += dt * 4.5;
+          if (wiperPhase >= 1) { wiperPhase = 0; wiperActive--; }
+          visorFrost = Math.max(0, visorFrost - dt * 1.45);
+        }
+
+        if (mode !== 'play') {
+          sfx.update(dt, false, fluid, nozzle, 0.2, false);
+          return;
+        }
+
+        // Timer
+        timeLeft -= dt;
+        const mm = String(Math.floor(Math.max(0, timeLeft) / 60)).padStart(2, '0');
+        const ss = String(Math.floor(Math.max(0, timeLeft) % 60)).padStart(2, '0');
+        const tEl = document.getElementById('hudTimer');
+        tEl.textContent = mm + ':' + ss;
+        tEl.classList.toggle('warn', timeLeft < 24);
+        if (timeLeft <= 0) {
+          finishShift(false, 'HOT 時隙超時', 'HK$ 120,000', 'Holdover Time 爆錶！條翼又開始結返冰，要排隊重新再除過！');
+          return;
+        }
+
+        // Wind gusts & cab sway
+        gustTimer -= dt;
+        if (gustTimer <= 0) {
+          gustActive = 2.0 + Math.random() * 2.0;
+          gustTimer = 5.0 + Math.random() * 4.5;
+          if (anoms.has('gust') || cfg.lv >= 6) {
+            windDir = Math.random() < 0.5 ? 1 : -1;
+            showToast('陣風突襲! ' + (windDir > 0 ? '→ 右吹' : '← 左吹'), 'err', 1200);
+          }
+        }
+        if (gustActive > 0) gustActive -= dt;
+        windKt = cfg.wind * (0.72 + 0.3 * Math.sin(animT * 0.8)) * (gustActive > 0 ? 1.6 : 1.0);
+        const wp = document.getElementById('windPill');
+        wp.textContent = (gustActive > 0 ? 'GUST ' : 'WIND ') + Math.round(windKt) + 'kt ' + (windDir > 0 ? '→' : '←');
+        wp.classList.toggle('gust', gustActive > 0);
+
+        const swMul = cfg.sway * (anoms.has('sway') ? 1.4 : 1.0);
+        swayX = (Math.sin(animT * 1.1) * 0.015 + Math.sin(animT * 2.4) * 0.008) * swMul;
+        swayY = (Math.cos(animT * 0.9) * 0.010 + Math.sin(animT * 2.0) * 0.006) * swMul;
+
+        // Visor frost buildup
+        if (cfg.lv >= 6 || anoms.has('frost')) {
+          visorFrost = Math.min(0.88, visorFrost + dt * (anoms.has('frost') ? 0.055 : 0.025));
+        }
+
+        // IR energy
+        if (irOn) {
+          irEnergy -= dt * 0.16;
+          if (irEnergy <= 0) { irEnergy = 0; irOn = false; syncControlsUI(); }
+        } else {
+          irEnergy = Math.min(1.0, irEnergy + dt * 0.12);
+        }
+        document.getElementById('irFill').style.width = Math.round(irEnergy * 100) + '%';
+
+        // Dynamic refreezing on active snow/blizzard levels
+        const rfRate = cfg.refreeze * (anoms.has('refreeze') ? 1.6 : 1.0);
+        if (rfRate > 0) {
+          for (const st of stations) {
+            for (const c of st.cells) {
+              if (!c.active) continue;
+              if (c.anti < 0.35) {
+                c.snow = Math.min(1, c.snow + rfRate * dt);
+              } else {
+                c.anti = Math.max(0, c.anti - rfRate * dt * 0.35);
+              }
+            }
+          }
+        }
+
+        // Active Spraying Physics
+        const st = stations[curSt];
+        const driftX = (windKt / 48) * 0.095 * windDir;
+        const landX = clamp(aimX + driftX + swayX, 0.02, 0.98);
+        const landY = clamp(aimY + swayY, 0.10, 0.90);
+        const radius = nozzle === 'WIDE' ? 0.095 : 0.044;
+
+        let hazNear = false;
+        if (spraying && tank > 0) {
+          const drain = (nozzle === 'JET' ? 3.2 : 2.2) * (fluid === 4 ? 1.1 : 1.0);
+          tank = Math.max(0, tank - drain * dt);
+          if (tank <= 0) {
+            finishShift(false, '除冰液耗盡', 'HK$ 85,000', '仲未噴完就清空成架車個缸！要精準啲唔好噴落空地！');
+            return;
+          }
+
+          // Check hazard zone hit
+          for (const hz of st.def.hazards) {
+            const dx = (landX - hz.cx) / hz.rx;
+            const dy = (landY - hz.cy) / hz.ry;
+            if (dx * dx + dy * dy < 1.0) {
+              hazNear = true;
+              hazCharge += dt * (nozzle === 'JET' ? 1.85 : 0.95);
+              if (hazCharge >= 0.45) {
+                if (hz.type === 'pitot') addStrike('Pitot Tube 堵塞!', '高壓熱液直射 Pitot Tube！空速表凍結，即場換件延誤 4 小時！', '185,000');
+                else if (hz.type === 'engine') addStrike('引擎吞入除冰液!', '引擎進氣口吸入大量乙二醇，需要停機清洗檢查！', '260,000');
+                else if (hz.type === 'apu') addStrike('APU 進氣口受損!', 'APU 吸入防冰液導致機艙傳出焦味！', '145,000');
+                else if (hz.type === 'windshield') addStrike('直射駕駛艙玻璃!', '機長怒吼：「睇住我塊玻璃呀！想我睇唔到跑道咩？」', '95,000');
+              }
+            }
+          }
+          if (!hazNear) hazCharge = Math.max(0, hazCharge - dt * 1.2);
+
+          // Apply spray to cells
+          let hitAny = false;
+          for (const c of st.cells) {
+            if (!c.active) continue;
+            const d = Math.hypot(c.u - landX, (c.v - landY) * (H / Math.max(1, W)) * 0.72);
+            if (d <= radius) {
+              hitAny = true;
+              const f = (1 - d / radius) * 0.75 + 0.25;
+              if (fluid === 1) {
+                const pwr = (nozzle === 'JET' ? 3.2 : 1.75) * f * dt;
+                c.snow = Math.max(0, c.snow - pwr * 1.5);
+                c.ice = Math.max(0, c.ice - pwr * (nozzle === 'JET' ? 1.2 : 0.45));
+                c.clear = Math.max(0, c.clear - pwr * (nozzle === 'JET' ? 1.3 : 0.6));
+              } else {
+                // Type IV green gel ONLY bonds on clean melted metal!
+                if (c.snow + c.ice + c.clear <= 0.14) {
+                  c.anti = Math.min(1, c.anti + (nozzle === 'WIDE' ? 2.4 : 1.4) * f * dt);
+                }
+              }
+            }
+          }
+          if (!hitAny) wastedFluid += drain * dt * 0.8;
+
+          // Spawn steam/gel particles at landing point
+          for (let i = 0; i < 2; i++) {
+            particles.push({
+              x: landX * W + (Math.random() - 0.5) * radius * W * 0.9,
+              y: landY * H + (Math.random() - 0.5) * radius * H * 0.45,
+              vx: (Math.random() - 0.5) * 40 + driftX * 180,
+              vy: -25 - Math.random() * 45,
+              life: 0.35 + Math.random() * 0.25,
+              maxLife: 0.6,
+              r: 3 + Math.random() * 6,
+              col: fluid === 1 ? 'rgba(253,186,116,0.65)' : 'rgba(52,211,153,0.72)'
+            });
+          }
+        } else {
+          hazCharge = Math.max(0, hazCharge - dt * 2.0);
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        updateStationTabs();
+        sfx.update(dt, spraying && tank > 0, fluid, nozzle, clamp(windKt / 45, 0, 1), hazNear);
+      }
+
+      /* ================= 9. RENDER FIRST-PERSON DE-ICING VIEW ================= */
+      function render() {
+        // Winter sky & glowing amber bay
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        if (cfg.wx === 'dawn' && mode !== 'start') {
+          sky.addColorStop(0, '#1e3a5f'); sky.addColorStop(0.5, '#3b5978'); sky.addColorStop(1, '#1e293b');
+        } else if (cfg.wx === 'whiteout') {
+          sky.addColorStop(0, '#1e293b'); sky.addColorStop(0.5, '#334155'); sky.addColorStop(1, '#0f172a');
+        } else {
+          sky.addColorStop(0, '#070d16'); sky.addColorStop(0.55, '#111d2e'); sky.addColorStop(1, '#09111c');
+        }
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+        // Amber de-icing floodlights glow
+        const gl = ctx.createRadialGradient(W * 0.16, H * 0.12, 10, W * 0.16, H * 0.12, W * 0.6);
+        gl.addColorStop(0, 'rgba(251,191,36,0.22)'); gl.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+        const gr = ctx.createRadialGradient(W * 0.85, H * 0.16, 10, W * 0.85, H * 0.16, W * 0.55);
+        gr.addColorStop(0, 'rgba(249,115,22,0.18)'); gr.addColorStop(1, 'rgba(249,115,22,0)');
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+
+        // Wet winter apron grid
+        ctx.fillStyle = '#0f1724'; ctx.fillRect(0, H * 0.66, W, H * 0.34);
+        ctx.strokeStyle = 'rgba(250,204,21,0.35)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.66); ctx.lineTo(W * 0.5, H); ctx.stroke();
+
+        // Active station silhouette & per-cell ice/gel grid
+        const st = stations[curSt];
+        if (st) {
+          ctx.save();
+          // Base metallic aircraft polygon
+          ctx.beginPath();
+          st.def.poly.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt[0] * W, pt[1] * H);
+            else ctx.lineTo(pt[0] * W, pt[1] * H);
+          });
+          ctx.closePath();
+          ctx.fillStyle = irOn ? '#0c2736' : livery.body;
+          ctx.fill();
+          ctx.strokeStyle = irOn ? '#22d3ee' : '#334155';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // Airline livery stripe on fuselage/tail
+          if (!irOn) {
+            ctx.save();
+            ctx.clip();
+            ctx.fillStyle = livery.stripe;
+            if (curSt === 1) ctx.fillRect(0, H * 0.50, W, H * 0.045);
+            if (curSt === 2) { ctx.fillStyle = livery.tail; ctx.fillRect(W * 0.72, H * 0.20, W * 0.24, H * 0.24); }
+            ctx.restore();
+          }
+
+          // Render per-cell grid layers (snow / ice / clearIce / antiIce)
+          const cw = W / GX + 0.8, ch = H / GY + 0.8;
+          for (const c of st.cells) {
+            if (!c.active) continue;
+            const px = c.gx * (W / GX), py = c.gy * (H / GY);
+            if (c.anti > 0.06) {
+              ctx.fillStyle = 'rgba(16,185,129,' + (0.28 + c.anti * 0.52).toFixed(2) + ')';
+              ctx.fillRect(px, py, cw, ch);
+            }
+            if (c.clear > 0.12) {
+              if (irOn) {
+                ctx.fillStyle = 'rgba(34,211,238,' + (0.45 + c.clear * 0.5).toFixed(2) + ')';
+                ctx.fillRect(px, py, cw, ch);
+              } else {
+                ctx.fillStyle = 'rgba(186,230,253,' + (c.clear * 0.22).toFixed(2) + ')';
+                ctx.fillRect(px, py, cw, ch);
+              }
+            }
+            if (c.ice > 0.08) {
+              ctx.fillStyle = irOn ? ('rgba(56,189,248,' + (c.ice * 0.65).toFixed(2) + ')') : ('rgba(148,197,235,' + (0.35 + c.ice * 0.52).toFixed(2) + ')');
+              ctx.fillRect(px, py, cw, ch);
+            }
+            if (c.snow > 0.06) {
+              ctx.fillStyle = irOn ? ('rgba(226,232,240,' + (c.snow * 0.35).toFixed(2) + ')') : ('rgba(248,250,252,' + (0.28 + c.snow * 0.68).toFixed(2) + ')');
+              ctx.fillRect(px, py, cw, ch);
+            }
+          }
+
+          // No-Spray Hazard Zones
+          st.def.hazards.forEach(hz => {
+            const hx = hz.cx * W, hy = hz.cy * H, rx = hz.rx * W, ry = hz.ry * H;
+            ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2);
+            if (hz.type === 'engine') ctx.fillStyle = '#090d16';
+            else if (hz.type === 'windshield') ctx.fillStyle = '#0f172a';
+            else ctx.fillStyle = '#475569';
+            ctx.fill();
+            const showRing = irOn || cfg.lv <= 4 || hazNearAny(hz);
+            ctx.strokeStyle = showRing ? '#f97316' : 'rgba(249,115,22,0.35)';
+            ctx.lineWidth = irOn ? 3 : 2;
+            ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+            if (showRing) {
+              ctx.font = '900 8.5px -apple-system, sans-serif';
+              ctx.fillStyle = '#fed7aa'; ctx.textAlign = 'center';
+              ctx.fillText(hz.label, hx, hy + ry + 11);
+            }
+          });
+          ctx.restore();
+        }
+
+        // Falling snow streaks
+        const sCount = cfg.wx === 'dawn' ? 28 : (cfg.lv >= 8 ? 110 : 65);
+        ctx.fillStyle = 'rgba(241,245,249,0.72)';
+        for (let i = 0; i < sCount; i++) {
+          const f = snowFlakes[i];
+          const sx = ((f.x + animT * (0.1 + windKt * 0.008) * windDir) % 1 + 1) % 1 * W;
+          const sy = ((f.y + animT * f.s * (0.28 + cfg.lv * 0.03)) % 1) * H;
+          ctx.beginPath(); ctx.arc(sx, sy, f.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Particles (steam / green gel)
+        particles.forEach(p => {
+          ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Articulated Foreground Spray Nozzle & Parabolic Stream
+        const gunX = W * 0.5 + swayX * W * 0.6;
+        const gunY = H + 4;
+        const driftX = (windKt / 48) * 0.095 * windDir;
+        const landX = clamp(aimX + driftX + swayX, 0.02, 0.98) * W;
+        const landY = clamp(aimY + swayY, 0.10, 0.90) * H;
+
+        if (mode === 'play') {
+          if (spraying && tank > 0) {
+            ctx.save();
+            ctx.strokeStyle = fluid === 1 ? 'rgba(251,146,60,0.88)' : 'rgba(52,211,153,0.9)';
+            ctx.lineWidth = nozzle === 'WIDE' ? 14 : 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(gunX, gunY - 28);
+            ctx.quadraticCurveTo((gunX + landX) * 0.5 - driftX * W * 0.45, Math.min(gunY, landY) - 65, landX, landY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Dual-ring reticle + wind-drift ghost circle
+          const rPx = (nozzle === 'WIDE' ? 0.095 : 0.044) * W;
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(aimX * W, aimY * H, rPx * 0.8, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = fluid === 1 ? '#fb923c' : '#34d399'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(landX, landY, rPx, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // Nozzle Gun silhouette
+        const ang = Math.atan2(landY - gunY, landX - gunX);
+        ctx.save();
+        ctx.translate(gunX, gunY);
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-10, -48, 20, 56, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = fluid === 1 ? '#f97316' : '#10b981';
+        ctx.fillRect(-5, -52, 10, 8);
+        ctx.restore();
+
+        // Pilot Cantonese speech bubble
+        if (pilotMsg) {
+          ctx.save();
+          ctx.font = '900 11px -apple-system, sans-serif';
+          const tw = ctx.measureText(pilotMsg).width + 16;
+          const bx = clamp(W * 0.5 - tw * 0.5, 10, W - tw - 10), by = 78;
+          ctx.fillStyle = '#fefce8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(bx, by, tw, 25, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(pilotMsg, bx + tw / 2, by + 12.5);
+          ctx.restore();
+        }
+
+        // Visor frost overlay
+        if (visorFrost > 0.04) {
+          ctx.fillStyle = 'rgba(203,213,225,' + (visorFrost * 0.58).toFixed(2) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (wiperActive > 0) {
+          ctx.save(); ctx.translate(W * 0.5, H * 0.96); ctx.rotate(-1.0 + Math.sin(wiperPhase * Math.PI) * 2.0);
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -H * 0.9); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function hazNearAny(hz) {
+        const dx = (aimX - hz.cx) / (hz.rx * 1.35);
+        const dy = (aimY - hz.cy) / (hz.ry * 1.35);
+        return (dx * dx + dy * dy < 1.0);
+      }
+
+      /* ================= 10. UI & INPUT HANDLERS ================= */
+      function buildLevelGrid() {
+        const grid = document.getElementById('lvGrid'); grid.innerHTML = '';
+        let tot = 0;
+        LEVELS.forEach(l => {
+          const sv = store.levels[l.lv] || { stars: 0, best: 0 }; tot += sv.stars;
+          const btn = document.createElement('button'); btn.type = 'button';
+          btn.className = 'lv-btn ' + l.tier + (l.lv === selectedLv ? ' selected' : '');
+          btn.innerHTML =
+            '<div class="lv-l"><span class="lv-num">LV.' + l.lv + (l.lv === 10 ? ' 💀' : '') + '</span><span class="lv-tag">' + l.tag + '</span></div>' +
+            '<div class="lv-r"><span class="lv-stars">' + '★'.repeat(sv.stars) + '☆'.repeat(3 - sv.stars) + '</span>' +
+            '<span class="lv-best">' + (sv.best > 0 ? sv.best : '--') + '</span></div>';
+          btn.addEventListener('click', () => { selectedLv = l.lv; sfx.unlock(); buildLevelGrid(); });
+          grid.appendChild(btn);
+        });
+        document.getElementById('totalStars').textContent = '★ ' + tot + ' / 30';
+      }
+
+      function setAimFromClient(cx, cy) {
+        const r = canvas.getBoundingClientRect();
+        aimX = clamp((cx - r.left) / Math.max(1, r.width), 0.02, 0.98);
+        aimY = clamp((cy - r.top) / Math.max(1, r.height), 0.08, 0.92);
+      }
+      canvas.addEventListener('pointerdown', e => {
+        if (mode !== 'play') return;
+        e.preventDefault(); sfx.unlock();
+        aiming = true; spraying = true;
+        canvas.setPointerCapture(e.pointerId);
+        setAimFromClient(e.clientX, e.clientY);
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!aiming || mode !== 'play') return;
+        e.preventDefault();
+        setAimFromClient(e.clientX, e.clientY);
+      });
+      const stopSpray = () => { aiming = false; spraying = false; };
+      canvas.addEventListener('pointerup', stopSpray);
+      canvas.addEventListener('pointercancel', stopSpray);
+
+      [0, 1, 2].forEach(i => {
+        document.getElementById('tab' + i).addEventListener('click', () => {
+          sfx.unlock(); curSt = i; syncControlsUI();
+        });
+      });
+      document.getElementById('btnT1').addEventListener('click', () => { sfx.unlock(); fluid = 1; syncControlsUI(); });
+      document.getElementById('btnT4').addEventListener('click', () => { sfx.unlock(); fluid = 4; syncControlsUI(); });
+      document.getElementById('btnWide').addEventListener('click', () => { sfx.unlock(); nozzle = 'WIDE'; syncControlsUI(); });
+      document.getElementById('btnJet').addEventListener('click', () => { sfx.unlock(); nozzle = 'JET'; syncControlsUI(); });
+      document.getElementById('btnIR').addEventListener('click', () => {
+        sfx.unlock();
+        if (irEnergy > 0.12 || irOn) { irOn = !irOn; if (irOn) sfx.irPing(); syncControlsUI(); }
+      });
+      document.getElementById('btnWiper').addEventListener('click', () => {
+        sfx.unlock();
+        if (wiperJammed) { wiperJammed = false; showToast('水撥已解鎖！', 'ok', 900); }
+        else { wiperActive = 2; sfx.wiper(); if (anoms.has('wiper') && Math.random() < 0.25) { wiperJammed = true; showToast('水撥卡死! 連撳解鎖', 'err', 1200); } }
+        syncControlsUI();
+      });
+      document.getElementById('btnRelease').addEventListener('click', inspectAndRelease);
+
+      function toggleMute() {
+        sfx.muted = !sfx.muted;
+        const ic = sfx.muted ? '🔇' : '🔊';
+        document.getElementById('muteBtn').textContent = ic;
+        document.getElementById('startMuteBtn').textContent = ic;
+      }
+      document.getElementById('muteBtn').addEventListener('click', toggleMute);
+      document.getElementById('startMuteBtn').addEventListener('click', toggleMute);
+      document.getElementById('startBtn').addEventListener('click', () => startShift(selectedLv));
+      document.getElementById('rRetryBtn').addEventListener('click', () => startShift(cfg.lv));
+      document.getElementById('rNextBtn').addEventListener('click', () => startShift(cfg.lv < 10 ? cfg.lv + 1 : 10));
+      const goMenu = () => {
+        mode = 'start';
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('startModal').classList.remove('hidden');
+        buildLevelGrid();
+      };
+      document.getElementById('rMenuBtn').addEventListener('click', goMenu);
+      document.getElementById('menuBtn').addEventListener('click', goMenu);
+
+      /* ================= 11. RESIZE & SAFE LOOP ================= */
+      function resize() {
+        const r = stageEl.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) return;
+        W = r.width; H = r.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+      window.addEventListener('resize', resize);
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (!document.hidden) { update(dt); render(); }
+        requestAnimationFrame(loop);
+      }
+
+      loadStore();
+      buildLevelGrid();
+      stations = STATION_DEFS.map(buildStationGrid);
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

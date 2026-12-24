@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Pushback Master｜拖車精準推機（鳥瞰極難煉獄版）</title>
+  <style>
+    :root {
+      --bg: #070c12;
+      --panel: #111a26;
+      --panel-hi: #1b283a;
+      --border: #2c3e55;
+      --amber: #f59e0b;
+      --yellow: #facc15;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #03060a;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ============ STRICT 3-SECTION 100dvh VERTICAL FLEX LAYOUT ============ */
+    #app {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.96);
+    }
+
+    /* SECTION 1: TOP COMPACT HUD BAR */
+    .hud {
+      flex: 0 0 auto;
+      padding: calc(4px + var(--safe-t)) 6px 4px;
+      background: linear-gradient(180deg, #05090e 0%, #0e1622 100%);
+      border-bottom: 1px solid #223044;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      z-index: 30;
+    }
+    .hud-g {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+    .icon-btn {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #172233;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .pill {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 5px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      line-height: 1.2;
+    }
+    .pill.shift {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde047;
+    }
+    .pill.shift.hc {
+      background: rgba(220, 38, 38, 0.25);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .pill.ac {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+    }
+    .pill.slot.crit {
+      background: rgba(153, 27, 27, 0.78);
+      border-color: #ef4444;
+      color: #fee2e2;
+      animation: pinBlink 0.35s infinite alternate;
+    }
+    .shear-mini {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #334155;
+      border-radius: 5px;
+      padding: 2px 4px;
+      font-size: 8px;
+      font-weight: 900;
+      color: #cbd5e1;
+    }
+    .shear-track {
+      width: 30px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .shear-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      transition: width 0.08s linear, background-color 0.12s;
+    }
+    .shields {
+      font-size: 10.5px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    /* SECTION 1b: NON-BLOCKING COMMS TICKER STRIP (26px) */
+    .ticker-wrap {
+      flex: 0 0 26px;
+      height: 26px;
+      background: #060a10;
+      border-bottom: 1.5px solid #1e2d42;
+      padding: 2px 6px;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      z-index: 28;
+      position: relative;
+      overflow: hidden;
+    }
+    .ticker-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--amber);
+      transition: width 0.06s linear;
+    }
+    .ticker-msg {
+      width: 100%;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px 7px;
+      border-left: 3px solid var(--cyan);
+      background: rgba(15, 23, 42, 0.88);
+      border-radius: 0 4px 4px 0;
+      line-height: 1.2;
+    }
+    .ticker-msg.cyan { border-left-color: var(--cyan); color: #e0f2fe; }
+    .ticker-msg.amber { border-left-color: var(--amber); color: #fef3c7; }
+    .ticker-msg.red { border-left-color: var(--red); color: #fee2e2; background: rgba(127, 29, 29, 0.82); }
+    .ticker-msg.green { border-left-color: var(--emerald); color: #d1fae5; }
+    .ticker-msg.atc {
+      border-left-color: #facc15;
+      color: #fef08a;
+      background: rgba(120, 53, 15, 0.92);
+      animation: pinBlink 0.45s infinite alternate;
+    }
+
+    /* SECTION 2: UNOBSTRUCTED FULL-BLEED APRON CANVAS */
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #0a1018;
+    }
+    #apronCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Top-Left Wingtip Clearance + Wind Compass + Delta Pills */
+    .clr-overlay {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .clr-box {
+      width: 112px;
+      background: rgba(7, 12, 20, 0.86);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 4px 6px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .clr-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9px;
+      font-weight: 900;
+      color: #cbd5e1;
+      margin: 2px 0;
+    }
+    .clr-bar {
+      flex: 1 1 auto;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .clr-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--emerald);
+      transition: width 0.08s linear, background-color 0.12s;
+    }
+    .clr-val {
+      width: 30px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+    }
+    .wind-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(7, 12, 20, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 99px;
+      padding: 2.5px 7px;
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #bae6fd;
+      font-variant-numeric: tabular-nums;
+      width: fit-content;
+    }
+    .wind-pill.gust {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.88);
+      color: #fee2e2;
+      animation: pinBlink 0.28s infinite alternate;
+    }
+    .delta-row {
+      display: flex;
+      gap: 3px;
+      flex-wrap: nowrap;
+    }
+    .d-pill {
+      background: rgba(7, 12, 20, 0.86);
+      border: 1px solid #334155;
+      border-radius: 5px;
+      padding: 1.5px 4px;
+      font-size: 8.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .d-pill.ok { border-color: #10b981; color: #34d399; }
+    .d-pill.warn { border-color: #f59e0b; color: #fbbf24; }
+    .d-pill.bad { border-color: #ef4444; color: #f87171; }
+    .d-pill.err { border-color: #ef4444; background: rgba(127,29,29,0.75); color: #fecaca; }
+
+    /* Top-Right Collapsible PiP Tactical Box */
+    .pip-box {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 132px;
+      background: rgba(7, 12, 20, 0.88);
+      border: 1.5px solid #334155;
+      border-radius: 9px;
+      padding: 4px 6px 5px;
+      z-index: 15;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    }
+    .pip-box.flicker { opacity: 0.72; border-color: #ef4444; }
+    .pip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8px;
+      font-weight: 900;
+      color: #94a3b8;
+      letter-spacing: 0.3px;
+      margin-bottom: 2px;
+    }
+    .pin-dot {
+      font-size: 7.5px;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: #334155;
+      color: #cbd5e1;
+    }
+    .pin-dot.in {
+      background: rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.6);
+    }
+    .pin-dot.pulse {
+      background: rgba(245, 158, 11, 0.28);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.85);
+      animation: pinBlink 0.5s infinite alternate;
+    }
+    @keyframes pinBlink { from { opacity: 0.6; } to { opacity: 1; } }
+
+    #pipCanvas {
+      display: block;
+      width: 100%;
+      height: 54px;
+    }
+    .pip-nums {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      margin-top: 2px;
+      text-align: center;
+    }
+    .pip-n .k { font-size: 6.8px; font-weight: 800; color: #64748b; display: block; }
+    .pip-n .v { font-size: 8.8px; font-weight: 900; color: #e2e8f0; font-variant-numeric: tabular-nums; display: block; }
+    .pip-n .v.ok { color: #34d399; }
+    .pip-n .v.warn { color: #fbbf24; }
+    .pip-n .v.bad { color: #f87171; }
+    .pip-box.collapsed .pip-body { display: none; }
+
+    /* Bottom-Edge Floating Mini Checklist Chip */
+    .chip-wrap {
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 12;
+      white-space: nowrap;
+    }
+    .mini-chip {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3.5px 10px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+    .mini-chip.ready {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.94);
+      color: #ecfdf5;
+      animation: pinBlink 0.45s infinite alternate;
+    }
+    .mini-chip.atc {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.94);
+      color: #fef08a;
+      animation: pinBlink 0.32s infinite alternate;
+    }
+
+    /* SECTION 3: BOTTOM BRUSHED-METAL INDUSTRIAL TUG CONSOLE */
+    .deck {
+      flex: 0 0 auto;
+      padding: 6px 8px max(8px, var(--safe-b));
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.016) 0 2px, rgba(0,0,0,0.08) 2px 4px),
+        linear-gradient(180deg, #1d293b 0%, #080e16 100%);
+      border-top: 2.5px solid #f59e0b;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 30;
+    }
+
+    /* Row 1: 4 Tactile Buttons */
+    .row-btns {
+      display: grid;
+      grid-template-columns: 1.18fr 0.98fr 0.94fr 0.9fr;
+      gap: 5px;
+      height: 42px;
+    }
+    .op-btn {
+      border-radius: 9px;
+      border: 2px solid #334155;
+      background: linear-gradient(180deg, #27374f 0%, #101927 100%);
+      color: #e2e8f0;
+      font-size: 9.8px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #05080f;
+      touch-action: none;
+      line-height: 1.05;
+      padding: 2px;
+      position: relative;
+    }
+    .op-btn .sub { font-size: 7.2px; font-weight: 800; opacity: 0.85; letter-spacing: 0.2px; }
+    .op-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #05080f; }
+    .op-btn.horn {
+      border-color: #f59e0b;
+      background: repeating-linear-gradient(135deg, #b45309 0 7px, #92400e 7px 14px);
+      color: #fef3c7;
+    }
+    .op-btn.pin-in {
+      border-color: #10b981;
+      background: linear-gradient(180deg, #047857 0%, #064e3b 100%);
+      color: #d1fae5;
+    }
+    .op-btn.pin-ready {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      color: #ecfdf5;
+      box-shadow: 0 3px 0 #022c22, 0 0 16px rgba(16, 185, 129, 0.85);
+      animation: pinBlink 0.45s infinite alternate;
+    }
+    .op-btn.pin-prompt {
+      border-color: #facc15;
+      box-shadow: 0 3px 0 #05080f, 0 0 14px rgba(250, 204, 21, 0.65);
+    }
+    .op-btn.brake-on {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+      color: #fee2e2;
+    }
+    .led-dot {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #475569;
+    }
+    .op-btn.brake-on .led-dot {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    /* Row 2: Multi-Touch Steering Slider + 0° + CREEP Toggle */
+    .steer-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 36px;
+    }
+    .steer-track {
+      flex: 1 1 auto;
+      height: 36px;
+      position: relative;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #060a10 0%, #101824 50%, #060a10 100%);
+      border: 2px solid #334155;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+      touch-action: none;
+      overflow: hidden;
+      cursor: ew-resize;
+    }
+    .steer-ticks {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(90deg, transparent 0, transparent 9%, rgba(148,163,184,0.2) 9%, rgba(148,163,184,0.2) 10%);
+      pointer-events: none;
+    }
+    .steer-mid {
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      bottom: 3px;
+      width: 2px;
+      margin-left: -1px;
+      background: rgba(250, 204, 21, 0.72);
+      pointer-events: none;
+    }
+    .dir-badge {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 8px;
+      font-weight: 900;
+      color: rgba(148, 163, 184, 0.75);
+      background: rgba(15, 23, 42, 0.72);
+      padding: 2px 4px;
+      border-radius: 4px;
+      pointer-events: none;
+      letter-spacing: 0.2px;
+    }
+    .dir-badge.l { left: 5px; }
+    .dir-badge.r { right: 5px; }
+    .dir-badge.on { color: #fde047; background: rgba(120, 53, 15, 0.88); }
+    .steer-knob {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      width: 44px;
+      margin-left: -22px;
+      left: 50%;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border: 2px solid #090d14;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #090d14;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .zero-btn {
+      flex: 0 0 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #253448 0%, #101824 100%);
+      color: #fde047;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #05080f;
+    }
+    .zero-btn:active { transform: translateY(1px); }
+    .creep-btn {
+      flex: 0 0 46px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #253448 0%, #101824 100%);
+      color: #94a3b8;
+      font-size: 8.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #05080f;
+      line-height: 1.1;
+      padding: 2px;
+    }
+    .creep-btn.on {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #0369a1 0%, #0c4a6e 100%);
+      color: #e0f2fe;
+      box-shadow: 0 2px 0 #082f49, 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Row 3: Dual Throttle Pedals (68% PUSH / 32% PULL) */
+    .pedal-row {
+      display: grid;
+      grid-template-columns: 68fr 32fr;
+      gap: 6px;
+      height: 48px;
+    }
+    .pedal {
+      border-radius: 10px;
+      border: 2px solid #334155;
+      font-size: 13.5px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 0 #05080f;
+    }
+    .pedal.push {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fde047;
+      color: #090d14;
+    }
+    .pedal.push.held { transform: translateY(3px); box-shadow: 0 1px 0 #05080f; filter: brightness(1.12); }
+    .pedal.pull {
+      background: linear-gradient(180deg, #0284c7 0%, #075985 100%);
+      border-color: #7dd3fc;
+      color: #f0f9ff;
+      font-size: 12px;
+    }
+    .pedal.pull.held { transform: translateY(3px); box-shadow: 0 1px 0 #05080f; filter: brightness(1.14); }
+    .pedal.done-cta {
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      border-color: #6ee7b7;
+      color: #ecfdf5;
+      animation: pinBlink 0.45s infinite alternate;
+    }
+
+    /* ============ iOS-SAFE SCROLLING MODALS ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(3, 7, 14, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 408px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 18px;
+      background: rgba(11, 17, 24, 0.96);
+      border: 2px solid var(--amber);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92);
+    }
+    .modal-head {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #090d14;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+    }
+    .modal-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px 14px;
+    }
+    .start-title {
+      margin: 0;
+      text-align: center;
+      font-size: 23px;
+      font-weight: 900;
+      color: var(--yellow);
+    }
+    .start-sub {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fca5a5;
+      margin: 3px 0 9px;
+    }
+    .hc-toggle {
+      width: 100%;
+      border-radius: 10px;
+      border: 1.5px solid #475569;
+      background: #131d2b;
+      color: #cbd5e1;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .hc-toggle.on {
+      border-color: #ef4444;
+      background: rgba(153, 27, 27, 0.35);
+      color: #fecaca;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+    }
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #131d2b;
+      border: 1px solid #2b3c54;
+      border-radius: 9px;
+      padding: 5px 10px;
+      margin-bottom: 9px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .stats-bar .v { color: #fde047; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .lv-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+    .lv-btn {
+      border-radius: 9px;
+      border: 1.5px solid #334155;
+      background: #141e2c;
+      color: #f8fafc;
+      padding: 5px 2px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .lv-btn.hell { border-color: rgba(239, 68, 68, 0.6); background: rgba(69, 10, 10, 0.32); }
+    .lv-btn.sel {
+      border-color: var(--yellow);
+      background: rgba(245, 158, 11, 0.25);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+    .lv-btn .n { display: block; font-size: 11px; font-weight: 900; color: #fde047; }
+    .lv-btn.hell .n { color: #fca5a5; }
+    .lv-btn .g { display: block; font-size: 9px; font-weight: 900; color: #34d399; margin-top: 1px; }
+    .lv-btn .s { display: block; font-size: 7.5px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+    .mod-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: center;
+      margin-bottom: 10px;
+      min-height: 22px;
+    }
+    .m-pill {
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+    .m-pill.hot {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+    .cta-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr;
+      gap: 7px;
+    }
+    .btn-go {
+      height: 44px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #090d14;
+      font-size: 13.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #78350f;
+    }
+    .btn-hell {
+      height: 44px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+      color: #fef2f2;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #450a0a;
+    }
+    .btn-go:active, .btn-hell:active { transform: translateY(2px); }
+
+    /* DISPATCH CLIPBOARD REPORT */
+    .clipboard {
+      width: 100%;
+      max-width: 404px;
+      max-height: 86%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 18px;
+      border-top: 10px solid #1e293b;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.95);
+    }
+    .clip-head {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clip-k { font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: var(--yellow); }
+    .clip-t { font-size: 14px; font-weight: 900; margin-top: 2px; }
+    .clip-stamp {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 2px solid #fca5a5;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.85);
+      transform: rotate(-4deg);
+      white-space: nowrap;
+    }
+    .clip-stamp.pass {
+      border-color: #6ee7b7;
+      color: #6ee7b7;
+      background: rgba(6, 78, 59, 0.85);
+    }
+    .clip-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px;
+    }
+    .clip-score-wrap { text-align: center; margin-bottom: 8px; }
+    .clip-grade {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #facc15;
+      margin-bottom: 2px;
+    }
+    .clip-score {
+      display: block;
+      font-size: 30px;
+      font-weight: 900;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .clip-quote {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .clip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .clip-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .clip-cell .l { font-size: 8.5px; font-weight: 700; color: #64748b; }
+    .clip-cell .v { font-size: 12px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .clip-foot {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.85fr;
+      gap: 6px;
+      padding: 10px 14px max(12px, var(--safe-b));
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .btn-clip {
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-clip.next { background: #059669; color: #ecfdf5; }
+    .btn-clip.retry { background: #0f172a; color: #fde047; }
+    .btn-clip.menu { background: #cbd5e1; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- SECTION 1: TOP COMPACT HUD BAR -->
+    <header class="hud">
+      <div class="hud-g">
+        <button id="homeBtn" class="icon-btn" type="button" title="主頁">⌂</button>
+        <span id="hudShift" class="pill shift">LV.1 #A7K2</span>
+        <span id="hudAc" class="pill ac">CX842 · A320</span>
+      </div>
+      <div class="hud-g">
+        <div class="shear-mini" title="拖桿剪銷應力">
+          <span>PIN</span>
+          <div class="shear-track"><div id="shearFill" class="shear-fill"></div></div>
+        </div>
+        <span id="hudSlot" class="pill slot">95s</span>
+        <span id="hudShields" class="shields">🛡️🛡️🛡️</span>
+        <button id="muteBtn" class="icon-btn" type="button" title="靜音">🔊</button>
+      </div>
+    </header>
+
+    <!-- SECTION 1b: NON-BLOCKING COMMS TICKER STRIP (26px) -->
+    <section class="ticker-wrap">
+      <div id="tickerMsg" class="ticker-msg cyan">機坪塔台: 先按「PIN 插銷」連上拖桿，留意陣風與地勤車。</div>
+      <div id="tickerBar" class="ticker-bar"></div>
+    </section>
+
+    <!-- SECTION 2: UNOBSTRUCTED FULL-BLEED TOP-DOWN APRON CANVAS -->
+    <main id="stage" class="stage">
+      <canvas id="apronCanvas"></canvas>
+
+      <!-- Top-Left Wingtip Clearance + Wind Compass + Delta Pills -->
+      <div class="clr-overlay">
+        <div class="clr-box">
+          <div class="clr-row"><span>L</span><div class="clr-bar"><div id="clrBarL" class="clr-fill"></div></div><span id="clrValL" class="clr-val">--m</span></div>
+          <div class="clr-row"><span>R</span><div class="clr-bar"><div id="clrBarR" class="clr-fill"></div></div><span id="clrValR" class="clr-val">--m</span></div>
+        </div>
+        <div id="windPill" class="wind-pill"><span id="windArrow">➜</span><span id="windText">0 kt</span></div>
+        <div class="delta-row">
+          <span id="dLat" class="d-pill">LAT --</span>
+          <span id="dLng" class="d-pill">LNG --</span>
+          <span id="dHdg" class="d-pill">HDG --</span>
+        </div>
+      </div>
+
+      <!-- Top-Right Collapsible PiP Tactical Box -->
+      <div id="pipBox" class="pip-box" title="點擊收合 / 展開">
+        <div class="pip-head">
+          <span>折角 / 剪銷</span>
+          <span id="pinBadge" class="pin-dot pulse">REMOVED</span>
+        </div>
+        <div class="pip-body">
+          <canvas id="pipCanvas"></canvas>
+          <div class="pip-nums">
+            <div class="pip-n"><span class="k">MAX</span><span id="pipMax" class="v">72°</span></div>
+            <div class="pip-n"><span class="k">STRESS</span><span id="pipStress" class="v ok">0%</span></div>
+            <div class="pip-n"><span class="k">SPD</span><span id="pipSpd" class="v">0.0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Edge Floating Mini Checklist Chip -->
+      <div class="chip-wrap">
+        <span id="miniChip" class="mini-chip">① 先插 PIN 鎖定轉向</span>
+      </div>
+    </main>
+
+    <!-- SECTION 3: BOTTOM BRUSHED-METAL INDUSTRIAL TUG CONSOLE -->
+    <footer class="deck">
+      <div class="row-btns">
+        <button id="pinBtn" class="op-btn pin-prompt" type="button">🔩 PIN 插銷<span class="sub">INSERT</span></button>
+        <button id="hornBtn" class="op-btn horn" type="button">📢 HORN<span class="sub">響號退車</span></button>
+        <button id="brakeBtn" class="op-btn brake-on" type="button"><span class="led-dot"></span>🛑 BRAKE<span class="sub">煞車 ON</span></button>
+        <button id="zoomBtn" class="op-btn" type="button">🔍 ZOOM<span class="sub">PAN 全景</span></button>
+      </div>
+
+      <div class="steer-row">
+        <div id="steerTrack" class="steer-track">
+          <div class="steer-ticks"></div>
+          <div class="steer-mid"></div>
+          <span id="dirBadgeL" class="dir-badge l">◄ TAIL L</span>
+          <span id="dirBadgeR" class="dir-badge r">TAIL R ►</span>
+          <div id="steerKnob" class="steer-knob">0°</div>
+        </div>
+        <button id="zeroBtn" class="zero-btn" type="button">0°</button>
+        <button id="creepBtn" class="creep-btn" type="button">CREEP<br>微調</button>
+      </div>
+
+      <div class="pedal-row">
+        <button id="pushPedal" class="pedal push" type="button">◀ PUSH 倒推</button>
+        <button id="pullPedal" class="pedal pull" type="button">PULL 拉前 ▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>CAPTBERGLABS • HKIA RAMP</span>
+        <span>INFERNO EDITION</span>
+      </div>
+      <div class="modal-scroll">
+        <h1 class="start-title">Pushback Master</h1>
+        <div class="start-sub">拖車精準推機｜鳥瞰極難煉獄版 🔥</div>
+
+        <button id="hcToggle" class="hc-toggle" type="button">
+          <span>💀 煉獄倍率 x1.5 (HARDCORE)</span>
+          <span id="hcState">OFF</span>
+        </button>
+
+        <div class="stats-bar">
+          <span>總最佳分數</span>
+          <span id="totalBest" class="v">0 分</span>
+        </div>
+
+        <div id="lvGrid" class="lv-grid"></div>
+        <div id="modPills" class="mod-pills"></div>
+
+        <div class="cta-row">
+          <button id="startBtn" class="btn-go" type="button">即刻開工後推</button>
+          <button id="hellBtn" class="btn-hell" type="button">🔥 隨機地獄 LV.10</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- END-OF-SHIFT DISPATCH CLIPBOARD REPORT -->
+  <div id="reportModal" class="modal-backdrop hidden">
+    <div class="clipboard">
+      <div class="clip-head">
+        <div>
+          <div id="rShiftId" class="clip-k">HKIA DISPATCH • LV.1 #A7K2</div>
+          <div id="rTitle" class="clip-t">後推交機報告單</div>
+        </div>
+        <span id="rStamp" class="clip-stamp pass">S+</span>
+      </div>
+      <div class="clip-scroll">
+        <div class="clip-score-wrap">
+          <span id="rGrade" class="clip-grade">煉獄推機之神</span>
+          <span id="rScore" class="clip-score">0</span>
+        </div>
+        <div id="rQuote" class="clip-quote">「38kt 超級颱風黑雨都推到咁直，民航處都要畀個金獎你！」</div>
+        <div class="clip-grid">
+          <div class="clip-cell"><div class="l">航向誤差 ΔHDG</div><div id="rHdg" class="v">0.0°</div></div>
+          <div class="clip-cell"><div class="l">橫向誤差 ΔLAT</div><div id="rLat" class="v">0.0m</div></div>
+          <div class="clip-cell"><div class="l">縱向誤差 ΔLNG</div><div id="rLng" class="v">0.0m</div></div>
+          <div class="clip-cell"><div class="l">最小翼尖距</div><div id="rClr" class="v">--m</div></div>
+          <div class="clip-cell"><div class="l">峰值剪銷應力</div><div id="rStress" class="v">0%</div></div>
+          <div class="clip-cell"><div class="l">剩餘 SLOT / 退車</div><div id="rMeta" class="v">0s / 0</div></div>
+        </div>
+      </div>
+      <div class="clip-foot">
+        <button id="rRetryBtn" class="btn-clip retry" type="button">即刻重推 RETRY</button>
+        <button id="rNextBtn" class="btn-clip next" type="button">下一關 NEXT</button>
+        <button id="rMenuBtn" class="btn-clip menu" type="button">選關 MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. SAFE LOCALSTORAGE ================= */
+      const STORE_KEY = 'pbm_inferno_v1';
+      let memStore = {};
+      function loadStore() {
+        try {
+          const raw = window.localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') { memStore = p; return p; }
+          }
+        } catch (e) {}
+        return memStore;
+      }
+      function saveScore(lv, score, grade) {
+        const rank = { C: 1, B: 2, A: 3, S: 4, 'S+': 5 };
+        const all = loadStore();
+        const k = String(lv);
+        const prev = all[k] || { score: 0, grade: '' };
+        const betterG = (rank[grade] || 0) >= (rank[prev.grade] || 0) ? grade : prev.grade;
+        all[k] = { score: Math.max(prev.score || 0, Math.round(score)), grade: betterG };
+        memStore = all;
+        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(all)); } catch (e) {}
+      }
+
+      /* ================= 2. PURE WEB AUDIO SYNTHESIS ================= */
+      class Sound {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.humOsc = null; this.humGain = null;
+          this.revT = 0; this.proxT = 0; this.stressT = 0;
+        }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            if (this.ctx && !this.humOsc) {
+              const o = this.ctx.createOscillator();
+              const f = this.ctx.createBiquadFilter();
+              const g = this.ctx.createGain();
+              o.type = 'sawtooth'; o.frequency.value = 34;
+              f.type = 'lowpass'; f.frequency.value = 105;
+              g.gain.value = 0.0001;
+              o.connect(f); f.connect(g); g.connect(this.ctx.destination);
+              o.start();
+              this.humOsc = o; this.humGain = g;
+            }
+          } catch (e) {}
+        }
+        hum(active, spd) {
+          if (!this.ctx || !this.humOsc || !this.humGain) return;
+          try {
+            const t = this.ctx.currentTime;
+            const g = (this.muted || !active) ? 0.0001 : (0.012 + Math.min(1, spd / 3.8) * 0.025);
+            const f = 34 + Math.min(1, spd / 3.8) * 44;
+            this.humGain.gain.setTargetAtTime(g, t, 0.08);
+            this.humOsc.frequency.setTargetAtTime(f, t, 0.08);
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock(); if (!this.ctx) return;
+            const t = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(22, f2), t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(t); o.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        noise(dur, freq, vol, type) {
+          if (this.muted) return;
+          try {
+            this.unlock(); if (!this.ctx) return;
+            const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            const src = this.ctx.createBufferSource(); src.buffer = buf;
+            const flt = this.ctx.createBiquadFilter(); flt.type = type || 'bandpass'; flt.frequency.value = freq || 900;
+            const g = this.ctx.createGain();
+            const t = this.ctx.currentTime;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.04, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+            src.start(t); src.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        airhorn() {
+          this.tone(196, 191, 0.22, 'sawtooth', 0.08, 0);
+          this.tone(247, 241, 0.22, 'sawtooth', 0.07, 0);
+          this.tone(196, 191, 0.28, 'sawtooth', 0.08, 0.26);
+          this.tone(247, 241, 0.28, 'sawtooth', 0.07, 0.26);
+        }
+        pinClunk() {
+          this.tone(420, 180, 0.08, 'triangle', 0.08, 0);
+          this.tone(1280, 960, 0.07, 'sine', 0.055, 0.05);
+        }
+        brakeHiss() { this.noise(0.18, 1700, 0.04, 'bandpass'); }
+        vhfSquelch() {
+          this.noise(0.09, 2400, 0.05, 'bandpass');
+          this.tone(1480, 1180, 0.11, 'square', 0.035, 0.03);
+        }
+        lockChime() { this.tone(987, 1318, 0.14, 'triangle', 0.05, 0); }
+        thunder() { this.noise(0.75, 95, 0.09, 'lowpass'); }
+        snap() {
+          this.noise(0.28, 1900, 0.11, 'highpass');
+          this.tone(1100, 120, 0.24, 'sawtooth', 0.09, 0);
+        }
+        successChord() {
+          this.tone(523.25, 523.25, 0.16, 'triangle', 0.06, 0);
+          this.tone(659.25, 659.25, 0.16, 'triangle', 0.06, 0.10);
+          this.tone(783.99, 783.99, 0.18, 'triangle', 0.06, 0.20);
+          this.tone(1046.5, 1046.5, 0.40, 'triangle', 0.08, 0.32);
+        }
+        incident() {
+          this.noise(0.32, 280, 0.11, 'lowpass');
+          this.tone(150, 38, 0.34, 'sawtooth', 0.11, 0);
+        }
+        tickReverse(dt, active) {
+          if (!active || this.muted) { this.revT = 0.04; return; }
+          this.revT -= dt;
+          if (this.revT <= 0) { this.tone(1120, 1120, 0.075, 'sine', 0.028, 0); this.revT = 0.34; }
+        }
+        tickProx(dt, minClr) {
+          if (minClr >= 4.8 || this.muted) { this.proxT = 0.1; return; }
+          this.proxT -= dt;
+          if (this.proxT <= 0) {
+            const crit = minClr < 2.6;
+            this.tone(crit ? 1420 : 900, crit ? 1420 : 900, 0.055, 'sine', crit ? 0.045 : 0.022, 0);
+            this.proxT = Math.max(0.14, minClr * 0.085);
+          }
+        }
+        tickStress(dt, stressPct) {
+          if (stressPct < 75 || this.muted) { this.stressT = 0.1; return; }
+          this.stressT -= dt;
+          if (this.stressT <= 0) {
+            this.tone(1680, 1480, 0.065, 'sawtooth', 0.032, 0);
+            this.stressT = Math.max(0.11, (100 - stressPct) * 0.008);
+          }
+        }
+      }
+      const sfx = new Sound();
+
+      /* ================= 3. AIRCRAFT, LIVERIES & 10-LEVEL INFERNO TABLE ================= */
+      const AIRCRAFT = [
+        { id: 'A320neo',   short: 'A320', noseToMain: 12.6, noseTip: 4.0, tailTip: 13.4, halfSpan: 14.0, fuseW: 3.9, eng: 2, windMul: 0.72 },
+        { id: 'B737-800',  short: 'B737', noseToMain: 13.2, noseTip: 4.0, tailTip: 14.0, halfSpan: 14.2, fuseW: 3.8, eng: 2, windMul: 0.75 },
+        { id: 'A350-900',  short: 'A350', noseToMain: 18.0, noseTip: 5.0, tailTip: 19.0, halfSpan: 19.0, fuseW: 5.8, eng: 2, windMul: 0.95 },
+        { id: 'B777-300ER',short: 'B777', noseToMain: 20.0, noseTip: 5.5, tailTip: 20.5, halfSpan: 20.0, fuseW: 6.2, eng: 2, windMul: 1.05 },
+        { id: 'A380-800',  short: 'A380', noseToMain: 21.0, noseTip: 6.0, tailTip: 21.0, halfSpan: 23.0, fuseW: 7.2, eng: 4, windMul: 1.25 }
+      ];
+
+      const LIVERIES = [
+        { code: 'CX', body: '#f1f5f9', tail: '#006564', stripe: '#006564', tip: '#006564' },
+        { code: 'HX', body: '#f8fafc', tail: '#b91c1c', stripe: '#dc2626', tip: '#ef4444' },
+        { code: 'UO', body: '#f8fafc', tail: '#6d28d9', stripe: '#8b5cf6', tip: '#a855f7' },
+        { code: 'BR', body: '#f8fafc', tail: '#047857', stripe: '#f97316', tip: '#10b981' },
+        { code: 'JL', body: '#f8fafc', tail: '#dc2626', stripe: '#b91c1c', tip: '#ef4444' },
+        { code: 'NH', body: '#f1f5f9', tail: '#1e3a8a', stripe: '#2563eb', tip: '#38bdf8' },
+        { code: 'SQ', body: '#f8fafc', tail: '#1e3a8a', stripe: '#d97706', tip: '#f59e0b' },
+        { code: 'QF', body: '#f8fafc', tail: '#dc2626', stripe: '#ef4444', tip: '#dc2626' },
+        { code: 'EK', body: '#f8fafc', tail: '#dc2626', stripe: '#d97706', tip: '#f59e0b' },
+        { code: 'LH', body: '#f8fafc', tail: '#172554', stripe: '#1e3a8a', tip: '#facc15' }
+      ];
+      const GATES = ['S24', 'N23', 'W42', 'E17', 'S36', 'N64', 'W68', 'S25', 'E19', 'N32'];
+
+      const LEVELS = [
+        { lv: 1,  ac: [0],     tag: '教學', wx: 'day',     tolL: 3.2,  tolD: 4.0,  tolH: 8.0, maxJk: 72, wind: 0,  trucks: 0, nbr: 0, gap: 11.0, arc: 'full',  slot: 95, atc: 0, slicks: 0, cones: 0, taxiJet: 0, lag: 9.0, glitch: 0, shear: 0.4,  mods: ['晴空教學','完整預測弧'] },
+        { lv: 2,  ac: [1],     tag: '熱身', wx: 'day',     tolL: 2.7,  tolD: 3.3,  tolH: 6.5, maxJk: 69, wind: 5,  trucks: 0, nbr: 1, gap: 9.5,  arc: 'full',  slot: 90, atc: 0, slicks: 0, cones: 0, taxiJet: 0, lag: 8.5, glitch: 0, shear: 0.5,  mods: ['5kt 微風','單側鄰機'] },
+        { lv: 3,  ac: [0],     tag: '常規', wx: 'dusk',    tolL: 2.3,  tolD: 2.8,  tolH: 5.2, maxJk: 66, wind: 9,  trucks: 1, nbr: 2, gap: 7.5,  arc: 'full',  slot: 85, atc: 0, slicks: 0, cones: 0, taxiJet: 0, lag: 7.8, glitch: 0, shear: 0.65, mods: ['黃昏','1輛禮讓車'] },
+        { lv: 4,  ac: [2],     tag: '繁忙', wx: 'dusk',    tolL: 2.0,  tolD: 2.4,  tolH: 4.5, maxJk: 63, wind: 12, trucks: 2, nbr: 2, gap: 5.0,  arc: 'full',  slot: 82, atc: 0, slicks: 0, cones: 0, taxiJet: 0, lag: 7.2, glitch: 0, shear: 0.8,  mods: ['輕雨','12kt 陣風','雙側鄰機'] },
+        { lv: 5,  ac: [3],     tag: '進階', wx: 'rain',    tolL: 1.75, tolD: 2.1,  tolH: 3.8, maxJk: 60, wind: 16, trucks: 2, nbr: 2, gap: 4.4,  arc: 'pulse', slot: 78, atc: 0, slicks: 1, cones: 2, taxiJet: 0, lag: 6.4, glitch: 0, shear: 1.0,  mods: ['濕滑機坪','雪糕筒','脈衝弧'] },
+        { lv: 6,  ac: [2,3],   tag: '專業', wx: 'night',   tolL: 1.5,  tolD: 1.8,  tolH: 3.3, maxJk: 57, wind: 20, trucks: 2, nbr: 2, gap: 3.8,  arc: 'stop',  slot: 76, atc: 1, slicks: 1, cones: 2, taxiJet: 0, lag: 5.6, glitch: 0, shear: 1.25, mods: ['黑夜','ATC HOLD','停低先有弧'] },
+        { lv: 7,  ac: [3,4],   tag: '困難', wx: 'rainN',   tolL: 1.3,  tolD: 1.55, tolH: 2.8, maxJk: 55, wind: 24, trucks: 2, nbr: 2, gap: 3.2,  arc: 'stop',  slot: 74, atc: 2, slicks: 2, cones: 3, taxiJet: 1, lag: 4.8, glitch: 0, shear: 1.45, mods: ['夜雨','液壓遲滯','外道客機'] },
+        { lv: 8,  ac: [4],     tag: '地獄', wx: 'storm',   tolL: 1.15, tolD: 1.35, tolH: 2.4, maxJk: 52, wind: 28, trucks: 3, nbr: 2, gap: 2.6,  arc: 'none',  slot: 72, atc: 2, slicks: 2, cones: 3, taxiJet: 1, lag: 4.3, glitch: 1, shear: 1.7,  mods: ['零預測弧','ERR干擾','2.6m極窄'] },
+        { lv: 9,  ac: [4,3],   tag: '癲狂', wx: 'typhoon', tolL: 1.0,  tolD: 1.2,  tolH: 2.1, maxJk: 50, wind: 32, trucks: 3, nbr: 2, gap: 2.4,  arc: 'none',  slot: 70, atc: 2, slicks: 3, cones: 4, taxiJet: 1, lag: 3.8, glitch: 1, shear: 2.0,  mods: ['32kt颱風','水漂打滑','緊迫剪銷'] },
+        { lv: 10, ac: [4,4,4,3],tag:'煉獄', wx: 'inferno', tolL: 0.85, tolD: 1.05, tolH: 1.8, maxJk: 48, wind: 38, trucks: 3, nbr: 2, gap: 2.2,  arc: 'none',  slot: 68, atc: 3, slicks: 3, cones: 4, taxiJet: 1, lag: 3.3, glitch: 1, shear: 2.3,  mods: ['38kt黑雨','全干擾','2.2m極限','68s急單'] }
+      ];
+
+      /* ================= 4. WORLD GEOMETRY & HELPERS ================= */
+      const ROAD_Y1 = 8.2, ROAD_Y2 = 15.8;
+      const LANE_UP_Y = 10.1, LANE_DN_Y = 13.9;
+      const TAXI_Y = 27.5;
+      const OUTER_TAXI_Y = 43.0;
+      const TAIL_START_Y = 3.5;
+      const MAX_STEER = 0.88;
+      const RAD2DEG = 180 / Math.PI;
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const wrapAngle = a => {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      };
+
+      /* ================= 5. PROCEDURAL CONCRETE TEXTURE ================= */
+      let concretePattern = null;
+      function buildConcreteTile(c2d) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#475569'; g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 650; i++) {
+          g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.038)' : 'rgba(0,0,0,0.055)';
+          g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+        }
+        g.strokeStyle = 'rgba(15, 23, 42, 0.36)'; g.lineWidth = 2;
+        for (let p = 0; p < 256; p += 64) {
+          g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.stroke();
+          g.beginPath(); g.moveTo(0, p); g.lineTo(256, p); g.stroke();
+        }
+        g.fillStyle = 'rgba(15, 23, 42, 0.08)';
+        g.beginPath(); g.ellipse(128, 128, 22, 11, 0.2, 0, Math.PI * 2); g.fill();
+        concretePattern = c2d.createPattern(c, 'repeat');
+      }
+
+      /* ================= 6. GAME STATE ================= */
+      const apronCanvas = document.getElementById('apronCanvas');
+      const ctx = apronCanvas.getContext('2d');
+      const pipCanvas = document.getElementById('pipCanvas');
+      const pCtx = pipCanvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      let W = 390, H = 520, dpr = 1, PW = 120, PH = 54;
+      let lastTs = 0, animT = 0;
+
+      let mode = 'start';
+      let selectedLv = 1;
+      let hardcore = false;
+      let cfg = LEVELS[0];
+      let shiftCode = '#A7K2', flightNo = 'CX842', gate = 'S24', wx = 'day';
+      let ac = AIRCRAFT[0], liv = LIVERIES[0];
+      let pushDir = -1, targetX = -22, targetY = TAXI_Y, targetH = 0;
+      let tolL = 3.2, tolD = 4.0, tolH = 8.0, maxJk = 72;
+      let slotLeft = 95, slotMax = 95;
+      let windBase = 0, windKt = 0, windDir = 1, gustTimer = 6, gustWarnT = 0, gustActiveT = 0, gustTargetDir = 1;
+
+      // Physics
+      let mx = 0, my = -9.9, h = -Math.PI / 2, v = 0, prevV = 0;
+      let steer = 0, phi = 0, shearStress = 0, peakStress = 0;
+      let pinIn = false, brakeOn = true, creepOn = false, zoomTight = false;
+      let wasLocked = false;
+      let camX = 0, camY = 6, camScale = 6;
+      let holdPush = false, holdPull = false, steerPtrId = null;
+      let shields = 3, elapsed = 0, minClrSeen = 99, trucksYielded = 0, atcComplied = 0;
+      let clrL = 12, clrR = 12, grazeCd = 0, shakeT = 0, lightningT = 0, thunderCd = 0;
+      let hornRippleR = 0, hornRippleA = 0, autoRevNoteCd = 0;
+
+      // ATC HOLD SHORT state
+      let atcLeft = 0, atcNextT = 18, atcActive = false, atcWindow = 0, atcHoldTime = 0;
+      // Sensor glitch state
+      let glitchT = 0, glitchNextT = 8;
+
+      let neighbors = [], trucks = [], slicks = [], cones = [], raindrops = [], ripples = [], sparks = [];
+      let taxiJet = null; // { x, dir, spd, ac, liv }
+      let taxiJetNextT = 12;
+
+      function setTicker(msg, tone, barPct) {
+        const el = document.getElementById('tickerMsg');
+        el.textContent = msg;
+        el.className = 'ticker-msg ' + (tone || 'cyan');
+        document.getElementById('tickerBar').style.width = clamp(barPct || 0, 0, 100) + '%';
+      }
+
+      /* ================= 7. LEVEL SETUP ================= */
+      function setupLevel(lvNum, playNow) {
+        cfg = LEVELS[clamp(lvNum - 1, 0, LEVELS.length - 1)];
+        selectedLv = cfg.lv;
+        const hcMul = hardcore ? 0.78 : 1.0;
+
+        ac = AIRCRAFT[pick(cfg.ac)];
+        liv = pick(LIVERIES);
+        shiftCode = '#' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        flightNo = liv.code + Math.floor(100 + Math.random() * 880);
+        gate = pick(GATES);
+        wx = cfg.wx;
+
+        tolL = +(cfg.tolL * hcMul).toFixed(2);
+        tolD = +(cfg.tolD * hcMul).toFixed(2);
+        tolH = +(cfg.tolH * hcMul).toFixed(1);
+        maxJk = Math.round(cfg.maxJk - (hardcore ? 4 : 0));
+        slotMax = Math.round(cfg.slot * (hardcore ? 0.85 : 1.0));
+        slotLeft = slotMax;
+        windBase = Math.round(cfg.wind * (hardcore ? 1.28 : 1.0));
+        windKt = windBase;
+        windDir = Math.random() < 0.5 ? 1 : -1;
+        gustTimer = rand(4.5, 7.5); gustWarnT = 0; gustActiveT = 0;
+
+        pushDir = cfg.lv === 1 ? -1 : (Math.random() < 0.5 ? -1 : 1);
+        const tDist = clamp(ac.noseToMain * 1.15 + 4, 18, 28);
+        targetX = pushDir === -1 ? -tDist : tDist;
+        targetY = TAXI_Y;
+        targetH = pushDir === -1 ? 0 : Math.PI;
+
+        mx = 0;
+        my = TAIL_START_Y - ac.tailTip;
+        h = -Math.PI / 2;
+        v = 0; prevV = 0; steer = 0; phi = 0;
+        shearStress = 0; peakStress = 0;
+        pinIn = false; brakeOn = true; wasLocked = false;
+        holdPush = false; holdPull = false;
+        shields = 3; elapsed = 0; minClrSeen = 99; trucksYielded = 0; atcComplied = 0;
+        grazeCd = 0; shakeT = 0; lightningT = 0; hornRippleA = 0; autoRevNoteCd = 0;
+
+        atcLeft = cfg.atc;
+        atcNextT = rand(11, 17);
+        atcActive = false; atcWindow = 0; atcHoldTime = 0;
+        glitchT = 0; glitchNextT = rand(5, 9);
+        taxiJet = null; taxiJetNextT = rand(9, 15);
+
+        // Solvable flanking neighbors
+        neighbors = [];
+        const nPool = cfg.lv >= 8 ? [2, 3] : (cfg.lv >= 5 ? [1, 2] : [0, 1]);
+        if (cfg.nbr >= 1) {
+          const nL = AIRCRAFT[pick(nPool)];
+          neighbors.push({ ac: nL, liv: pick(LIVERIES), x: -(ac.halfSpan + cfg.gap + nL.halfSpan), y: TAIL_START_Y - nL.tailTip });
+        }
+        if (cfg.nbr >= 2) {
+          const nR = AIRCRAFT[pick(nPool)];
+          neighbors.push({ ac: nR, liv: pick(LIVERIES), x: (ac.halfSpan + cfg.gap + nR.halfSpan), y: TAIL_START_Y - nR.tailTip });
+        }
+
+        // Wet ice slicks (guaranteed fair placement)
+        slicks = [];
+        for (let i = 0; i < cfg.slicks; i++) {
+          slicks.push({
+            x: rand(-22, 22),
+            y: rand(6, TAXI_Y - 1),
+            rx: rand(4.5, 7.2),
+            ry: rand(2.6, 4.2)
+          });
+        }
+
+        // Hazard cones placed just outside the safe path envelope
+        cones = [];
+        for (let i = 0; i < cfg.cones; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          cones.push({
+            x: side * (ac.halfSpan + Math.max(1.8, cfg.gap * 0.48)),
+            y: rand(-4, 6)
+          });
+        }
+
+        // Smart 3-state courteous GSE trucks (0 on LV.1-2)
+        trucks = [];
+        const kinds = ['catering', 'fuel', 'baggage', 'ops'];
+        for (let i = 0; i < cfg.trucks; i++) {
+          const west = i % 2 === 0;
+          trucks.push({
+            kind: pick(kinds),
+            dir: west ? -1 : 1,
+            x: west ? rand(26, 46) : rand(-46, -26),
+            y: west ? LANE_UP_Y : LANE_DN_Y,
+            spd: 0,
+            maxSpd: rand(cfg.lv >= 8 ? 6.2 : 4.8, cfg.lv >= 8 ? 7.8 : 6.2),
+            len: 6.4, w: 2.5,
+            state: 'CRUISE', honked: false, hazardT: 0
+          });
+        }
+
+        // Rain & puddles
+        raindrops = []; ripples = []; sparks = [];
+        const rCnt = (wx === 'inferno' || wx === 'typhoon') ? 130 : ((wx === 'storm' || wx === 'rainN') ? 85 : (wx === 'rain' ? 50 : 0));
+        for (let i = 0; i < rCnt; i++) {
+          raindrops.push({ x: Math.random(), y: Math.random(), l: 0.03 + Math.random() * 0.045, s: 1.0 + Math.random() * 0.8 });
+        }
+        if (rCnt > 0) {
+          for (let i = 0; i < 8; i++) ripples.push({ x: rand(-30, 30), y: rand(-20, 34), r: rand(0.2, 2.2), maxR: rand(1.8, 3.2) });
+        }
+
+        const shiftEl = document.getElementById('hudShift');
+        shiftEl.textContent = 'LV.' + cfg.lv + (hardcore ? '💀 ' : ' ') + shiftCode;
+        shiftEl.classList.toggle('hc', hardcore || cfg.lv >= 8);
+        document.getElementById('hudAc').textContent = flightNo + ' · ' + ac.short;
+        document.getElementById('hudShields').textContent = '🛡️'.repeat(shields);
+        document.getElementById('pipMax').textContent = maxJk + '°';
+
+        syncDeckUI();
+        if (playNow) {
+          mode = 'play';
+          document.getElementById('startModal').classList.add('hidden');
+          document.getElementById('reportModal').classList.add('hidden');
+          setTicker(gate + ' ' + (pushDir === -1 ? '推左尾面向東' : '推右尾面向西') + '，先按「PIN 插銷」出發！', 'cyan', 0);
+        }
+      }
+
+      /* ================= 8. ALIGNMENT & CONTROLS ================= */
+      function getAlign() {
+        const dLng = Math.abs(mx - targetX);
+        const dLat = Math.abs(my - targetY);
+        const dHdg = Math.abs(wrapAngle(h - targetH)) * RAD2DEG;
+        const okD = dLng <= tolD, okL = dLat <= tolL, okH = dHdg <= tolH;
+        const locked = okD && okL && okH && Math.abs(v) < 0.25;
+        const ready = locked && brakeOn && pinIn && !atcActive;
+        return { dLng, dLat, dHdg, okD, okL, okH, locked, ready };
+      }
+
+      function syncDeckUI() {
+        const al = getAlign();
+        if (al.locked && !wasLocked && mode === 'play') sfx.lockChime();
+        wasLocked = al.locked;
+
+        const pinBtn = document.getElementById('pinBtn');
+        const pinBadge = document.getElementById('pinBadge');
+        const chip = document.getElementById('miniChip');
+        const brakeBtn = document.getElementById('brakeBtn');
+        const zoomBtn = document.getElementById('zoomBtn');
+        const pushPedal = document.getElementById('pushPedal');
+        const creepBtn = document.getElementById('creepBtn');
+
+        brakeBtn.classList.toggle('brake-on', brakeOn);
+        brakeBtn.innerHTML = '<span class="led-dot"></span>🛑 BRAKE<span class="sub">煞車 ' + (brakeOn ? 'ON' : 'OFF') + '</span>';
+        zoomBtn.innerHTML = '🔍 ZOOM<span class="sub">' + (zoomTight ? 'TIGHT 近距' : 'PAN 全景') + '</span>';
+        creepBtn.classList.toggle('on', creepOn);
+
+        if (!pinIn) {
+          pinBtn.className = 'op-btn pin-prompt';
+          pinBtn.innerHTML = '🔩 PIN 插銷<span class="sub">INSERT</span>';
+          pinBadge.className = 'pin-dot pulse'; pinBadge.textContent = 'OUT';
+          chip.className = 'mini-chip'; chip.textContent = '① 先插 PIN 鎖定轉向';
+        } else if (atcActive) {
+          pinBtn.className = 'op-btn pin-in';
+          pinBtn.innerHTML = '🔩 PIN 已插<span class="sub">HOLD!</span>';
+          pinBadge.className = 'pin-dot in'; pinBadge.textContent = 'HOLD';
+          chip.className = 'mini-chip atc'; chip.textContent = '🚨 ATC HOLD SHORT — 即刻煞停!';
+        } else if (al.ready) {
+          pinBtn.className = 'op-btn pin-ready';
+          pinBtn.innerHTML = '✅ 拆銷完工!<span class="sub">REMOVE</span>';
+          pinBadge.className = 'pin-dot pulse'; pinBadge.textContent = 'READY!';
+          chip.className = 'mini-chip ready'; chip.textContent = '對齊鎖定 — 按拆銷完工!';
+        } else {
+          pinBtn.className = 'op-btn pin-in';
+          pinBtn.innerHTML = '🔩 PIN 已插<span class="sub">IN</span>';
+          pinBadge.className = 'pin-dot in'; pinBadge.textContent = 'IN';
+          chip.className = 'mini-chip';
+          chip.textContent = (al.okD && al.okL && al.okH && !brakeOn)
+            ? '已進框 — 按 BRAKE 停定!'
+            : (pushDir === -1 ? '② 推左尾 (TAIL L) 面向東' : '② 推右尾 (TAIL R) 面向西');
+        }
+
+        pushPedal.classList.toggle('done-cta', al.ready);
+        pushPedal.textContent = al.ready ? '✅ 拆銷完工!' : '◀ PUSH 倒推';
+
+        const dl = document.getElementById('dirBadgeL');
+        const dr = document.getElementById('dirBadgeR');
+        const pulling = holdPull || v > 0.25;
+        dl.textContent = pulling ? '◄ NOSE L' : '◄ TAIL L';
+        dr.textContent = pulling ? 'NOSE R ►' : 'TAIL R ►';
+        dl.classList.toggle('on', steer < -0.08);
+        dr.classList.toggle('on', steer > 0.08);
+        const deg = Math.round(steer * MAX_STEER * RAD2DEG);
+        const knob = document.getElementById('steerKnob');
+        knob.style.left = (50 + steer * 40) + '%';
+        knob.textContent = (deg > 0 ? '+' : '') + deg + '°';
+      }
+
+      function onPinClick() {
+        if (mode !== 'play') return;
+        sfx.unlock();
+        const al = getAlign();
+        if (!pinIn) {
+          pinIn = true; brakeOn = false; sfx.pinClunk();
+          setTicker('BYPASS PIN 已插入！解除煞車開始後推。', 'green', 0);
+          syncDeckUI();
+          return;
+        }
+        if (al.ready) { finishShift(true); return; }
+        if (al.okD && al.okL && al.okH && !brakeOn) setTicker('請先按 BRAKE 停定飛機再拆銷！', 'amber', 0);
+        else setTicker('未對齊目標框 (LAT ' + al.dLat.toFixed(1) + 'm / HDG ' + al.dHdg.toFixed(1) + '°)', 'amber', 0);
+      }
+
+      function triggerHorn() {
+        if (mode !== 'play') return;
+        sfx.unlock(); sfx.airhorn();
+        hornRippleR = 1; hornRippleA = 1;
+        let hit = false;
+        const corr = Math.max(15, ac.halfSpan * 0.85);
+        for (const t of trucks) {
+          if (Math.abs(t.x) < corr + 34 && t.state !== 'YIELD_REVERSE') {
+            t.state = 'YIELD_REVERSE';
+            if (!t.honked) { t.honked = true; trucksYielded++; }
+            hit = true;
+          }
+        }
+        setTicker(hit ? '貨車退讓中 +50! 通道即刻清空!' : '📢 響號！通道目前暢通。', hit ? 'green' : 'cyan', 0);
+      }
+
+      function loseShield(reason, code) {
+        shields = Math.max(0, shields - 1);
+        shakeT = 0.28; sfx.incident();
+        document.getElementById('hudShields').textContent = '🛡️'.repeat(shields);
+        setTicker('⚠️ ' + reason + '（扣1盾）', 'red', 0);
+        if (shields <= 0) finishShift(false, code || 'AOG', reason);
+      }
+
+      function finishShift(passed, code, quote) {
+        mode = 'report';
+        holdPush = false; holdPull = false; v = 0;
+        sfx.hum(false, 0); sfx.tickReverse(0, false); sfx.tickStress(0, 0);
+        const al = getAlign();
+        let score = 0, grade = 'C';
+        if (passed) {
+          sfx.successChord();
+          const acc = Math.max(0, 1200 - al.dLng * 140 - al.dLat * 180 - al.dHdg * 65);
+          const closeBonus = (minClrSeen < 3.4 ? 220 : 0);
+          const smoothBonus = (peakStress < 45 ? 180 : 0);
+          score = Math.round((800 + acc + slotLeft * 12 + trucksYielded * 50 + atcComplied * 120 + shields * 180 + closeBonus + smoothBonus) * (hardcore ? 1.5 : 1.0));
+          if (al.dLng <= tolD * 0.45 && al.dLat <= tolL * 0.45 && al.dHdg <= tolH * 0.45 && shields === 3) grade = 'S+';
+          else if (al.dLng <= tolD * 0.65 && al.dLat <= tolL * 0.65 && shields >= 2) grade = 'S';
+          else if (al.dLng <= tolD * 0.85) grade = 'A';
+          else grade = 'B';
+          saveScore(selectedLv, score, grade);
+
+          document.getElementById('rTitle').textContent = '後推交機報告單';
+          const st = document.getElementById('rStamp');
+          st.textContent = 'GRADE ' + grade; st.classList.add('pass');
+          document.getElementById('rGrade').textContent = grade === 'S+' ? '煉獄推機之神 (S+)' : (grade === 'S' ? '金牌機坪大師 (S)' : '安全放行 (' + grade + ')');
+          document.getElementById('rQuote').textContent = grade === 'S+'
+            ? '「咁窄都推到正中紅心，機長都要落機同你握手！」'
+            : '「BYPASS PIN 安全拔除，祝航班順利起飛！」';
+        } else {
+          sfx.incident(); shakeT = 0.38;
+          document.getElementById('rTitle').textContent = 'AOG 安全事故報告單';
+          const st = document.getElementById('rStamp');
+          st.textContent = code || 'AOG'; st.classList.remove('pass');
+          document.getElementById('rGrade').textContent = '即時停飛檢查';
+          document.getElementById('rQuote').textContent = quote || '「拖桿剪銷斷裂定擦撞翼尖？即刻寫 Report！」';
+        }
+        document.getElementById('rShiftId').textContent = 'HKIA DISPATCH • LV.' + selectedLv + (hardcore ? ' 💀 ' : ' ') + shiftCode;
+        document.getElementById('rScore').textContent = String(score);
+        document.getElementById('rHdg').textContent = al.dHdg.toFixed(1) + '°';
+        document.getElementById('rLat').textContent = al.dLat.toFixed(2) + 'm';
+        document.getElementById('rLng').textContent = al.dLng.toFixed(2) + 'm';
+        document.getElementById('rClr').textContent = (minClrSeen < 90 ? minClrSeen.toFixed(1) : '--') + 'm';
+        document.getElementById('rStress').textContent = Math.round(peakStress) + '%';
+        document.getElementById('rMeta').textContent = Math.max(0, Math.ceil(slotLeft)) + 's / ' + trucksYielded;
+        document.getElementById('rNextBtn').classList.toggle('hidden', !passed || selectedLv >= 10);
+        document.getElementById('reportModal').classList.remove('hidden');
+      }
+
+      /* ================= 9. PHYSICS, GUSTS, ATC & SMART 3-STATE TRUCKS ================= */
+      function update(dt) {
+        animT += dt;
+        if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+        if (grazeCd > 0) grazeCd = Math.max(0, grazeCd - dt);
+        if (lightningT > 0) lightningT = Math.max(0, lightningT - dt);
+        if (thunderCd > 0) thunderCd = Math.max(0, thunderCd - dt);
+        if (autoRevNoteCd > 0) autoRevNoteCd = Math.max(0, autoRevNoteCd - dt);
+        if (hornRippleA > 0) { hornRippleR += dt * 42; hornRippleA = Math.max(0, hornRippleA - dt * 1.4); }
+
+        if ((wx === 'storm' || wx === 'typhoon' || wx === 'inferno') && Math.random() < 0.008 && thunderCd <= 0) {
+          lightningT = 0.22; thunderCd = rand(4.5, 8.0); sfx.thunder();
+        }
+        for (const r of raindrops) {
+          r.y += r.s * dt; r.x -= r.s * 0.24 * dt;
+          if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.2; }
+        }
+        for (const rp of ripples) {
+          rp.r += dt * 1.7;
+          if (rp.r > rp.maxR) { rp.r = 0.15; rp.x = rand(-30, 30); rp.y = rand(-20, 34); }
+        }
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.life -= dt;
+          if (sp.life <= 0) sparks.splice(i, 1);
+        }
+
+        // Smart 3-state courteous GSE truck AI (NEVER deadlocks!)
+        const corrHalf = Math.max(13, ac.halfSpan * 0.8);
+        const stopLineX = corrHalf + 4.0;
+        const planeMoving = pinIn && (v < -0.15 || my > TAIL_START_Y - ac.tailTip - 2);
+        const tailY = my - Math.sin(h) * ac.tailTip;
+        let anyRev = false;
+        for (const t of trucks) {
+          t.hazardT += dt;
+          const inCorr = Math.abs(t.x) < corrHalf + 2.8;
+          if (mode === 'play' && inCorr && t.state !== 'YIELD_REVERSE' && tailY >= ROAD_Y1 - 11 && v < -0.1) {
+            t.state = 'YIELD_REVERSE';
+            if (autoRevNoteCd <= 0) {
+              autoRevNoteCd = 4.0;
+              setTicker('地勤車緊急退讓中 — 記得早啲撳 HORN 拿獎勵！', 'amber', 0);
+            }
+          }
+          if (t.state === 'YIELD_REVERSE') {
+            anyRev = true;
+            t.spd = -7.2;
+            t.x += t.dir * t.spd * dt;
+            if (Math.abs(t.x) > stopLineX + 12) {
+              t.state = planeMoving ? 'YIELD_HOLD' : 'CRUISE'; t.spd = 0;
+            }
+            for (const o of trucks) {
+              if (o === t || o.dir !== t.dir) continue;
+              if ((t.x - o.x) * t.dir > 0 && Math.abs(t.x - o.x) < 12 && o.state !== 'YIELD_REVERSE') o.state = 'YIELD_REVERSE';
+            }
+          } else if (t.state === 'YIELD_HOLD') {
+            t.spd = 0;
+            if (!planeMoving || tailY > ROAD_Y2 + 6 || my > ROAD_Y2 + 8) t.state = 'CRUISE';
+          } else {
+            const approaching = (t.x * t.dir < 0) && Math.abs(t.x) > stopLineX && Math.abs(t.x) < stopLineX + 13;
+            if (planeMoving && approaching) {
+              t.spd = Math.max(0, t.spd - 9.5 * dt);
+              if (t.spd < 0.25) { t.spd = 0; t.state = 'YIELD_HOLD'; }
+            } else {
+              t.spd += (t.maxSpd - t.spd) * Math.min(1, dt * 3);
+              t.x += t.dir * t.spd * dt;
+              if (t.dir > 0 && t.x > 60) t.x = -60;
+              if (t.dir < 0 && t.x < -60) t.x = 60;
+            }
+          }
+        }
+        sfx.tickReverse(dt, mode === 'play' && anyRev);
+
+        if (mode !== 'play') return;
+        elapsed += dt;
+        slotLeft -= dt;
+        const slotEl = document.getElementById('hudSlot');
+        slotEl.textContent = Math.max(0, Math.ceil(slotLeft)) + 's';
+        slotEl.classList.toggle('crit', slotLeft < 15);
+        if (slotLeft <= 0) { finishShift(false, 'SLOT MISS', '起飛時段 SLOT 已超時，航班要重新排隊！'); return; }
+
+        // Dynamic Crosswind Gusts (LV.4+)
+        if (windBase > 0) {
+          if (gustActiveT > 0) {
+            gustActiveT -= dt;
+            windKt = Math.round(windBase * (1.28 + 0.14 * Math.sin(animT * 5)));
+          } else if (gustWarnT > 0) {
+            gustWarnT -= dt;
+            setTicker('⚠️ 陣風 ' + Math.round(windBase * 1.35) + 'kt ' + (gustTargetDir > 0 ? '向右' : '向左') + '! ' + gustWarnT.toFixed(1) + 's', 'amber', (1 - gustWarnT / 1.4) * 100);
+            if (gustWarnT <= 0) { windDir = gustTargetDir; gustActiveT = rand(2.6, 4.0); }
+          } else {
+            windKt = windBase;
+            gustTimer -= dt;
+            if (gustTimer <= 0 && cfg.lv >= 4) {
+              gustTargetDir = Math.random() < 0.5 ? 1 : -1;
+              gustWarnT = 1.4;
+              gustTimer = rand(cfg.lv >= 9 ? 5.0 : 8.5, cfg.lv >= 9 ? 8.0 : 12.0);
+            }
+          }
+        }
+        const wp = document.getElementById('windPill');
+        wp.classList.toggle('gust', gustActiveT > 0 || gustWarnT > 0);
+        document.getElementById('windArrow').textContent = (gustWarnT > 0 ? gustTargetDir : windDir) > 0 ? '➜' : '⬅';
+        document.getElementById('windText').textContent = windKt + ' kt';
+
+        // ATC HOLD SHORT commands (LV.6+)
+        if (atcActive) {
+          atcWindow -= dt;
+          if (Math.abs(v) < 0.22) {
+            atcHoldTime += dt;
+            setTicker('ATC: HOLD SHORT 停定中 ' + atcHoldTime.toFixed(1) + 's / 2.2s', 'atc', (atcHoldTime / 2.2) * 100);
+            if (atcHoldTime >= 2.2) {
+              atcActive = false; atcComplied++;
+              setTicker('ATC: 收到，繼續後推! (+120 獎勵)', 'green', 0);
+            }
+          } else {
+            setTicker('ATC: HOLD SHORT! 立即煞車停定! (' + Math.max(0, atcWindow).toFixed(1) + 's)', 'atc', (atcWindow / 2.4) * 100);
+            if (atcWindow <= 0) {
+              atcActive = false;
+              loseShield('無視 ATC HOLD SHORT 煞停指令！', 'ATC VIOLATION');
+              if (mode !== 'play') return;
+            }
+          }
+        } else if (atcLeft > 0 && pinIn) {
+          atcNextT -= dt;
+          if (atcNextT <= 0) {
+            atcLeft--; atcActive = true; atcWindow = 2.4; atcHoldTime = 0;
+            atcNextT = rand(14, 22); sfx.vhfSquelch();
+          }
+        }
+
+        // Outer Taxiway Passing Jet (LV.7+)
+        if (cfg.taxiJet) {
+          if (!taxiJet) {
+            taxiJetNextT -= dt;
+            if (taxiJetNextT <= 0) {
+              const dir = Math.random() < 0.5 ? 1 : -1;
+              taxiJet = { x: dir > 0 ? -78 : 78, dir, spd: rand(9.5, 13.0), ac: AIRCRAFT[pick([0, 1, 2])], liv: pick(LIVERIES) };
+              setTicker('⚠️ 外滑行道有客機經過，小心切勿推過界！', 'red', 0);
+            }
+          } else {
+            taxiJet.x += taxiJet.dir * taxiJet.spd * dt;
+            // Incursion check if player tail enters outer taxiway envelope while jet passes
+            if (tailY > OUTER_TAXI_Y - 12 && Math.abs(mx - taxiJet.x) < taxiJet.ac.halfSpan + 8) {
+              finishShift(false, 'INCURSION', '尾翼入侵外滑行道，逼到過路客機緊急煞停！');
+              return;
+            }
+            if (Math.abs(taxiJet.x) > 84) { taxiJet = null; taxiJetNextT = rand(12, 18); }
+          }
+        }
+
+        // Check slick patch under aircraft
+        let onSlick = false;
+        for (const s of slicks) {
+          const dx = (mx - s.x) / s.rx, dy = (my - s.y) / s.ry;
+          if (dx * dx + dy * dy <= 1.15) { onSlick = true; break; }
+        }
+
+        // Longitudinal tug throttle + CREEP micro-control
+        const maxPush = creepOn ? -1.4 : -3.8;
+        const maxPull = creepOn ? 1.1 : 2.8;
+        const canMove = pinIn && !brakeOn;
+        prevV = v;
+        if (canMove && holdPush) v = Math.max(maxPush, v - (creepOn ? 1.2 : 2.4) * dt);
+        else if (canMove && holdPull) v = Math.min(maxPull, v + (creepOn ? 1.1 : 2.2) * dt);
+        else {
+          const decel = (brakeOn ? 6.2 : 2.8) * (onSlick ? 0.38 : 1.0);
+          if (v > 0) v = Math.max(0, v - decel * dt);
+          else if (v < 0) v = Math.min(0, v + decel * dt);
+        }
+
+        // Exact articulated reverse-steering kinematics
+        const alpha = steer * MAX_STEER;
+        phi += (alpha - phi) * Math.min(1, dt * cfg.lag);
+        const fwdX = Math.cos(h), fwdY = Math.sin(h);
+        const rgtX = -Math.sin(h), rgtY = Math.cos(h);
+        mx += fwdX * v * dt;
+        my += fwdY * v * dt;
+        h = wrapAngle(h + (v / ac.noseToMain) * Math.tan(alpha) * dt);
+
+        // Crosswind drift + yaw torque
+        if (windKt > 0 && Math.abs(v) > 0.2) {
+          const wForce = windKt * ac.windMul * (gustActiveT > 0 ? 1.35 : 1.0) * (onSlick ? 1.85 : 1.0);
+          mx += windDir * wForce * 0.0085 * dt;
+          h = wrapAngle(h + windDir * wForce * 0.00055 * dt);
+        }
+
+        // Towbar Shear-Pin Stress Meter
+        const phiDeg = Math.abs(phi * RAD2DEG);
+        const reversalShock = (Math.abs(v - prevV) > 0.14 && Math.sign(v) !== Math.sign(prevV)) ? 26 : 0;
+        if (phiDeg > maxJk * 0.78) {
+          shearStress += ((phiDeg - maxJk * 0.78) * 1.45 * cfg.shear) * dt;
+          if (shearStress > 75 && Math.random() < 0.35) {
+            const nx = mx + fwdX * ac.noseToMain, ny = my + fwdY * ac.noseToMain;
+            sparks.push({ x: nx, y: ny, vx: rand(-6, 6), vy: rand(-6, 6), life: rand(0.2, 0.4) });
+          }
+        } else {
+          shearStress = Math.max(0, shearStress - 18 * dt);
+        }
+        shearStress = clamp(shearStress + reversalShock * dt * 8, 0, 100);
+        if (shearStress > peakStress) peakStress = shearStress;
+        sfx.tickStress(dt, shearStress);
+        if (shearStress >= 100 || phiDeg >= maxJk + 6) {
+          sfx.snap();
+          finishShift(false, 'PIN SNAP', '拖桿折角過大，Shear-Pin 剪銷啪一聲斷開！');
+          return;
+        }
+        const sFill = document.getElementById('shearFill');
+        sFill.style.width = shearStress + '%';
+        sFill.style.background = shearStress > 75 ? '#ef4444' : (shearStress > 45 ? '#f59e0b' : '#10b981');
+        document.getElementById('pipStress').textContent = Math.round(shearStress) + '%';
+        document.getElementById('pipStress').className = 'v ' + (shearStress > 75 ? 'bad' : (shearStress > 45 ? 'warn' : 'ok'));
+        document.getElementById('pipSpd').textContent = Math.abs(v).toFixed(1);
+
+        // Wingtip clearance
+        const tipLX = mx - rgtX * ac.halfSpan, tipLY = my - rgtY * ac.halfSpan;
+        const tipRX = mx + rgtX * ac.halfSpan, tipRY = my + rgtY * ac.halfSpan;
+        clrL = 99; clrR = 99;
+        for (const nb of neighbors) {
+          if (Math.abs(nb.y - tipLY) < 12.5) {
+            const d = Math.abs(tipLX - nb.x) - nb.ac.halfSpan;
+            clrL = Math.min(clrL, Math.max(0, d));
+            if (d < -0.45) { finishShift(false, 'WINGTIP', '左翼尖擦撞鄰機！即刻填寫 AOG 維修單！'); return; }
+          }
+          if (Math.abs(nb.y - tipRY) < 12.5) {
+            const d = Math.abs(tipRX - nb.x) - nb.ac.halfSpan;
+            clrR = Math.min(clrR, Math.max(0, d));
+            if (d < -0.45) { finishShift(false, 'WINGTIP', '右翼尖擦撞鄰機！即刻填寫 AOG 維修單！'); return; }
+          }
+        }
+        const minClr = Math.min(clrL, clrR);
+        if (minClr < minClrSeen) minClrSeen = minClr;
+        sfx.hum(pinIn, Math.abs(v));
+        sfx.tickProx(dt, minClr);
+
+        // Update clearance bars
+        const setBar = (idB, idV, val) => {
+          const pct = clamp((val / 12) * 100, 0, 100);
+          document.getElementById(idB).style.width = pct + '%';
+          document.getElementById(idB).style.background = val < 2.8 ? '#ef4444' : (val < 5.5 ? '#f59e0b' : '#10b981');
+          document.getElementById(idV).textContent = val < 90 ? val.toFixed(1) + 'm' : '--m';
+        };
+        setBar('clrBarL', 'clrValL', clrL);
+        setBar('clrBarR', 'clrValR', clrR);
+
+        // Truck graze check
+        if (grazeCd <= 0) {
+          for (const t of trucks) {
+            if (Math.hypot(mx - t.x, my - t.y) < 4.2 || Math.hypot(tailY - t.y, mx - t.x) < 3.6) {
+              grazeCd = 2.0; v = -v * 0.4;
+              loseShield('擦撞地勤貨車！', 'TRUCK HIT');
+              if (mode !== 'play') return;
+              break;
+            }
+          }
+        }
+
+        // Sensor glitch (LV.8–10)
+        if (cfg.glitch) {
+          if (glitchT > 0) glitchT -= dt;
+          else {
+            glitchNextT -= dt;
+            if (glitchNextT <= 0) { glitchT = rand(1.1, 2.2); glitchNextT = rand(5.5, 9.5); }
+          }
+        }
+        const al = getAlign();
+        const err = glitchT > 0;
+        document.getElementById('pipBox').classList.toggle('flicker', err);
+        const setDP = (id, label, val, ok, warn) => {
+          const el = document.getElementById(id);
+          el.textContent = err ? (label + ' ERR') : (label + ' ' + val);
+          el.className = 'd-pill ' + (err ? 'err' : (ok ? 'ok' : (warn ? 'warn' : 'bad')));
+        };
+        setDP('dLat', 'LAT', al.dLat.toFixed(1) + 'm', al.okL, al.dLat < tolL * 1.8);
+        setDP('dLng', 'LNG', al.dLng.toFixed(1) + 'm', al.okD, al.dLng < tolD * 1.8);
+        setDP('dHdg', 'HDG', al.dHdg.toFixed(1) + '°', al.okH, al.dHdg < tolH * 2.0);
+
+        syncDeckUI();
+      }
+
+      /* ================= 10. TOP-DOWN RENDERER ================= */
+      function drawAircraft(a, l, x, y, ang, isGhost, isPlayer) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.globalAlpha = isGhost ? 0.24 : 1;
+        if (!isGhost) {
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath(); ctx.ellipse(-0.9, 1.1, a.noseToMain * 0.95, a.fuseW * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = isGhost ? '#10b981' : '#e2e8f0';
+        ctx.strokeStyle = isGhost ? '#34d399' : '#334155';
+        ctx.lineWidth = 0.22;
+        ctx.beginPath();
+        ctx.moveTo(a.noseToMain * 0.28, -a.fuseW * 0.45);
+        ctx.lineTo(-a.tailTip * 0.36, -a.halfSpan); ctx.lineTo(-a.tailTip * 0.56, -a.halfSpan);
+        ctx.lineTo(-a.tailTip * 0.2, -a.fuseW * 0.45); ctx.lineTo(-a.tailTip * 0.2, a.fuseW * 0.45);
+        ctx.lineTo(-a.tailTip * 0.56, a.halfSpan); ctx.lineTo(-a.tailTip * 0.36, a.halfSpan);
+        ctx.lineTo(a.noseToMain * 0.28, a.fuseW * 0.45);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = isGhost ? '#34d399' : l.tip;
+        ctx.fillRect(-a.tailTip * 0.56, -a.halfSpan - 0.35, 2.2, 0.7);
+        ctx.fillRect(-a.tailTip * 0.56, a.halfSpan - 0.35, 2.2, 0.7);
+
+        if (!isGhost) {
+          const engYs = a.eng === 4
+            ? [-a.halfSpan * 0.36, -a.halfSpan * 0.62, a.halfSpan * 0.36, a.halfSpan * 0.62]
+            : [-a.halfSpan * 0.35, a.halfSpan * 0.35];
+          ctx.fillStyle = '#475569';
+          for (const ey of engYs) { ctx.beginPath(); ctx.ellipse(a.noseToMain * 0.04, ey, 2.1, 0.95, 0, 0, Math.PI * 2); ctx.fill(); }
+        }
+        ctx.fillStyle = isGhost ? '#10b981' : '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(-a.tailTip * 0.68, -a.fuseW * 0.3); ctx.lineTo(-a.tailTip * 0.95, -a.halfSpan * 0.36);
+        ctx.lineTo(-a.tailTip * 1.02, -a.halfSpan * 0.32); ctx.lineTo(-a.tailTip * 0.95, a.halfSpan * 0.36);
+        ctx.lineTo(-a.tailTip * 0.68, a.fuseW * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = isGhost ? '#10b981' : l.body;
+        ctx.beginPath();
+        ctx.moveTo(a.noseToMain + a.noseTip, 0);
+        ctx.quadraticCurveTo(a.noseToMain + a.noseTip * 0.6, -a.fuseW * 0.52, a.noseToMain * 0.7, -a.fuseW * 0.52);
+        ctx.lineTo(-a.tailTip * 0.75, -a.fuseW * 0.45); ctx.lineTo(-a.tailTip, 0);
+        ctx.lineTo(-a.tailTip * 0.75, a.fuseW * 0.45); ctx.lineTo(a.noseToMain * 0.7, a.fuseW * 0.52);
+        ctx.quadraticCurveTo(a.noseToMain + a.noseTip * 0.6, a.fuseW * 0.52, a.noseToMain + a.noseTip, 0);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        if (!isGhost) {
+          ctx.fillStyle = l.stripe;
+          ctx.fillRect(-a.tailTip * 0.55, -a.fuseW * 0.46, a.noseToMain * 0.95, 0.45);
+          ctx.fillRect(-a.tailTip * 0.55, a.fuseW * 0.46 - 0.45, a.noseToMain * 0.95, 0.45);
+          ctx.fillStyle = l.tail; ctx.fillRect(-a.tailTip, -0.35, a.tailTip * 0.42, 0.7);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(a.noseToMain + a.noseTip * 0.35, 0, a.fuseW * 0.28, -1.1, 1.1); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-a.tailTip * 0.46, -a.halfSpan, 0.55, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(-a.tailTip * 0.46, a.halfSpan, 0.55, 0, Math.PI * 2); ctx.fill();
+          if (isPlayer && pinIn && Math.sin(animT * 7.2) > 0.3) {
+            ctx.fillStyle = 'rgba(239,68,68,0.95)'; ctx.beginPath(); ctx.arc(0, 0, 1.0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(239,68,68,0.24)'; ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, Math.PI * 2); ctx.fill();
+          }
+          if (isPlayer && wx !== 'day') {
+            const lg = ctx.createRadialGradient(a.noseToMain + a.noseTip, 0, 0.5, a.noseToMain + a.noseTip + 10, 0, 12);
+            lg.addColorStop(0, 'rgba(254,249,195,0.44)'); lg.addColorStop(1, 'rgba(254,249,195,0)');
+            ctx.fillStyle = lg;
+            ctx.beginPath(); ctx.moveTo(a.noseToMain + a.noseTip, 0);
+            ctx.lineTo(a.noseToMain + a.noseTip + 20, -8); ctx.lineTo(a.noseToMain + a.noseTip + 20, 8);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawTruck(t) {
+        ctx.save(); ctx.translate(t.x, t.y);
+        if (t.dir < 0) ctx.scale(-1, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-t.len * 0.5, -t.w * 0.5 + 0.4, t.len, t.w);
+        ctx.fillStyle = t.kind === 'fuel' ? '#f8fafc' : (t.kind === 'ops' ? '#facc15' : '#38bdf8');
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 0.2;
+        ctx.fillRect(-t.len * 0.5, -t.w * 0.5, t.len, t.w); ctx.strokeRect(-t.len * 0.5, -t.w * 0.5, t.len, t.w);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(t.len * 0.22, -t.w * 0.4, t.len * 0.22, t.w * 0.8);
+        if (t.state === 'YIELD_HOLD' || t.state === 'YIELD_REVERSE') {
+          if (Math.sin(t.hazardT * 14) > 0) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(t.len * 0.45, -t.w * 0.52, 0.5, 0.55); ctx.fillRect(t.len * 0.45, t.w * 0.52 - 0.55, 0.5, 0.55);
+            ctx.fillRect(-t.len * 0.5, -t.w * 0.52, 0.5, 0.55); ctx.fillRect(-t.len * 0.5, t.w * 0.52 - 0.55, 0.5, 0.55);
+          }
+          if (t.state === 'YIELD_REVERSE') {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-t.len * 0.56, -t.w * 0.42, 0.6, 0.7); ctx.fillRect(-t.len * 0.56, t.w * 0.42 - 0.7, 0.6, 0.7);
+          } else {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-t.len * 0.52, -t.w * 0.4, 0.35, 0.6); ctx.fillRect(-t.len * 0.52, t.w * 0.4 - 0.6, 0.35, 0.6);
+          }
+        }
+        ctx.restore();
+        if (t.state === 'YIELD_HOLD' || t.state === 'YIELD_REVERSE') {
+          ctx.save(); ctx.translate(t.x, t.y - 2.6);
+          ctx.fillStyle = t.state === 'YIELD_REVERSE' ? 'rgba(16,185,129,0.92)' : 'rgba(245,158,11,0.92)';
+          ctx.beginPath(); ctx.roundRect(-4.0, -1.6, 8.0, 3.0, 0.7); ctx.fill();
+          ctx.fillStyle = '#090d14'; ctx.font = '900 1.8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(t.state === 'YIELD_REVERSE' ? '« 退讓' : '讓', 0, -0.05);
+          ctx.restore();
+        }
+      }
+
+      function renderApron() {
+        const gateWallY = TAIL_START_Y - ac.tailTip - ac.noseToMain - ac.noseTip - 5.5;
+        const targetCamScale = zoomTight ? Math.min(W, H) / 42 : Math.min(W / 68, H / ((cfg.taxiJet ? OUTER_TAXI_Y : TAXI_Y) - gateWallY + 20));
+        const targetCamX = zoomTight ? mx : (pushDir * 8.5);
+        const targetCamY = zoomTight ? my : (gateWallY + (cfg.taxiJet ? OUTER_TAXI_Y : TAXI_Y)) * 0.5 + 2;
+        camScale += (targetCamScale - camScale) * 0.14;
+        camX += (targetCamX - camX) * 0.14;
+        camY += (targetCamY - camY) * 0.14;
+
+        ctx.save();
+        if (shakeT > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+        ctx.fillStyle = '#0a1018'; ctx.fillRect(0, 0, W, H);
+        ctx.translate(W * 0.5, H * 0.5); ctx.scale(camScale, camScale); ctx.translate(-camX, -camY);
+
+        if (!concretePattern) buildConcreteTile(ctx);
+        ctx.save(); ctx.scale(0.14, 0.14);
+        ctx.fillStyle = concretePattern || '#475569';
+        ctx.fillRect(-750, -550, 1500, 1100);
+        ctx.restore();
+
+        // Rear-of-stand service road
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(-90, ROAD_Y1, 180, ROAD_Y2 - ROAD_Y1);
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.25; ctx.setLineDash([2.2, 2.2]);
+        ctx.beginPath(); ctx.moveTo(-90, (ROAD_Y1 + ROAD_Y2) * 0.5); ctx.lineTo(90, (ROAD_Y1 + ROAD_Y2) * 0.5); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const corrW = Math.max(13, ac.halfSpan * 0.8);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.18)'; ctx.fillRect(-corrW, ROAD_Y1, corrW * 2, ROAD_Y2 - ROAD_Y1);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.65;
+        ctx.beginPath(); ctx.moveTo(-(corrW + 3.2), ROAD_Y1); ctx.lineTo(-(corrW + 3.2), ROAD_Y2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(corrW + 3.2, ROAD_Y1); ctx.lineTo(corrW + 3.2, ROAD_Y2); ctx.stroke();
+
+        // Yellow Taxilane + Outer Taxiway (LV.7+)
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(-90, TAXI_Y); ctx.lineTo(90, TAXI_Y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, gateWallY + 2); ctx.lineTo(0, TAXI_Y); ctx.stroke();
+
+        if (cfg.taxiJet) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.08)';
+          ctx.fillRect(-90, OUTER_TAXI_Y - 10, 180, 20);
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.6)'; ctx.lineWidth = 0.5;
+          ctx.beginPath(); ctx.moveTo(-90, OUTER_TAXI_Y); ctx.lineTo(90, OUTER_TAXI_Y); ctx.stroke();
+        }
+
+        // Terminal & Gate Sign
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(-90, gateWallY - 18, 180, 18);
+        ctx.fillStyle = wx === 'day' ? '#38bdf8' : '#fef08a'; ctx.globalAlpha = 0.4;
+        ctx.fillRect(-90, gateWallY - 2.2, 180, 2.2); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(-4.6, gateWallY + 0.6, 9.2, 4.2);
+        ctx.fillStyle = '#fff'; ctx.font = '900 2.6px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(gate, 0, gateWallY + 2.8);
+
+        // Wet Ice Slicks
+        for (const s of slicks) {
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+          ctx.lineWidth = 0.22;
+          ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        // Hazard Cones
+        for (const c of cones) {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath(); ctx.arc(c.x, c.y, 0.9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(c.x, c.y, 0.35, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Target Box + Corner Lock Ticks
+        const al = getAlign();
+        ctx.fillStyle = al.locked ? 'rgba(16, 185, 129, 0.34)' : 'rgba(16, 185, 129, 0.14)';
+        ctx.strokeStyle = al.locked ? '#34d399' : '#10b981'; ctx.lineWidth = 0.5;
+        ctx.strokeRect(targetX - tolD, targetY - tolL, tolD * 2, tolL * 2);
+        ctx.fillRect(targetX - tolD, targetY - tolL, tolD * 2, tolL * 2);
+        drawAircraft(ac, liv, targetX, targetY, targetH, true, false);
+
+        // Prediction Arc based on level arc mode
+        const showArc = cfg.arc === 'full' || (cfg.arc === 'pulse' && Math.sin(animT * 3) > -0.2) || (cfg.arc === 'stop' && Math.abs(v) < 0.25);
+        if (showArc && pinIn && Math.abs(steer) > 0.04) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)'; ctx.lineWidth = 0.34; ctx.setLineDash([1.1, 0.9]);
+          ctx.beginPath();
+          let sx = mx, sy = my, sh = h; ctx.moveTo(sx, sy);
+          const sv = holdPull ? 2.5 : -2.5;
+          for (let i = 0; i < 16; i++) {
+            sx += Math.cos(sh) * sv * 0.45; sy += Math.sin(sh) * sv * 0.45;
+            sh = wrapAngle(sh + (sv / ac.noseToMain) * Math.tan(steer * MAX_STEER) * 0.45);
+            ctx.lineTo(sx, sy);
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        // Horn Ripple Wave
+        if (hornRippleA > 0) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, ' + hornRippleA + ')';
+          ctx.lineWidth = 0.6;
+          ctx.beginPath(); ctx.arc(mx, my, hornRippleR, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        for (const t of trucks) drawTruck(t);
+        for (const nb of neighbors) drawAircraft(nb.ac, nb.liv, nb.x, nb.y, -Math.PI / 2, false, false);
+        if (taxiJet) drawAircraft(taxiJet.ac, taxiJet.liv, taxiJet.x, OUTER_TAXI_Y, taxiJet.dir > 0 ? 0 : Math.PI, false, false);
+        drawAircraft(ac, liv, mx, my, h, false, true);
+
+        // Tug & Towbar
+        const nx = mx + Math.cos(h) * ac.noseToMain, ny = my + Math.sin(h) * ac.noseToMain;
+        const tugAng = h + phi;
+        const tugX = nx + Math.cos(tugAng) * 5.2, tugY = ny + Math.sin(tugAng) * 5.2;
+        ctx.strokeStyle = shearStress > 70 ? '#ef4444' : (pinIn ? '#f59e0b' : '#94a3b8');
+        ctx.lineWidth = 0.58;
+        ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(tugX, tugY); ctx.stroke();
+        ctx.save(); ctx.translate(tugX, tugY); ctx.rotate(tugAng);
+        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#090d14'; ctx.lineWidth = 0.25;
+        ctx.fillRect(-1.8, -1.35, 3.6, 2.7); ctx.strokeRect(-1.8, -1.35, 3.6, 2.7);
+        ctx.restore();
+
+        // Sparks
+        for (const sp of sparks) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 0.35, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Wing-Walkers
+        const rgtX = -Math.sin(h), rgtY = Math.cos(h);
+        for (const side of [-1, 1]) {
+          const wClr = side < 0 ? clrL : clrR;
+          const wxp = mx + rgtX * (side * (ac.halfSpan + 1.8));
+          const wyp = my + rgtY * (side * (ac.halfSpan + 1.8));
+          ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(wxp, wyp, 0.65, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = wClr < 3.0 ? '#ef4444' : (wClr < 5.5 ? '#f59e0b' : '#22c55e');
+          ctx.lineWidth = 0.38;
+          const wave = Math.sin(animT * (wClr < 3.0 ? 20 : 8)) * 0.65;
+          ctx.beginPath(); ctx.moveTo(wxp, wyp); ctx.lineTo(wxp + side * 1.15, wyp + wave); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Atmosphere overlay + monsoon rain + lightning
+        const darkMap = { day: 0, dusk: 0.14, rain: 0.22, night: 0.38, rainN: 0.44, storm: 0.50, typhoon: 0.56, inferno: 0.64 };
+        const dark = darkMap[wx] || 0;
+        if (dark > 0) {
+          ctx.fillStyle = 'rgba(2, 6, 20, ' + (lightningT > 0 ? dark * 0.22 : dark) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (raindrops.length > 0) {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)'; ctx.lineWidth = 1.2; ctx.beginPath();
+          for (const r of raindrops) { ctx.moveTo(r.x * W, r.y * H); ctx.lineTo((r.x - r.l * 0.22) * W, (r.y + r.l) * H); }
+          ctx.stroke();
+        }
+        if (lightningT > 0) {
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.3)'; ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      function renderPip() {
+        pCtx.clearRect(0, 0, PW, PH);
+        const cx = PW * 0.5, cy = PH - 10, r = Math.min(PW * 0.42, PH - 16);
+        pCtx.strokeStyle = '#334155'; pCtx.lineWidth = 6;
+        pCtx.beginPath(); pCtx.arc(cx, cy, r, -Math.PI * 0.83, -Math.PI * 0.17); pCtx.stroke();
+        const deg = clamp(phi * RAD2DEG, -75, 75);
+        const ang = -Math.PI * 0.5 + (deg / 75) * (Math.PI * 0.33);
+        const col = Math.abs(deg) >= maxJk * 0.85 ? '#ef4444' : (Math.abs(deg) >= maxJk * 0.65 ? '#f59e0b' : '#10b981');
+        pCtx.strokeStyle = col; pCtx.lineWidth = 3.5;
+        pCtx.beginPath(); pCtx.moveTo(cx, cy); pCtx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); pCtx.stroke();
+        pCtx.fillStyle = col; pCtx.font = '900 10px sans-serif'; pCtx.textAlign = 'center';
+        pCtx.fillText((deg > 0 ? '+' : '') + Math.round(deg) + '°', cx, cy - 8);
+      }
+
+      /* ================= 11. UI WIRING ================= */
+      function buildLevelGrid() {
+        const grid = document.getElementById('lvGrid');
+        grid.innerHTML = '';
+        const store = loadStore();
+        let sum = 0;
+        for (const lv of LEVELS) {
+          const rec = store[String(lv.lv)] || { score: 0, grade: '' };
+          sum += rec.score || 0;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'lv-btn' + (lv.lv >= 8 ? ' hell' : '') + (lv.lv === selectedLv ? ' sel' : '');
+          b.innerHTML = '<span class="n">' + (lv.lv >= 8 ? '💀' : '') + 'LV.' + lv.lv + '</span><span class="g">' + (rec.grade || '-') + '</span><span class="s">' + (rec.score || 0) + '</span>';
+          b.addEventListener('click', () => { selectedLv = lv.lv; setupLevel(selectedLv, false); buildLevelGrid(); });
+          grid.appendChild(b);
+        }
+        document.getElementById('totalBest').textContent = sum + ' 分';
+        const mp = document.getElementById('modPills');
+        mp.innerHTML = '';
+        for (const m of LEVELS[selectedLv - 1].mods) {
+          const s = document.createElement('span');
+          s.className = 'm-pill' + (selectedLv >= 8 ? ' hot' : '');
+          s.textContent = m;
+          mp.appendChild(s);
+        }
+      }
+
+      const steerTrack = document.getElementById('steerTrack');
+      const applySteerX = (clientX) => {
+        const r = steerTrack.getBoundingClientRect();
+        const u = clamp((clientX - r.left) / Math.max(1, r.width), 0, 1);
+        steer = clamp((u - 0.5) * 2.12, -1, 1);
+        if (Math.abs(steer) < 0.05) steer = 0;
+        syncDeckUI();
+      };
+      steerTrack.addEventListener('pointerdown', e => {
+        e.preventDefault(); sfx.unlock(); steerPtrId = e.pointerId;
+        try { steerTrack.setPointerCapture(e.pointerId); } catch (err) {}
+        applySteerX(e.clientX);
+      });
+      steerTrack.addEventListener('pointermove', e => { if (e.pointerId === steerPtrId) { e.preventDefault(); applySteerX(e.clientX); } });
+      const endSteer = e => { if (e.pointerId === steerPtrId) steerPtrId = null; };
+      steerTrack.addEventListener('pointerup', endSteer);
+      steerTrack.addEventListener('pointercancel', endSteer);
+
+      document.getElementById('zeroBtn').addEventListener('pointerdown', e => { e.preventDefault(); steer = 0; syncDeckUI(); });
+      document.getElementById('creepBtn').addEventListener('click', () => { creepOn = !creepOn; syncDeckUI(); });
+
+      const pushPedal = document.getElementById('pushPedal');
+      const pullPedal = document.getElementById('pullPedal');
+      pushPedal.addEventListener('pointerdown', e => {
+        e.preventDefault(); sfx.unlock();
+        if (getAlign().ready) { finishShift(true); return; }
+        if (!pinIn) { setTicker('請先按「PIN 插銷」再後推！', 'amber', 0); return; }
+        if (brakeOn) { setTicker('請先解除「BRAKE 煞車」！', 'amber', 0); return; }
+        holdPush = true; pushPedal.classList.add('held');
+      });
+      const endPush = () => { holdPush = false; pushPedal.classList.remove('held'); };
+      pushPedal.addEventListener('pointerup', endPush); pushPedal.addEventListener('pointercancel', endPush); pushPedal.addEventListener('pointerleave', endPush);
+
+      pullPedal.addEventListener('pointerdown', e => {
+        e.preventDefault(); sfx.unlock();
+        if (!pinIn) { setTicker('請先按「PIN 插銷」！', 'amber', 0); return; }
+        if (brakeOn) { setTicker('請先解除「BRAKE 煞車」！', 'amber', 0); return; }
+        holdPull = true; pullPedal.classList.add('held');
+      });
+      const endPull = () => { holdPull = false; pullPedal.classList.remove('held'); };
+      pullPedal.addEventListener('pointerup', endPull); pullPedal.addEventListener('pointercancel', endPull); pullPedal.addEventListener('pointerleave', endPull);
+
+      document.getElementById('pinBtn').addEventListener('click', onPinClick);
+      document.getElementById('hornBtn').addEventListener('click', triggerHorn);
+      document.getElementById('brakeBtn').addEventListener('click', () => { sfx.unlock(); brakeOn = !brakeOn; sfx.brakeHiss(); syncDeckUI(); });
+      document.getElementById('zoomBtn').addEventListener('click', () => { zoomTight = !zoomTight; syncDeckUI(); });
+      document.getElementById('pipBox').addEventListener('click', () => document.getElementById('pipBox').classList.toggle('collapsed'));
+      document.getElementById('muteBtn').addEventListener('click', () => { sfx.muted = !sfx.muted; document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊'; });
+
+      document.getElementById('hcToggle').addEventListener('click', () => {
+        hardcore = !hardcore;
+        document.getElementById('hcToggle').classList.toggle('on', hardcore);
+        document.getElementById('hcState').textContent = hardcore ? 'ON 🔥' : 'OFF';
+        setupLevel(selectedLv, false);
+      });
+
+      const goHome = () => {
+        mode = 'start'; sfx.hum(false, 0); buildLevelGrid();
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('startModal').classList.remove('hidden');
+      };
+      document.getElementById('homeBtn').addEventListener('click', goHome);
+      document.getElementById('rMenuBtn').addEventListener('click', goHome);
+      document.getElementById('startBtn').addEventListener('click', () => setupLevel(selectedLv, true));
+      document.getElementById('hellBtn').addEventListener('click', () => setupLevel(10, true));
+      document.getElementById('rRetryBtn').addEventListener('click', () => setupLevel(selectedLv, true));
+      document.getElementById('rNextBtn').addEventListener('click', () => setupLevel(Math.min(10, selectedLv + 1), true));
+
+      // Keyboard Support
+      window.addEventListener('keydown', e => {
+        if (mode !== 'play') return;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') steer = clamp(steer - 0.14, -1, 1);
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') steer = clamp(steer + 0.14, -1, 1);
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') holdPush = true;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') holdPull = true;
+        if (e.code === 'Space') { e.preventDefault(); brakeOn = !brakeOn; sfx.brakeHiss(); }
+        if (e.code === 'KeyH') triggerHorn();
+        if (e.code === 'KeyP') onPinClick();
+        if (e.code === 'KeyZ') zoomTight = !zoomTight;
+        if (e.code === 'KeyC') creepOn = !creepOn;
+        syncDeckUI();
+      });
+      window.addEventListener('keyup', e => {
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') holdPush = false;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') holdPull = false;
+      });
+
+      /* ================= 12. RESIZE & MAIN LOOP ================= */
+      function resize() {
+        const r = stageEl.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) return;
+        W = r.width; H = r.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        apronCanvas.width = Math.round(W * dpr); apronCanvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const pr = pipCanvas.getBoundingClientRect();
+        PW = Math.max(80, pr.width || 120); PH = Math.max(40, pr.height || 54);
+        pipCanvas.width = Math.round(PW * dpr); pipCanvas.height = Math.round(PH * dpr);
+        pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+      window.addEventListener('resize', resize);
+
+      function loop(ts) {
+        try {
+          if (!lastTs) lastTs = ts;
+          const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          if (!document.hidden) { update(dt); renderApron(); renderPip(); }
+        } catch (e) {}
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      setupLevel(1, false);
+      buildLevelGrid();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

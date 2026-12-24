@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>極限疊行李 - captberglabs</title>
+    <style>
+        /* =========================================================
+           全域樣式與 iPhone Safari 零延遲觸控優化
+           ========================================================= */
+        :root {
+            --amber: #fbbf24;
+            --amber-dark: #d97706;
+            --cyan: #38bdf8;
+            --emerald: #34d399;
+            --rose: #f43f5e;
+            --glass-bg: rgba(15, 23, 42, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.16);
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: #0f172a;
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        .game-shell {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: pointer;
+        }
+
+        /* =========================================================
+           頂部懸浮 HUD
+           ========================================================= */
+        .hud {
+            position: absolute;
+            top: max(12px, env(safe-area-inset-top));
+            left: 14px;
+            right: 14px;
+            z-index: 20;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .hud-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .best-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(15, 23, 42, 0.58);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--amber);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hud-center {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .score-big {
+            font-size: 54px;
+            font-weight: 900;
+            line-height: 0.95;
+            letter-spacing: -1px;
+            color: #ffffff;
+            text-shadow: 0 4px 18px rgba(15, 23, 42, 0.45), 0 2px 4px rgba(0, 0, 0, 0.35);
+            font-variant-numeric: tabular-nums;
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .score-big.bump {
+            transform: scale(1.18);
+        }
+
+        .combo-pill {
+            margin-top: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5);
+            opacity: 0;
+            transform: translateY(-6px) scale(0.85);
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .combo-pill.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .sound-btn {
+            pointer-events: auto;
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #ffffff;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+            transition: transform 0.1s ease, opacity 0.2s ease;
+        }
+
+        .sound-btn:active {
+            transform: scale(0.9);
+        }
+
+        .sound-btn.muted {
+            opacity: 0.55;
+            border-color: rgba(244, 63, 94, 0.55);
+        }
+
+        /* =========================================================
+           開始與結算浮層 (Glassmorphic Card)
+           ========================================================= */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.36);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 344px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 26px;
+            padding: 26px 22px 22px;
+            text-align: center;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            animation: cardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes cardPop {
+            from { transform: scale(0.92) translateY(14px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .sub-brand {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+            color: var(--amber);
+            background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.38);
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            background: linear-gradient(180deg, #ffffff 15%, #fde68a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .title.gameover {
+            font-size: 28px;
+            background: linear-gradient(180deg, #ffffff 15%, #fda4af 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .desc {
+            font-size: 14.5px;
+            line-height: 1.55;
+            color: #e2e8f0;
+            margin-bottom: 20px;
+        }
+
+        .new-record {
+            display: inline-block;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
+        }
+
+        .new-record.hidden {
+            display: none;
+        }
+
+        .rank-box {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #fef08a;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-bottom: 18px;
+        }
+
+        .stat-cell {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 9px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .stat-val {
+            font-size: 22px;
+            font-weight: 900;
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #0f172a;
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            box-shadow: 0 5px 0 #b45309, 0 12px 26px rgba(245, 158, 11, 0.42);
+            cursor: pointer;
+            transition: transform 0.09s ease, box-shadow 0.09s ease;
+        }
+
+        .primary-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #b45309, 0 5px 12px rgba(245, 158, 11, 0.35);
+        }
+
+        .hint {
+            margin-top: 12px;
+            font-size: 11.5px;
+            color: rgba(226, 232, 240, 0.72);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-shell">
+        <!-- 主遊戲畫布 -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 頂部 HUD -->
+        <header class="hud">
+            <div class="hud-left">
+                <div class="best-pill">🏆 最高 <span id="hudBest">0</span></div>
+            </div>
+
+            <div class="hud-center">
+                <div id="hudScore" class="score-big">0</div>
+                <div id="comboPill" class="combo-pill">PERFECT x2</div>
+            </div>
+
+            <button id="soundBtn" class="sound-btn" aria-label="開關音效" title="開關音效">🔊</button>
+        </header>
+
+        <!-- 開始畫面浮層 -->
+        <div id="startOverlay" class="overlay">
+            <div class="card">
+                <div class="sub-brand">CAPTBERGLABS • BAGGAGE BAY</div>
+                <h1 class="title">極限疊行李</h1>
+                <p class="desc">睇準時機單手一撳，疊出衝上雲霄嘅行李塔！</p>
+                <button id="startBtn" class="primary-btn">開始疊行李</button>
+                <div class="hint">連續 5 次 PERFECT 可觸發行李箱升級加闊</div>
+            </div>
+        </div>
+
+        <!-- 遊戲結束浮層 -->
+        <div id="gameOverOverlay" class="overlay hidden">
+            <div class="card">
+                <div class="sub-brand">CAPTBERGLABS • BAGGAGE BAY</div>
+                <div id="newRecordBadge" class="new-record hidden">🏆 新紀錄！</div>
+                <h2 class="title gameover">行李塔倒塌！</h2>
+                <div id="rankComment" class="rank-box">行李散晒！乘客喺櫃檯投訴緊 🧳</div>
+
+                <div class="stats-grid">
+                    <div class="stat-cell">
+                        <span class="stat-label">今次層數</span>
+                        <span id="finalScore" class="stat-val" style="color:#fbbf24;">0</span>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-label">最高紀錄</span>
+                        <span id="finalBest" class="stat-val" style="color:#38bdf8;">0</span>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-label">最高連擊</span>
+                        <span id="finalCombo" class="stat-val" style="color:#34d399;">0</span>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-label">估算高度</span>
+                        <span id="finalHeight" class="stat-val" style="color:#f472b6;">0.0m</span>
+                    </div>
+                </div>
+
+                <button id="replayBtn" class="primary-btn">再疊一次</button>
+                <div class="hint">按 Space 或輕觸按鈕即刻再戰</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================
+         * 極限疊行李 (Extreme Luggage Stack) - captberglabs
+         * 採用響應式邏輯座標系 + 2.5D 航空行李箱插畫渲染 + Web Audio 合成音效
+         * =========================================================
+         */
+
+        const STORAGE_KEY = 'captberglabs_luggage_stack_best_v1';
+
+        // --- DOM 元素 ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const hudScore = document.getElementById('hudScore');
+        const hudBest = document.getElementById('hudBest');
+        const comboPill = document.getElementById('comboPill');
+        const soundBtn = document.getElementById('soundBtn');
+
+        const startOverlay = document.getElementById('startOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const startBtn = document.getElementById('startBtn');
+        const replayBtn = document.getElementById('replayBtn');
+        const newRecordBadge = document.getElementById('newRecordBadge');
+        const rankComment = document.getElementById('rankComment');
+        const finalScore = document.getElementById('finalScore');
+        const finalBest = document.getElementById('finalBest');
+        const finalCombo = document.getElementById('finalCombo');
+        const finalHeight = document.getElementById('finalHeight');
+
+        // --- 精選航空行李箱配色與樣式 ---
+        const LUGGAGE_PALETTES = [
+            { name: 'Coral',   base: '#f43f5e', light: '#fb7185', dark: '#be123c', strap: '#fef08a', style: 'straps' },
+            { name: 'Cobalt',  base: '#2563eb', light: '#60a5fa', dark: '#1d4ed8', strap: '#f8fafc', style: 'ribbed' },
+            { name: 'Gold',    base: '#eab308', light: '#fde047', dark: '#a16207', strap: '#1e293b', style: 'straps' },
+            { name: 'Mint',    base: '#14b8a6', light: '#5eead4', dark: '#0f766e', strap: '#ffffff', style: 'ribbed' },
+            { name: 'Rimowa',  base: '#94a3b8', light: '#e2e8f0', dark: '#475569', strap: '#38bdf8', style: 'ribbed' },
+            { name: 'Emerald', base: '#10b981', light: '#6ee7b7', dark: '#047857', strap: '#fef08a', style: 'straps' },
+            { name: 'Purple',  base: '#8b5cf6', light: '#c4b5fd', dark: '#6d28d9', strap: '#fbcfe8', style: 'ribbed' },
+            { name: 'Leather', base: '#92400e', light: '#b45309', dark: '#451a03', strap: '#fbbf24', style: 'straps' }
+        ];
+
+        const AIRPORT_CODES = ['HKG', 'NRT', 'LHR', 'JFK', 'SYD', 'SIN', 'CDG', 'TPE', 'ICN', 'LAX', 'DXB', 'AMS'];
+
+        // --- Web Audio API 合成音效引擎 ---
+        class LuggageAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                // 五聲音階 (C5, D5, E5, G5, A5, C6, D6, E6, G6)
+                this.pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            tone(f1, f2, dur, type = 'sine', vol = 0.13, delay = 0) {
+                if (this.muted) return;
+                try {
+                    this.unlock();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(f1, now);
+                    if (f2 !== f1) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+                    }
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + dur + 0.02);
+                } catch (e) {}
+            }
+
+            perfect(combo) {
+                const idx = Math.min(this.pentatonic.length - 1, Math.max(0, combo - 1));
+                const freq = this.pentatonic[idx];
+                this.tone(freq, freq * 1.01, 0.22, 'triangle', 0.16);
+                this.tone(freq * 1.5, freq * 1.5, 0.18, 'sine', 0.08, 0.03);
+            }
+
+            upgrade() {
+                this.tone(523.25, 523.25, 0.1, 'triangle', 0.14, 0);
+                this.tone(659.25, 659.25, 0.1, 'triangle', 0.14, 0.07);
+                this.tone(783.99, 783.99, 0.12, 'triangle', 0.15, 0.14);
+                this.tone(1046.5, 1046.5, 0.28, 'sine', 0.16, 0.21);
+            }
+
+            placeAndSlice() {
+                // 紮實落地聲 + 切開風聲
+                this.tone(175, 82, 0.1, 'triangle', 0.16);
+                this.tone(420, 160, 0.12, 'sine', 0.07, 0.02);
+            }
+
+            gameOver() {
+                // 搞笑下降音
+                this.tone(360, 310, 0.14, 'sawtooth', 0.09, 0);
+                this.tone(290, 220, 0.16, 'sawtooth', 0.09, 0.13);
+                this.tone(200, 95, 0.34, 'sawtooth', 0.11, 0.28);
+            }
+        }
+        const audio = new LuggageAudio();
+
+        // --- 畫布與世界常數 ---
+        let W = 390, H = 844, dpr = 1;
+        const BASE_WIDTH = 176;      // 初始行李箱闊度
+        const LAYER_H = 38;          // 每個行李箱高度
+        const PERFECT_TOL = 6;       // 完美對齊誤差容許值 (px)
+
+        // --- 遊戲狀態 ---
+        let gameState = 'START';     // 'START' | 'PLAYING' | 'GAMEOVER'
+        let score = 0;
+        let bestScore = 0;
+        try {
+            bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+        } catch (e) { bestScore = 0; }
+        hudBest.textContent = bestScore;
+
+        let combo = 0;
+        let maxCombo = 0;
+        let clock = 0;
+        let lastTime = 0;
+
+        // 相機狀態 (worldY = 0 為行李車頂面，向上為正)
+        let cameraY = 0;
+        let targetCameraY = 0;
+        let cameraZoom = 1;
+        let targetCameraZoom = 1;
+        let shakeTime = 0;
+        let shakeMag = 0;
+
+        // 物件清單
+        let stack = [];              // 已疊好嘅行李箱
+        let activeCase = null;       // 正在左右滑動嘅行李箱
+        let fallingPieces = [];      // 被切走或跌落嘅行李箱
+        let particles = [];          // 閃光粒子
+        let shockwaves = [];         // 完美對齊光波
+        let floatingTexts = [];      // 浮動文字
+
+        // 背景裝飾（雲朵、客機、星星）
+        let clouds = [];
+        let airliners = [];
+        let stars = [];
+
+        // =========================================================
+        // 初始化背景裝飾元素
+        // =========================================================
+        function initScenery() {
+            clouds = [];
+            for (let i = 0; i < 14; i++) {
+                clouds.push({
+                    x: Math.random() * 600 - 100,
+                    worldY: 280 + Math.random() * 1400,
+                    scale: 0.65 + Math.random() * 0.85,
+                    speed: 10 + Math.random() * 16,
+                    alpha: 0.55 + Math.random() * 0.35
+                });
+            }
+
+            airliners = [
+                { x: -80, worldY: 620, speed: 34, dir: 1, scale: 0.8 },
+                { x: 480, worldY: 1050, speed: 28, dir: -1, scale: 0.65 }
+            ];
+
+            stars = [];
+            for (let i = 0; i < 75; i++) {
+                stars.push({
+                    rx: Math.random(),
+                    ry: Math.random() * 0.85,
+                    size: 0.8 + Math.random() * 1.9,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 1.5 + Math.random() * 2.5
+                });
+            }
+        }
+
+        // =========================================================
+        // 響應式畫布調整
+        // =========================================================
+        function resizeCanvas() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(W * dpr);
+            canvas.height = Math.floor(H * dpr);
+        }
+
+        // =========================================================
+        // 遊戲重置與開始
+        // =========================================================
+        function makeLuggageVisual(index) {
+            const palette = LUGGAGE_PALETTES[index % LUGGAGE_PALETTES.length];
+            const tag = AIRPORT_CODES[(index * 3 + Math.floor(index / 2)) % AIRPORT_CODES.length];
+            return { palette, tag };
+        }
+
+        function spawnNextCase() {
+            const top = stack[stack.length - 1];
+            const idx = stack.length;
+            const { palette, tag } = makeLuggageVisual(idx);
+
+            // 速度隨層數平滑提升，並設上限避免無法操作
+            const baseSpeed = Math.min(395, 165 + score * 5.2);
+            const fromLeft = idx % 2 === 1;
+            const swingLimit = Math.min(W * 0.44, 175);
+            const startX = fromLeft ? -swingLimit : swingLimit;
+
+            activeCase = {
+                x: startX,                   // 相對於畫面中央 X (0 = 置中)
+                y: top.y + LAYER_H,          // 世界高度 (向上為正)
+                w: top.w,
+                h: LAYER_H,
+                vx: fromLeft ? baseSpeed : -baseSpeed,
+                swingLimit,
+                palette,
+                tag,
+                flash: 0
+            };
+        }
+
+        function resetGame() {
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            fallingPieces = [];
+            particles = [];
+            shockwaves = [];
+            floatingTexts = [];
+            shakeTime = 0;
+
+            cameraY = 0;
+            targetCameraY = 0;
+            cameraZoom = 1;
+            targetCameraZoom = 1;
+
+            // 第 0 層基礎行李箱（固定喺行李車上）
+            const baseVis = makeLuggageVisual(0);
+            stack = [{
+                x: 0,
+                y: 0,
+                w: BASE_WIDTH,
+                h: LAYER_H,
+                palette: baseVis.palette,
+                tag: baseVis.tag,
+                flash: 0
+            }];
+
+            hudScore.textContent = '0';
+            hudBest.textContent = bestScore;
+            comboPill.classList.remove('show');
+            spawnNextCase();
+        }
+
+        function startGame() {
+            audio.unlock();
+            resetGame();
+            gameState = 'PLAYING';
+            startOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+        }
+
+        // =========================================================
+        // 粒子與特效生成
+        // =========================================================
+        function spawnSparkles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 65 + Math.random() * 165;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd + 40,
+                    size: 2.5 + Math.random() * 3.5,
+                    color,
+                    life: 0.45 + Math.random() * 0.35,
+                    maxLife: 0.8
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color = '#fde047', big = false) {
+            floatingTexts.push({
+                x, y, text, color, big,
+                life: big ? 1.15 : 0.85,
+                maxLife: big ? 1.15 : 0.85
+            });
+        }
+
+        // =========================================================
+        // 核心落箱判定 (Perfect / Combo Bonus / Slice / Miss)
+        // =========================================================
+        function dropActiveCase() {
+            if (gameState !== 'PLAYING' || !activeCase) return;
+
+            const prev = stack[stack.length - 1];
+            const curr = activeCase;
+            const dx = curr.x - prev.x;
+            const absDx = Math.abs(dx);
+
+            // 1. 完美對齊 (Perfect Drop)
+            if (absDx <= PERFECT_TOL) {
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+
+                let newW = prev.w;
+                let upgraded = false;
+
+                // 連續 5 次 Perfect -> 行李箱升級加闊（不超過初始闊度）
+                if (combo > 0 && combo % 5 === 0) {
+                    if (newW < BASE_WIDTH) {
+                        newW = Math.min(BASE_WIDTH, newW + 22);
+                        upgraded = true;
+                    } else {
+                        upgraded = true; // 滿闊度同樣給予慶祝特效
+                    }
+                }
+
+                const placed = {
+                    x: prev.x,
+                    y: curr.y,
+                    w: newW,
+                    h: curr.h,
+                    palette: curr.palette,
+                    tag: curr.tag,
+                    flash: 1.0
+                };
+                stack.push(placed);
+
+                // 光波 + 閃光粒子
+                shockwaves.push({
+                    x: placed.x,
+                    y: placed.y + placed.h / 2,
+                    w: placed.w,
+                    h: placed.h,
+                    life: 0.48,
+                    maxLife: 0.48,
+                    color: upgraded ? '#34d399' : '#fde047'
+                });
+                spawnSparkles(placed.x, placed.y + placed.h / 2, upgraded ? '#34d399' : '#fde047', upgraded ? 26 : 14);
+
+                if (upgraded) {
+                    audio.upgrade();
+                    spawnFloatingText(placed.x, placed.y + placed.h + 18, '行李箱升級！+闊度 ✨', '#34d399', true);
+                } else {
+                    audio.perfect(combo);
+                    const msg = combo >= 2 ? `PERFECT x${combo}!` : 'PERFECT!';
+                    spawnFloatingText(placed.x, placed.y + placed.h + 14, msg, '#fde047', combo >= 3);
+                }
+
+                advanceScoreAndCamera();
+                return;
+            }
+
+            // 2. 計算重疊區域
+            const prevLeft = prev.x - prev.w / 2;
+            const prevRight = prev.x + prev.w / 2;
+            const currLeft = curr.x - curr.w / 2;
+            const currRight = curr.x + curr.w / 2;
+
+            const overlapLeft = Math.max(prevLeft, currLeft);
+            const overlapRight = Math.min(prevRight, currRight);
+            const overlapW = overlapRight - overlapLeft;
+
+            // 3. 完全跌落 (Complete Miss)
+            if (overlapW <= 2) {
+                combo = 0;
+                comboPill.classList.remove('show');
+                fallingPieces.push({
+                    x: curr.x,
+                    y: curr.y,
+                    w: curr.w,
+                    h: curr.h,
+                    vx: curr.vx * 0.28 + Math.sign(dx) * 40,
+                    vy: -40,
+                    angle: 0,
+                    omega: Math.sign(dx || 1) * 3.8,
+                    palette: curr.palette,
+                    tag: curr.tag,
+                    alpha: 1
+                });
+                activeCase = null;
+                shakeTime = 0.28;
+                shakeMag = 7;
+                audio.gameOver();
+                triggerGameOver();
+                return;
+            }
+
+            // 4. 部分重疊 -> 切走凸出部分 (Partial Overlap)
+            combo = 0;
+            comboPill.classList.remove('show');
+
+            const newX = (overlapLeft + overlapRight) / 2;
+            stack.push({
+                x: newX,
+                y: curr.y,
+                w: overlapW,
+                h: curr.h,
+                palette: curr.palette,
+                tag: curr.tag,
+                flash: 0.35
+            });
+
+            // 生成被切走並翻滾跌落嘅行李箱碎片
+            const cutW = curr.w - overlapW;
+            const isRightOverhang = dx > 0;
+            const cutX = isRightOverhang
+                ? overlapRight + cutW / 2
+                : overlapLeft - cutW / 2;
+
+            fallingPieces.push({
+                x: cutX,
+                y: curr.y,
+                w: cutW,
+                h: curr.h,
+                vx: isRightOverhang ? (55 + Math.random() * 35) : -(55 + Math.random() * 35),
+                vy: 30,
+                angle: 0,
+                omega: isRightOverhang ? 4.2 : -4.2,
+                palette: curr.palette,
+                tag: '',
+                alpha: 1
+            });
+
+            spawnSparkles(isRightOverhang ? overlapRight : overlapLeft, curr.y + curr.h / 2, '#ffffff', 6);
+            audio.placeAndSlice();
+            advanceScoreAndCamera();
+        }
+
+        function advanceScoreAndCamera() {
+            score++;
+            hudScore.textContent = score;
+            hudScore.classList.remove('bump');
+            void hudScore.offsetWidth;
+            hudScore.classList.add('bump');
+            setTimeout(() => hudScore.classList.remove('bump'), 110);
+
+            if (combo >= 2) {
+                comboPill.textContent = `PERFECT x${combo}`;
+                comboPill.classList.add('show');
+            } else {
+                comboPill.classList.remove('show');
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                hudBest.textContent = bestScore;
+            }
+
+            // 平滑拉升相機，令目前疊緊嗰層保持喺螢幕中下黃金操作區
+            const topY = stack[stack.length - 1].y;
+            targetCameraY = Math.max(0, topY - LAYER_H * 4.2);
+
+            spawnNextCase();
+        }
+
+        function getRankComment(s) {
+            if (s <= 5)  return '行李散晒！乘客喺櫃檯投訴緊 🧳';
+            if (s <= 15) return '見習地勤：勉強趕得切上機 👷';
+            if (s <= 29) return '頭等艙金牌搬運，穩陣！✨';
+            if (s <= 49) return '行李塔建築師，控制塔都望到你 🏗️';
+            return '疊穿平流層！傳奇機長級手速 🚀';
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+
+            let isNewRecord = false;
+            try {
+                const stored = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+                if (score > stored) {
+                    isNewRecord = true;
+                    localStorage.setItem(STORAGE_KEY, String(score));
+                }
+            } catch (e) {}
+
+            // 結算時稍微拉遠相機欣賞整座行李塔
+            targetCameraZoom = Math.max(0.68, Math.min(0.92, 1 - score * 0.008));
+            const topY = stack[stack.length - 1].y;
+            targetCameraY = Math.max(0, topY * 0.62);
+
+            finalScore.textContent = score;
+            finalBest.textContent = bestScore;
+            finalCombo.textContent = maxCombo;
+            finalHeight.textContent = `${(score * 0.6).toFixed(1)}m`;
+            rankComment.textContent = getRankComment(score);
+            newRecordBadge.classList.toggle('hidden', !isNewRecord || score === 0);
+
+            setTimeout(() => {
+                if (gameState === 'GAMEOVER') {
+                    gameOverOverlay.classList.remove('hidden');
+                }
+            }, 460);
+        }
+
+        // =========================================================
+        // 每幀物理與動畫更新
+        // =========================================================
+        function update(dt) {
+            clock += dt;
+
+            // 平滑相機追隨與縮放
+            cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 6.5);
+            cameraZoom += (targetCameraZoom - cameraZoom) * Math.min(1, dt * 4.5);
+
+            if (shakeTime > 0) {
+                shakeTime = Math.max(0, shakeTime - dt);
+            }
+
+            // 背景雲朵與遠方客機飄動
+            for (const c of clouds) {
+                c.x += c.speed * dt;
+                if (c.x > W / 2 + 160) c.x = -W / 2 - 160;
+            }
+            for (const a of airliners) {
+                a.x += a.speed * a.dir * dt;
+                if (a.dir > 0 && a.x > W + 100) a.x = -100;
+                if (a.dir < 0 && a.x < -100) a.x = W + 100;
+            }
+
+            // 已疊行李箱閃光衰減
+            for (const b of stack) {
+                if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 3.5);
+            }
+
+            // 正在滑動嘅行李箱
+            if (gameState === 'PLAYING' && activeCase) {
+                activeCase.x += activeCase.vx * dt;
+                if (activeCase.x > activeCase.swingLimit) {
+                    activeCase.x = activeCase.swingLimit;
+                    activeCase.vx = -Math.abs(activeCase.vx);
+                } else if (activeCase.x < -activeCase.swingLimit) {
+                    activeCase.x = -activeCase.swingLimit;
+                    activeCase.vx = Math.abs(activeCase.vx);
+                }
+            }
+
+            // 被切走 / 跌落嘅行李箱碎片物理
+            for (let i = fallingPieces.length - 1; i >= 0; i--) {
+                const f = fallingPieces[i];
+                f.vy -= 1150 * dt; // 世界座標向上為正，重力向下減
+                f.x += f.vx * dt;
+                f.y += f.vy * dt;
+                f.angle += f.omega * dt;
+                f.alpha -= dt * 0.55;
+                if (f.alpha <= 0 || f.y < cameraY - H) {
+                    fallingPieces.splice(i, 1);
+                }
+            }
+
+            // 粒子更新
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.vy -= 420 * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // 完美光波更新
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const s = shockwaves[i];
+                s.life -= dt;
+                if (s.life <= 0) shockwaves.splice(i, 1);
+            }
+
+            // 浮動文字更新
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += 58 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        // =========================================================
+        // 顏色插值與動態視差天空渲染 (停機坪 → 藍天 → 黃昏 → 星空)
+        // =========================================================
+        function lerpColor(c1, c2, t) {
+            const clamped = Math.max(0, Math.min(1, t));
+            const r = Math.round(c1[0] + (c2[0] - c1[0]) * clamped);
+            const g = Math.round(c1[1] + (c2[1] - c1[1]) * clamped);
+            const b = Math.round(c1[2] + (c2[2] - c1[2]) * clamped);
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function drawDynamicSky() {
+            const hLayers = cameraY / LAYER_H;
+
+            // 四大高度階段漸層色
+            const stages = [
+                { at: 0,  top: [56, 152, 236], bot: [186, 230, 253] }, // 停機坪晴空
+                { at: 14, top: [29, 114, 216], bot: [125, 211, 252] }, // 高空藍天
+                { at: 28, top: [124, 45, 110], bot: [251, 146, 60]  }, // 黃金日落
+                { at: 44, top: [7, 11, 28],    bot: [30, 27, 75]    }, // 平流層星空
+                { at: 65, top: [2, 4, 14],     bot: [12, 18, 42]    }  // 深空宇宙
+            ];
+
+            let s0 = stages[0], s1 = stages[stages.length - 1], t = 0;
+            for (let i = 0; i < stages.length - 1; i++) {
+                if (hLayers >= stages[i].at && hLayers <= stages[i + 1].at) {
+                    s0 = stages[i];
+                    s1 = stages[i + 1];
+                    t = (hLayers - s0.at) / (s1.at - s0.at);
+                    break;
+                } else if (hLayers > stages[stages.length - 1].at) {
+                    s0 = s1 = stages[stages.length - 1];
+                    t = 0;
+                }
+            }
+
+            const grad = ctx.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, lerpColor(s0.top, s1.top, t));
+            grad.addColorStop(1, lerpColor(s0.bot, s1.bot, t));
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // 1. 星空與彎月 (34 層後漸現)
+            const starAlpha = Math.max(0, Math.min(1, (hLayers - 32) / 14));
+            if (starAlpha > 0.01) {
+                for (const st of stars) {
+                    const tw = 0.45 + 0.55 * Math.sin(clock * st.speed + st.phase);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${starAlpha * tw})`;
+                    ctx.beginPath();
+                    ctx.arc(st.rx * W, st.ry * H, st.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 彎月
+                const moonX = W * 0.78;
+                const moonY = H * 0.19;
+                ctx.save();
+                ctx.globalAlpha = starAlpha * 0.92;
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = lerpColor(s0.top, s1.top, t);
+                ctx.beginPath();
+                ctx.arc(moonX - 8, moonY - 5, 19, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 2. 視差雲朵 (中低空出現，高空漸隱)
+            const cloudFade = Math.max(0, Math.min(1, 1 - (hLayers - 36) / 12));
+            if (cloudFade > 0.02) {
+                const isSunset = hLayers > 22 && hLayers < 42;
+                for (const c of clouds) {
+                    const screenY = H * 0.78 - (c.worldY - cameraY * 0.42);
+                    if (screenY < -80 || screenY > H + 80) continue;
+                    ctx.save();
+                    ctx.translate(W / 2 + c.x, screenY);
+                    ctx.scale(c.scale, c.scale);
+                    ctx.fillStyle = isSunset
+                        ? `rgba(254, 215, 170, ${c.alpha * cloudFade * 0.85})`
+                        : `rgba(255, 255, 255, ${c.alpha * cloudFade * 0.85})`;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                    ctx.arc(22, -6, 20, 0, Math.PI * 2);
+                    ctx.arc(44, 2, 18, 0, Math.PI * 2);
+                    ctx.arc(-20, 4, 17, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            // 3. 遠方飛過嘅客機剪影 (藍天至黃昏區間)
+            if (hLayers > 6 && hLayers < 42) {
+                for (const a of airliners) {
+                    const sy = H * 0.78 - (a.worldY - cameraY * 0.5);
+                    if (sy < -40 || sy > H + 40) continue;
+                    ctx.save();
+                    ctx.translate(a.x, sy);
+                    ctx.scale(a.dir * a.scale, a.scale);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                    // 凝結尾 (Contrail)
+                    ctx.fillRect(-95, -1, 78, 2);
+                    // 小客機剪影
+                    ctx.beginPath();
+                    ctx.moveTo(16, 0);
+                    ctx.lineTo(-14, -4);
+                    ctx.lineTo(-18, -11);
+                    ctx.lineTo(-12, -11);
+                    ctx.lineTo(-4, -3);
+                    ctx.lineTo(4, -12);
+                    ctx.lineTo(8, -12);
+                    ctx.lineTo(3, 0);
+                    ctx.lineTo(-14, 3);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+
+        // =========================================================
+        // 繪製機場停機坪剪影與行李車底座
+        // =========================================================
+        function drawAirportBase(baseScreenY) {
+            const groundY = baseScreenY + 46;
+            if (groundY > H + 260) return;
+
+            // 遠景客運大樓與控制塔剪影
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+            // 客運大樓長條主體
+            ctx.fillRect(-W, groundY - 68, W * 3, 68);
+            // 登機橋窗戶微光
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+            for (let wx = -260; wx <= 260; wx += 26) {
+                ctx.fillRect(wx, groundY - 46, 14, 12);
+            }
+            // 控制塔剪影（右側）
+            const tx = 138;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+            ctx.fillRect(tx - 10, groundY - 148, 20, 80);
+            ctx.beginPath();
+            ctx.moveTo(tx - 24, groundY - 148);
+            ctx.lineTo(tx + 24, groundY - 148);
+            ctx.lineTo(tx + 17, groundY - 170);
+            ctx.lineTo(tx - 17, groundY - 170);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillRect(tx - 2, groundY - 188, 4, 18);
+
+            // 停機坪水泥地面
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(-W, groundY, W * 3, H + 400);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-W, groundY, W * 3, 5);
+            // 黃色滑行道虛線
+            ctx.fillStyle = '#fbbf24';
+            for (let gx = -320; gx <= 320; gx += 46) {
+                ctx.fillRect(gx, groundY + 26, 26, 4);
+            }
+
+            // --- 機場黃黑堅固行李車 (Baggage Trolley) ---
+            const cartW = BASE_WIDTH + 34;
+            const cartH = 24;
+            const cartY = baseScreenY;
+
+            // 車身陰影
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(0, groundY + 4, cartW * 0.56, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 車底拖架與雙輪
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-cartW * 0.34, cartY + cartH + 10, 13, 0, Math.PI * 2);
+            ctx.arc(cartW * 0.34, cartY + cartH + 10, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(-cartW * 0.34, cartY + cartH + 10, 5.5, 0, Math.PI * 2);
+            ctx.arc(cartW * 0.34, cartY + cartH + 10, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 黃色防撞車斗主體
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.roundRect(-cartW / 2, cartY, cartW, cartH, 6);
+            ctx.fill();
+
+            // 深灰金屬頂板
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(-cartW / 2 - 4, cartY - 4, cartW + 8, 8, 3);
+            ctx.fill();
+
+            // 黃黑安全斜紋
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(-cartW / 2 + 4, cartY + 7, cartW - 8, cartH - 11, 3);
+            ctx.clip();
+            ctx.fillStyle = '#0f172a';
+            for (let sx = -cartW / 2 - 20; sx < cartW / 2 + 20; sx += 22) {
+                ctx.beginPath();
+                ctx.moveTo(sx, cartY + 6);
+                ctx.lineTo(sx + 10, cartY + 6);
+                ctx.lineTo(sx + 2, cartY + cartH);
+                ctx.lineTo(sx - 8, cartY + cartH);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+            ctx.restore();
+        }
+
+        // =========================================================
+        // 繪製 2.5D 航空行李箱 (圓角、3D 高光、直紋/綁帶、防撞角、航點貼紙)
+        // =========================================================
+        function drawSuitcase(x, screenTopY, w, h, palette, tag, flash = 0) {
+            if (w <= 1) return;
+            const left = x - w / 2;
+            const r = Math.min(7, w * 0.25, h * 0.25);
+
+            ctx.save();
+
+            // 1. 頂部小手挽 (當闊度足夠時顯示)
+            if (w >= 46) {
+                const handleW = Math.min(34, w * 0.26);
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.roundRect(x - handleW / 2, screenTopY - 5, handleW, 7, 3);
+                ctx.stroke();
+            }
+
+            // 2. 行李箱主體漸層 (2.5D 立體明暗)
+            const bodyGrad = ctx.createLinearGradient(left, screenTopY, left, screenTopY + h);
+            bodyGrad.addColorStop(0, palette.light);
+            bodyGrad.addColorStop(0.28, palette.base);
+            bodyGrad.addColorStop(1, palette.dark);
+
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.roundRect(left, screenTopY, w, h, r);
+            ctx.fill();
+
+            // 3. 內部細節 (Rimowa 直坑紋 或 雙行李綁帶)
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(left, screenTopY, w, h, r);
+            ctx.clip();
+
+            if (palette.style === 'ribbed') {
+                // Rimowa 風格垂直金屬坑紋
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                for (let rx = left + 10; rx < left + w - 8; rx += 11) {
+                    ctx.fillRect(rx, screenTopY + 3, 2.5, h - 6);
+                }
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+                for (let rx = left + 12.5; rx < left + w - 6; rx += 11) {
+                    ctx.fillRect(rx, screenTopY + 3, 1.5, h - 6);
+                }
+            } else if (w >= 40) {
+                // 雙行李保護帶
+                const strapOffset = Math.min(w * 0.26, 44);
+                ctx.fillStyle = palette.strap;
+                ctx.globalAlpha = 0.88;
+                ctx.fillRect(x - strapOffset - 4, screenTopY, 8, h);
+                ctx.fillRect(x + strapOffset - 4, screenTopY, 8, h);
+                // 金屬扣
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(x - strapOffset - 5, screenTopY + h / 2 - 4, 10, 8);
+                ctx.fillRect(x + strapOffset - 5, screenTopY + h / 2 - 4, 10, 8);
+                ctx.globalAlpha = 1;
+            }
+
+            // 頂部反光邊
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+            ctx.fillRect(left, screenTopY, w, 4);
+
+            // 四角金屬防撞護角
+            if (w >= 28) {
+                ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+                const cSize = 7;
+                ctx.fillRect(left, screenTopY, cSize, cSize);
+                ctx.fillRect(left + w - cSize, screenTopY, cSize, cSize);
+                ctx.fillRect(left, screenTopY + h - cSize, cSize, cSize);
+                ctx.fillRect(left + w - cSize, screenTopY + h - cSize, cSize, cSize);
+            }
+
+            // 航點代碼貼紙 (HKG / NRT / LHR...)
+            if (tag && w >= 66) {
+                const tagW = 36;
+                const tagH = 16;
+                const tx = x - tagW / 2;
+                const ty = screenTopY + (h - tagH) / 2;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(tx, ty, tagW, tagH, 3);
+                ctx.fill();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 10px -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(tag, x, ty + tagH / 2 + 0.5);
+            }
+
+            // 完美對齊白色閃光
+            if (flash > 0) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${flash * 0.65})`;
+                ctx.fillRect(left, screenTopY, w, h);
+            }
+
+            ctx.restore();
+
+            // 外框細線提升 2.5D 銳利度
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(left, screenTopY, w, h, r);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // =========================================================
+        // 主渲染函式
+        // =========================================================
+        function render() {
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            // 1. 動態天空背景
+            drawDynamicSky();
+
+            // 2. 套用相機位移、結算縮放與震動
+            ctx.save();
+            const originX = W / 2;
+            const originY = H * 0.78;
+            let sx = 0, sy = 0;
+            if (shakeTime > 0) {
+                sx = (Math.random() - 0.5) * shakeMag * 2;
+                sy = (Math.random() - 0.5) * shakeMag * 2;
+            }
+            ctx.translate(originX + sx, originY + sy);
+            ctx.scale(cameraZoom, cameraZoom);
+
+            const worldToScreenY = (wy) => -(wy - cameraY);
+
+            // 3. 停機坪與行李車底座
+            drawAirportBase(worldToScreenY(0));
+
+            // 4. 繪製已疊好嘅行李箱
+            for (const b of stack) {
+                const topY = worldToScreenY(b.y + b.h);
+                if (topY > H + 120 || topY < -H - 120) continue;
+                drawSuitcase(b.x, topY, b.w, b.h, b.palette, b.tag, b.flash);
+            }
+
+            // 5. 繪製正在滑動嘅行李箱
+            if (activeCase && gameState !== 'GAMEOVER') {
+                const topY = worldToScreenY(activeCase.y + activeCase.h);
+                drawSuitcase(activeCase.x, topY, activeCase.w, activeCase.h, activeCase.palette, activeCase.tag, 0);
+            }
+
+            // 6. 繪製翻滾跌落嘅切斷行李箱
+            for (const f of fallingPieces) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, f.alpha);
+                const centerY = worldToScreenY(f.y + f.h / 2);
+                ctx.translate(f.x, centerY);
+                ctx.rotate(f.angle);
+                drawSuitcase(0, -f.h / 2, f.w, f.h, f.palette, f.tag, 0);
+                ctx.restore();
+            }
+
+            // 7. 完美對齊光波特效
+            for (const sw of shockwaves) {
+                const p = 1 - sw.life / sw.maxLife;
+                const expand = p * 34;
+                ctx.save();
+                ctx.globalAlpha = (1 - p) * 0.85;
+                ctx.strokeStyle = sw.color;
+                ctx.lineWidth = 3 * (1 - p) + 1;
+                const cy = worldToScreenY(sw.y);
+                ctx.beginPath();
+                ctx.roundRect(sw.x - sw.w / 2 - expand, cy - sw.h / 2 - expand * 0.35, sw.w + expand * 2, sw.h + expand * 0.7, 10);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 8. 閃光粒子
+            for (const p of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, worldToScreenY(p.y), p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 9. 浮動評語文字
+            for (const ft of floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                ctx.font = ft.big
+                    ? '900 20px -apple-system, "PingFang HK", sans-serif'
+                    : '900 17px -apple-system, "PingFang HK", sans-serif';
+                ctx.textAlign = 'center';
+                const fy = worldToScreenY(ft.y);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+                ctx.fillText(ft.text, ft.x + 1.5, fy + 1.5);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, fy);
+                ctx.restore();
+            }
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        // =========================================================
+        // 主動畫迴圈
+        // =========================================================
+        function gameLoop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.035, (ts - lastTime) / 1000);
+            lastTime = ts;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // =========================================================
+        // 零延遲觸控與鍵盤事件
+        // =========================================================
+        canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            e.preventDefault();
+            audio.unlock();
+            dropActiveCase();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault();
+                if (gameState === 'PLAYING') {
+                    audio.unlock();
+                    dropActiveCase();
+                } else if (gameState === 'START' || gameState === 'GAMEOVER') {
+                    startGame();
+                }
+            }
+        });
+
+        // 音效開關按鈕：阻止冒泡，避免誤觸落箱
+        soundBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+        });
+        soundBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            audio.muted = !audio.muted;
+            soundBtn.textContent = audio.muted ? '🔇' : '🔊';
+            soundBtn.classList.toggle('muted', audio.muted);
+            if (!audio.muted) audio.unlock();
+        });
+
+        startBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startGame();
+        });
+
+        replayBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startGame();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // =========================================================
+        // 啟動遊戲
+        // =========================================================
+        window.onload = function () {
+            resizeCanvas();
+            initScenery();
+            resetGame();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

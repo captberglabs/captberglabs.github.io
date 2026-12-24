@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Bird Patrol｜跑道驅鳥巡邏車</title>
+  <style>
+    :root {
+      --bg: #050910;
+      --panel: #0f1724;
+      --panel-hi: #1b283b;
+      --border: #2c3e55;
+      --egret: #38bdf8;
+      --flock: #fb923c;
+      --kite: #34d399;
+      --goose: #fb7185;
+      --amber: #f59e0b;
+      --yellow: #facc15;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ============ 1. STRICT 3-SECTION 100dvh FLEX LAYOUT ============ */
+    #app {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 0 70px rgba(0, 0, 0, 0.96);
+    }
+
+    /* TOP HUD BAR */
+    .hud {
+      flex: 0 0 auto;
+      padding: calc(4px + var(--safe-t)) 7px 3px;
+      background: linear-gradient(180deg, #04070d 0%, #0d1524 100%);
+      border-bottom: 1px solid #243347;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 30;
+    }
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .hud-g {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+    .pill {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 5.5px;
+      border-radius: 5px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      line-height: 1.2;
+    }
+    .pill.phase {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.6);
+      color: #fde047;
+    }
+    .pill.phase.od {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #f87171;
+      color: #fecaca;
+      animation: odPulse 0.45s infinite alternate;
+    }
+    @keyframes odPulse { from { opacity: 0.78; } to { opacity: 1; } }
+    .pill.rwy {
+      background: #090d14;
+      border-color: #facc15;
+      color: #facc15;
+      letter-spacing: 0.3px;
+    }
+    .pill.combo {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+    .pill.combo.hot {
+      background: rgba(250, 204, 21, 0.25);
+      border-color: #facc15;
+      color: #fef08a;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+    }
+    .pill.rem {
+      border-color: rgba(251, 113, 133, 0.6);
+      color: #fecdd3;
+    }
+    .pill.rem.clear {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.75);
+      color: #a7f3d0;
+    }
+    .shields {
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .icon-btn {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #172233;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* NON-BLOCKING COMMS TICKER + APPROACH BAR + RUNWAY RADAR STRIP */
+    .telemetry {
+      flex: 0 0 auto;
+      background: #070b13;
+      border-bottom: 1.5px solid #1e2d42;
+      padding: 2.5px 6px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      pointer-events: none;
+      z-index: 28;
+    }
+    .ticker-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ticker-msg {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 10px;
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px 6px 2px 7px;
+      border-left: 3px solid var(--egret);
+      background: rgba(15, 23, 42, 0.78);
+      border-radius: 0 4px 4px 0;
+      line-height: 1.25;
+    }
+    .ticker-msg.cyan { border-left-color: var(--egret); color: #e0f2fe; }
+    .ticker-msg.amber { border-left-color: var(--flock); color: #ffedd5; }
+    .ticker-msg.green { border-left-color: var(--kite); color: #d1fae5; }
+    .ticker-msg.red { border-left-color: var(--red); color: #fee2e2; background: rgba(127, 29, 29, 0.65); }
+
+    .arr-meta {
+      flex: 0 0 auto;
+      font-size: 9.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(6, 78, 59, 0.65);
+      border: 1px solid #34d399;
+      color: #a7f3d0;
+      white-space: nowrap;
+    }
+    .arr-meta.amber {
+      background: rgba(120, 53, 15, 0.75);
+      border-color: #fbbf24;
+      color: #fef08a;
+    }
+    .arr-meta.red {
+      background: rgba(127, 29, 29, 0.92);
+      border-color: #f87171;
+      color: #fecaca;
+      animation: flashRed 0.32s infinite alternate;
+    }
+    @keyframes flashRed { from { opacity: 0.65; } to { opacity: 1; } }
+
+    .arr-track {
+      position: relative;
+      height: 4px;
+      width: 100%;
+      background: #131d2d;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .arr-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.06s linear;
+    }
+
+    /* LIVE HORIZONTAL RUNWAY RADAR STRIP */
+    #radarCanvas {
+      display: block;
+      width: 100%;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid #26384f;
+      background: #06101b;
+    }
+
+    /* 2. FULL-BLEED 3D FIRST-PERSON WINDSHIELD CANVAS */
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #081220;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Corner wiper toggle pill (only shown during rain/storm) */
+    .wiper-pill {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      z-index: 20;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid #475569;
+      background: rgba(9, 14, 24, 0.85);
+      color: #cbd5e1;
+      font-size: 9.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .wiper-pill.active {
+      border-color: var(--egret);
+      color: #e0f2fe;
+      background: rgba(2, 132, 199, 0.45);
+    }
+
+    /* 3. BOTTOM BRUSHED-METAL OPS CONSOLE */
+    .console {
+      flex: 0 0 auto;
+      padding: 5px 6px max(6px, var(--safe-b));
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0 2px, rgba(0,0,0,0.06) 2px 4px),
+        linear-gradient(180deg, #1b2636 0%, #0b121d 100%);
+      border-top: 2px solid #43556d;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 30;
+    }
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4.5px;
+    }
+    .tool-btn {
+      position: relative;
+      height: 54px;
+      border-radius: 9px;
+      border: 1.5px solid #334155;
+      background: linear-gradient(180deg, #213044 0%, #101927 100%);
+      color: #e2e8f0;
+      padding: 3px 2px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: 0 2px 0 #05080f;
+      touch-action: manipulation;
+    }
+    .tool-btn:active { transform: translateY(1px) scale(0.97); }
+    .tool-btn .ti { font-size: 14px; line-height: 1; }
+    .tool-btn .tn { font-size: 9.5px; font-weight: 900; line-height: 1.05; white-space: nowrap; }
+    .tool-btn .ts {
+      font-size: 8px;
+      font-weight: 800;
+      color: #94a3b8;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+    .tool-btn .hk {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 7.5px;
+      font-weight: 800;
+      color: rgba(203, 213, 225, 0.45);
+      display: none;
+    }
+    @media (min-width: 520px) {
+      .tool-btn .hk { display: block; }
+    }
+    .tool-btn .cd-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: rgba(2, 6, 23, 0.65);
+      pointer-events: none;
+    }
+    .tool-btn .tbar {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      bottom: 2.5px;
+      height: 3px;
+      background: rgba(2, 6, 23, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .tool-btn .tfill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.05s linear;
+    }
+
+    .tool-btn.t-egret { border-color: rgba(56, 189, 248, 0.42); }
+    .tool-btn.t-egret .tfill { background: var(--egret); }
+    .tool-btn.t-egret .ts { color: #7dd3fc; }
+    .tool-btn.t-egret.locked {
+      border-color: var(--egret);
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.62) 0%, #0f1d2e 100%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65), inset 0 0 0 1px rgba(125, 211, 252, 0.65);
+    }
+
+    .tool-btn.t-flock { border-color: rgba(251, 146, 60, 0.42); }
+    .tool-btn.t-flock .tfill { background: var(--flock); }
+    .tool-btn.t-flock .ts { color: #fdba74; }
+    .tool-btn.t-flock.locked {
+      border-color: var(--flock);
+      background: linear-gradient(180deg, rgba(194, 65, 12, 0.58) 0%, #1c1512 100%);
+      box-shadow: 0 0 14px rgba(251, 146, 60, 0.65), inset 0 0 0 1px rgba(253, 186, 116, 0.65);
+    }
+
+    .tool-btn.t-kite { border-color: rgba(52, 211, 153, 0.42); }
+    .tool-btn.t-kite .tfill { background: var(--kite); }
+    .tool-btn.t-kite .ts { color: #6ee7b7; }
+    .tool-btn.t-kite.locked {
+      border-color: var(--kite);
+      background: linear-gradient(180deg, rgba(4, 120, 87, 0.6) 0%, #0c1f1a 100%);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.65), inset 0 0 0 1px rgba(110, 231, 183, 0.65);
+    }
+
+    .tool-btn.t-goose { border-color: rgba(251, 113, 133, 0.42); }
+    .tool-btn.t-goose .tfill { background: var(--goose); }
+    .tool-btn.t-goose .ts { color: #fda4af; }
+    .tool-btn.t-goose.locked {
+      border-color: var(--goose);
+      background: linear-gradient(180deg, rgba(190, 18, 60, 0.62) 0%, #201118 100%);
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.68), inset 0 0 0 1px rgba(253, 164, 175, 0.68);
+    }
+
+    .tool-btn.wrong {
+      border-color: #ef4444 !important;
+      background: linear-gradient(180deg, #7f1d1d 0%, #3b0a0a 100%) !important;
+      animation: wrongShake 0.22s ease;
+    }
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .drive-row {
+      display: grid;
+      grid-template-columns: 1.05fr 1.6fr 1.05fr;
+      gap: 6px;
+    }
+    .dbtn {
+      height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #2a3b54 0%, #141e2e 100%);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 3px 0 #05080f;
+      padding: 0 4px;
+      touch-action: none;
+    }
+    .dbtn:active, .dbtn.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #05080f;
+      background: linear-gradient(180deg, #3c5170 0%, #1e2d44 100%);
+    }
+    .dbtn.vacate {
+      border-color: #64748b;
+      background: linear-gradient(180deg, #293648 0%, #17202e 100%);
+      color: #cbd5e1;
+      font-size: 11.5px;
+    }
+    .dbtn.vacate.clear {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      color: #052e16;
+      box-shadow: 0 3px 0 #064e3b, 0 0 20px rgba(16, 185, 129, 0.8);
+      animation: pulseVacate 0.55s infinite alternate;
+      font-size: 12.5px;
+    }
+    .dbtn.vacate.urgent {
+      border-color: #fca5a5;
+      background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+      color: #fef2f2;
+    }
+    @keyframes pulseVacate {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    /* ============ START SCREEN MODAL ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(3, 7, 14, 0.54);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));
+    }
+    .start-card {
+      width: 100%;
+      max-width: 390px;
+      border-radius: 18px;
+      background: rgba(9, 14, 24, 0.94);
+      border: 2px solid var(--amber);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92);
+      overflow: hidden;
+    }
+    .start-top {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      color: #090d14;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+    }
+    .start-body { padding: 14px 14px 16px; text-align: center; }
+    .start-title { margin: 0; font-size: 27px; font-weight: 900; color: var(--yellow); letter-spacing: 0.3px; }
+    .start-sub { font-size: 13px; font-weight: 800; color: #e2e8f0; margin: 3px 0 11px; }
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .stat-pill {
+      background: #111b2c;
+      border: 1px solid #283850;
+      border-radius: 9px;
+      padding: 6px 4px;
+    }
+    .stat-pill .l { font-size: 8.5px; font-weight: 700; color: #94a3b8; }
+    .stat-pill .v { font-size: 14px; font-weight: 900; color: #fde047; margin-top: 1px; font-variant-numeric: tabular-nums; }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+    .leg-chip {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 6px 7px;
+      border-radius: 8px;
+      background: #0f1827;
+      border: 1px solid #26364d;
+      color: #f1f5f9;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .leg-chip.c1 { border-left: 3.5px solid var(--egret); }
+    .leg-chip.c2 { border-left: 3.5px solid var(--flock); }
+    .leg-chip.c3 { border-left: 3.5px solid var(--kite); }
+    .leg-chip.c4 { border-left: 3.5px solid var(--goose); }
+    .start-note {
+      font-size: 10px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+    .btn-go {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #090d14;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #78350f, 0 0 20px rgba(245, 158, 11, 0.38);
+    }
+    .btn-go:active { transform: translateY(2px); box-shadow: 0 2px 0 #78350f; }
+
+    /* ============ iOS WEBKIT-SAFE SCROLLABLE CLIPBOARD REPORT ============ */
+    .clipboard {
+      width: 100%;
+      max-width: 400px;
+      height: 86%;
+      max-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 18px;
+      border-top: 10px solid #1e293b;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.95);
+    }
+    .clip-head {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clip-k { font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: var(--yellow); }
+    .clip-t { font-size: 14px; font-weight: 900; margin-top: 2px; }
+    .clip-stamp {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 2px solid #fca5a5;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.85);
+      transform: rotate(-4deg);
+      white-space: nowrap;
+    }
+    .clip-stamp.good {
+      border-color: #6ee7b7;
+      color: #6ee7b7;
+      background: rgba(6, 78, 59, 0.85);
+    }
+    .clip-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px;
+    }
+    .clip-score-wrap { text-align: center; margin-bottom: 8px; }
+    .clip-grade {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2.5px 9px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #facc15;
+      margin-bottom: 4px;
+    }
+    .clip-score {
+      font-size: 32px;
+      font-weight: 900;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      display: block;
+      line-height: 1.1;
+    }
+    .new-rec {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #090d14;
+    }
+    .clip-quote {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .clip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .clip-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .clip-cell .l { font-size: 8.5px; font-weight: 700; color: #64748b; }
+    .clip-cell .v { font-size: 13px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .clip-foot {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      padding: 10px 14px max(12px, var(--safe-b));
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .btn-clip {
+      height: 43px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-clip.retry { background: #0f172a; color: #fde047; }
+    .btn-clip.menu { background: #cbd5e1; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- SECTION 1: TOP HUD BAR -->
+    <header class="hud">
+      <div class="hud-row">
+        <div class="hud-g">
+          <button id="homeBtn" class="icon-btn" type="button" title="主頁">☰</button>
+          <span id="hudPhase" class="pill phase">早更 · W1</span>
+          <span id="hudRwy" class="pill rwy">07R</span>
+        </div>
+        <div class="hud-g">
+          <span id="hudShields" class="shields">🛡️🛡️🛡️</span>
+          <button id="muteBtn" class="icon-btn" type="button" title="靜音">🔊</button>
+        </div>
+      </div>
+      <div class="hud-row">
+        <div class="hud-g">
+          <span id="hudScore" class="pill">0 分</span>
+          <span id="hudCombo" class="pill combo">x1</span>
+        </div>
+        <span id="hudRem" class="pill rem">剩 3</span>
+      </div>
+    </header>
+
+    <!-- NON-BLOCKING COMMS TICKER + APPROACH BAR + RUNWAY RADAR STRIP -->
+    <section class="telemetry">
+      <div class="ticker-row">
+        <div id="tickerMsg" class="ticker-msg cyan">BAT-1 就緒！左右轉瞄準，嚴格一物一工具！</div>
+        <span id="arrMeta" class="arr-meta">CPA502 A359 · 25.0s</span>
+      </div>
+      <div class="arr-track">
+        <div id="arrFill" class="arr-fill"></div>
+      </div>
+      <canvas id="radarCanvas"></canvas>
+    </section>
+
+    <!-- SECTION 2: FULL-BLEED 3D FIRST-PERSON WINDSHIELD -->
+    <main id="stage" class="stage">
+      <canvas id="gameCanvas"></canvas>
+      <button id="wiperBtn" class="wiper-pill hidden" type="button">🌧 水撥 OFF</button>
+    </main>
+
+    <!-- SECTION 3: BRUSHED-METAL OPS CONSOLE -->
+    <footer class="console">
+      <div class="tools-row">
+        <button id="btnEgret" class="tool-btn t-egret" type="button">
+          <span class="hk">1</span>
+          <span class="ti">📣</span>
+          <span class="tn">LRAD</span>
+          <span class="ts">白鷺/海鷗</span>
+          <span id="cdEgret" class="cd-overlay"></span>
+          <span class="tbar"><span id="barEgret" class="tfill"></span></span>
+        </button>
+        <button id="btnFlock" class="tool-btn t-flock" type="button">
+          <span class="hk">2</span>
+          <span class="ti">🎆</span>
+          <span class="tn">FLARE</span>
+          <span class="ts">雀群</span>
+          <span id="cdFlock" class="cd-overlay"></span>
+          <span class="tbar"><span id="barFlock" class="tfill"></span></span>
+        </button>
+        <button id="btnKite" class="tool-btn t-kite" type="button">
+          <span class="hk">3</span>
+          <span class="ti">💡</span>
+          <span class="tn">LASER</span>
+          <span class="ts">黑鳶</span>
+          <span id="cdKite" class="cd-overlay"></span>
+          <span class="tbar"><span id="barKite" class="tfill"></span></span>
+        </button>
+        <button id="btnGoose" class="tool-btn t-goose" type="button">
+          <span class="hk">4</span>
+          <span class="ti">🚨</span>
+          <span class="tn">SIREN</span>
+          <span class="ts">大鵝</span>
+          <span id="cdGoose" class="cd-overlay"></span>
+          <span class="tbar"><span id="barGoose" class="tfill"></span></span>
+        </button>
+      </div>
+      <div class="drive-row">
+        <button id="btnLeft" class="dbtn" type="button">◀ 靠左</button>
+        <button id="btnVacate" class="dbtn vacate" type="button">未清場 (3)</button>
+        <button id="btnRight" class="dbtn" type="button">靠右 ▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START SCREEN OVERLAY -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="start-card">
+      <div class="start-top">
+        <span>CAPTBERGLABS · HKIA BAT-1</span>
+        <span>OVERDRIVE EDITION</span>
+      </div>
+      <div class="start-body">
+        <h1 class="start-title">Bird Patrol</h1>
+        <div class="start-sub">跑道驅鳥巡邏車</div>
+        <div class="stat-row">
+          <div class="stat-pill"><div class="l">最高分數</div><div id="stBest" class="v">0</div></div>
+          <div class="stat-pill"><div class="l">最高波次</div><div id="stWave" class="v">0</div></div>
+          <div class="stat-pill"><div class="l">最高連擊</div><div id="stCombo" class="v">0</div></div>
+        </div>
+        <div class="legend-grid">
+          <div class="leg-chip c1">📣 LRAD → 白鷺/海鷗</div>
+          <div class="leg-chip c2">🎆 FLARE → 雀群</div>
+          <div class="leg-chip c3">💡 LASER → 黑鳶</div>
+          <div class="leg-chip c4">🚨 SIREN → 大鵝</div>
+        </div>
+        <div class="start-note">滑動畫面／按鍵左右轉 • 嚴格一物一工具 • 越玩越快！</div>
+        <button id="startBtn" class="btn-go" type="button">開始執勤 START</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS-SAFE SCROLLABLE CLIPBOARD REPORT -->
+  <div id="reportModal" class="modal-backdrop hidden">
+    <div class="clipboard">
+      <div class="clip-head">
+        <div>
+          <div class="clip-k">CAPTBERGLABS · WILDLIFE REPORT</div>
+          <div class="clip-t">跑道驅鳥執勤報告單</div>
+        </div>
+        <span id="rStamp" class="clip-stamp">請飲咖啡</span>
+      </div>
+      <div class="clip-body">
+        <div class="clip-score-wrap">
+          <span id="rGrade" class="clip-grade">實習驅鳥員</span>
+          <span id="rScore" class="clip-score">0</span>
+          <span id="rNewRec" class="new-rec hidden">NEW RECORD!</span>
+        </div>
+        <div id="rQuote" class="clip-quote">「民航處搵你飲咖啡！記得睇實雷達左右掃！」</div>
+        <div class="clip-grid">
+          <div class="clip-cell"><div class="l">到達波次</div><div id="rWave" class="v">W1</div></div>
+          <div class="clip-cell"><div class="l">最高階段</div><div id="rPhase" class="v">早更熱身</div></div>
+          <div class="clip-cell"><div class="l">驅離雀鳥</div><div id="rBirds" class="v">0 隻</div></div>
+          <div class="clip-cell"><div class="l">工具準確率</div><div id="rAcc" class="v">0%</div></div>
+          <div class="clip-cell"><div class="l">錯工具次數</div><div id="rWrong" class="v">0 次</div></div>
+          <div class="clip-cell"><div class="l">最高連擊</div><div id="rCombo" class="v">x0</div></div>
+          <div class="clip-cell"><div class="l">絕殺撤離</div><div id="rLastSec" class="v">0 次</div></div>
+          <div class="clip-cell"><div class="l">歷史最高分</div><div id="rBest" class="v">0</div></div>
+        </div>
+      </div>
+      <div class="clip-foot">
+        <button id="rRetryBtn" class="btn-clip retry" type="button">再戰一局</button>
+        <button id="rMenuBtn" class="btn-clip menu" type="button">返回主頁</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. SAFE STORAGE ================= */
+      const STORE_KEY = 'BirdPatrol_OD_v2';
+      const memFallback = { best: 0, maxWave: 0, maxCombo: 0 };
+      const store = { best: 0, maxWave: 0, maxCombo: 0 };
+
+      function loadStore() {
+        try {
+          const raw = window.localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              store.best = Number(p.best) || 0;
+              store.maxWave = Number(p.maxWave) || 0;
+              store.maxCombo = Number(p.maxCombo) || 0;
+              return;
+            }
+          }
+        } catch (e) {}
+        store.best = memFallback.best;
+        store.maxWave = memFallback.maxWave;
+        store.maxCombo = memFallback.maxCombo;
+      }
+
+      function saveStore() {
+        memFallback.best = store.best;
+        memFallback.maxWave = store.maxWave;
+        memFallback.maxCombo = store.maxCombo;
+        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+      }
+
+      function refreshStartStats() {
+        document.getElementById('stBest').textContent = String(store.best);
+        document.getElementById('stWave').textContent = store.maxWave > 0 ? 'W' + store.maxWave : '0';
+        document.getElementById('stCombo').textContent = store.maxCombo > 0 ? 'x' + store.maxCombo : '0';
+      }
+
+      /* ================= 2. PURE WEB AUDIO SYNTHESIS ================= */
+      class SoundEngine {
+        constructor() { this.ctx = null; this.muted = false; }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const t = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.055, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(t); o.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        noise(dur, freq, vol, delay, type) {
+          if (this.muted) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = type || 'bandpass';
+            flt.frequency.value = freq || 900;
+            const g = this.ctx.createGain();
+            const t = this.ctx.currentTime + (delay || 0);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.06, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+            src.start(t); src.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        lrad() {
+          this.tone(1850, 2900, 0.13, 'sawtooth', 0.045, 0);
+          this.tone(2700, 1650, 0.14, 'triangle', 0.035, 0.06);
+        }
+        flare() {
+          this.tone(175, 48, 0.16, 'triangle', 0.095, 0);
+          this.noise(0.24, 540, 0.095, 0.02, 'bandpass');
+          this.noise(0.18, 2800, 0.035, 0.06, 'highpass');
+        }
+        laser() {
+          this.tone(1450, 880, 0.09, 'sine', 0.04, 0);
+          this.tone(2200, 1320, 0.08, 'triangle', 0.025, 0.01);
+        }
+        siren() {
+          this.tone(360, 360, 0.24, 'sawtooth', 0.045, 0);
+          this.tone(450, 450, 0.24, 'square', 0.03, 0.01);
+          this.tone(520, 680, 0.16, 'sawtooth', 0.03, 0.08);
+        }
+        wrong() {
+          this.tone(155, 135, 0.11, 'sawtooth', 0.075, 0);
+          this.tone(125, 108, 0.14, 'square', 0.065, 0.10);
+        }
+        airClick() {
+          this.tone(320, 180, 0.05, 'triangle', 0.028, 0);
+        }
+        comboChime(combo) {
+          const pent = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+          const f = pent[Math.min(pent.length - 1, Math.max(0, combo - 1))];
+          this.tone(f, f * 1.02, 0.16, 'triangle', 0.055, 0.02);
+        }
+        radarPing() {
+          this.tone(1320, 1320, 0.08, 'sine', 0.04, 0);
+          this.tone(1760, 1760, 0.11, 'sine', 0.03, 0.07);
+        }
+        tickWarn() {
+          this.tone(920, 740, 0.045, 'square', 0.022, 0);
+        }
+        clearRwy() {
+          this.noise(0.05, 2200, 0.03, 0);
+          this.tone(587.33, 587.33, 0.1, 'triangle', 0.055, 0.02);
+          this.tone(880, 880, 0.16, 'triangle', 0.065, 0.11);
+        }
+        flyby(intensity) {
+          const v = 0.08 + (intensity || 0) * 0.05;
+          this.noise(1.35, 260, v, 0, 'lowpass');
+          this.tone(165, 52, 1.25, 'sawtooth', 0.042, 0);
+        }
+        violation() {
+          this.noise(0.06, 2400, 0.038, 0);
+          this.tone(620, 410, 0.18, 'sawtooth', 0.065, 0.04);
+          this.tone(620, 410, 0.18, 'sawtooth', 0.065, 0.24);
+        }
+        thunder() { this.noise(0.65, 110, 0.065, 0, 'lowpass'); }
+        wiper() { this.noise(0.11, 880, 0.018, 0, 'bandpass'); }
+      }
+      const sfx = new SoundEngine();
+
+      /* ================= 3. CONSTANTS & 6-PHASE ESCALATION ================= */
+      const RWY_CODES = ['07R', '25L', '07C'];
+      const AIRCRAFT = [
+        { code: 'CPA502', type: 'A359', body: '#f8fafc', tail: '#006564', wing: 1.02 },
+        { code: 'HKE650', type: 'A20N', body: '#f8fafc', tail: '#6d28d9', wing: 0.74 },
+        { code: 'CRK771', type: 'A333', body: '#f8fafc', tail: '#b91c1c', wing: 0.94 },
+        { code: 'EVA868', type: 'B77W', body: '#f8fafc', tail: '#047857', wing: 1.08 },
+        { code: 'CAL910', type: 'B738', body: '#f8fafc', tail: '#1d4ed8', wing: 0.78 },
+        { code: 'CPA074', type: 'B748F', body: '#e2e8f0', tail: '#0f766e', wing: 1.16 }
+      ];
+
+      const SPECIES = {
+        egret: {
+          name: '白鷺/海鷗', short: '白鷺', tool: 'LRAD', icon: '📣',
+          col: '#38bdf8', pts: 110, aimPx: 112, maxRange: 112, cd: 0.22
+        },
+        flock: {
+          name: '雀群', short: '雀群', tool: 'FLARE', icon: '🎆',
+          col: '#fb923c', pts: 135, aimPx: 116, maxRange: 108, cd: 0.26
+        },
+        kite: {
+          name: '黑鳶', short: '黑鳶', tool: 'LASER', icon: '💡',
+          col: '#34d399', pts: 155, aimPx: 98, maxRange: 115, cd: 0.21
+        },
+        goose: {
+          name: '大鵝', short: '大鵝', tool: 'SIREN', icon: '🚨',
+          col: '#fb7185', pts: 170, aimPx: 126, maxRange: 64, cd: 0.25
+        }
+      };
+
+      const PHASES = [
+        { short: '早更', name: '早更熱身', skyTop: '#0369a1', skyBot: '#bae6fd', mtn: '#477087', fog: 0.0, rain: 0, night: 0, od: false, spd: 20, wind: 4 },
+        { short: '繁忙', name: '晨曦繁忙', skyTop: '#0284c7', skyBot: '#e0f2fe', mtn: '#4a6e82', fog: 0.04, rain: 0, night: 0, od: false, spd: 23, wind: 7 },
+        { short: '激增', name: '午間激增', skyTop: '#0e7490', skyBot: '#cbd5e1', mtn: '#4b6578', fog: 0.10, rain: 0, night: 0.08, od: false, spd: 26, wind: 11 },
+        { short: '狂奔', name: '黃昏狂奔', skyTop: '#4c1d95', skyBot: '#fb923c', mtn: '#392848', fog: 0.14, rain: 0, night: 0.34, od: false, spd: 29, wind: 14 },
+        { short: '風暴', name: '紅眼風暴', skyTop: '#0f172a', skyBot: '#334155', mtn: '#1e293b', fog: 0.32, rain: 0.85, night: 0.72, od: false, spd: 32, wind: 19 },
+        { short: '癲狂 OD', name: '癲狂 OVERDRIVE', skyTop: '#090d16', skyBot: '#3b1d2e', mtn: '#1a1625', fog: 0.24, rain: 1.0, night: 0.82, od: true, spd: 35, wind: 25 }
+      ];
+
+      function phaseForWave(w) {
+        if (w <= 2) return 0;
+        if (w <= 4) return 1;
+        if (w <= 7) return 2;
+        if (w <= 10) return 3;
+        if (w <= 13) return 4;
+        return 5;
+      }
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+      /* ================= 4. DOM & STATE ================= */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const radarCanvas = document.getElementById('radarCanvas');
+      const rctx = radarCanvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      let W = 390, H = 480, dpr = 1;
+      let RW = 370, RH = 22;
+      let animT = 0, lastTs = 0;
+
+      let mode = 'start'; // start | play | flyby | goaround | report
+      let waveNum = 1, phaseIdx = 0, peakPhase = 0;
+      let rwyCode = '07R';
+      let currentJet = AIRCRAFT[0];
+      let waveTimer = 25, waveMaxTime = 25;
+      let freezeT = 0, freezeMsg = '';
+      let tickBeepT = 0;
+
+      // Stats
+      let score = 0, combo = 0, bestCombo = 0;
+      let shields = 3, birdsDispersed = 0;
+      let totalShots = 0, hitShots = 0, wrongShots = 0, lastSecSaves = 0;
+      let wavesCleared = 0;
+
+      // Truck steering & camera
+      let truckX = 0, truckVx = 0, camYaw = 0, steerDir = 0;
+      let dragging = false, dragLastX = 0;
+      let shakeT = 0, shakeAmp = 0, lightningT = 0;
+      let wiperOn = false, wiperPhase = 0;
+
+      // Cooldowns & active VFX
+      const toolCd = { egret: 0, flock: 0, kite: 0, goose: 0 };
+      const toolWrongFlash = { egret: 0, flock: 0, kite: 0, goose: 0 };
+      const toolLocked = { egret: false, flock: false, kite: false, goose: false };
+      let beamFx = [];     // laser beams
+      let rings = [];      // LRAD / SIREN rings
+      let flares = [];     // arcing flare balls
+      let feathers = [];   // particles
+      let pops = [];       // outer-edge score popups
+      let speedLines = [];
+      let rainDrops = [];
+      for (let i = 0; i < 72; i++) {
+        rainDrops.push({ x: Math.random(), y: Math.random(), len: 10 + Math.random() * 14, s: 0.9 + Math.random() * 1.1 });
+      }
+      for (let i = 0; i < 20; i++) {
+        speedLines.push({ a: Math.random() * Math.PI * 2, r: 0.28 + Math.random() * 0.45, l: 18 + Math.random() * 28, s: 1.5 + Math.random() * 1.6 });
+      }
+
+      // Birds & mid-wave reinforcement queue
+      let birds = [];
+      let reinforcements = []; // { atFrac, sp, fromSide }
+      let nextBirdId = 1;
+
+      function setTicker(txt, tone) {
+        const el = document.getElementById('tickerMsg');
+        el.textContent = txt;
+        el.className = 'ticker-msg ' + (tone || 'cyan');
+      }
+
+      /* ================= 5. 3D FIRST-PERSON PROJECTION ================= */
+      function getHorizonY() {
+        return H * 0.41 + Math.sin(animT * 6.5) * 0.55;
+      }
+
+      function project(wx, wy, wz) {
+        const z = Math.max(1.8, wz);
+        const f = Math.min(W * 0.96, H * 0.90);
+        const scale = f / z;
+        const dx = wx - truckX;
+        // Responsive steering yaw pans windshield left/right smoothly
+        const yawPan = Math.tan(camYaw) * z * 0.85;
+        const sx = W * 0.5 + (dx - yawPan) * scale;
+        const hy = getHorizonY();
+        const sy = hy + (1.9 - wy) * scale;
+        return { sx, sy, scale, z };
+      }
+
+      function getJetWorldPos() {
+        const prog = clamp(1 - waveTimer / Math.max(1, waveMaxTime), 0, 1);
+        const wz = 225 - prog * 188;
+        const wy = 16 - prog * 12.2;
+        return { wx: 0, wy, wz, prog };
+      }
+
+      function getTowerScreen() {
+        return project(36, 17, 165);
+      }
+
+      /* ================= 6. ANTI-CLUMP SPAWNER & 6-PHASE CURVE ================= */
+      function chooseBirdSlot(existing, sp) {
+        // 4 distinct horizontal bands to guarantee wide edge-to-edge scattering
+        const spreadMax = waveNum <= 2 ? 12 : (waveNum <= 4 ? 16 : (waveNum <= 7 ? 19 : 20));
+        const bands = [
+          [-spreadMax, -spreadMax * 0.48],
+          [-spreadMax * 0.45, -2.5],
+          [2.5, spreadMax * 0.45],
+          [spreadMax * 0.48, spreadMax]
+        ];
+        // Pick band with fewest existing birds
+        let bestBand = bands[Math.floor(Math.random() * 4)];
+        let minCount = 99;
+        for (const b of bands) {
+          let c = 0;
+          for (const e of existing) {
+            if (!e.scared && e.wx >= b[0] && e.wx <= b[1]) c++;
+          }
+          if (c < minCount) { minCount = c; bestBand = b; }
+        }
+
+        let wx = bestBand[0] + Math.random() * (bestBand[1] - bestBand[0]);
+        // Ensure anti-dazzle safe offset for kites near centerline
+        if (sp === 'kite' && Math.abs(wx) < 5.5) {
+          wx = wx < 0 ? -6.5 - Math.random() * 6 : 6.5 + Math.random() * 6;
+        }
+        // Try nudging away from close neighbors
+        for (let tries = 0; tries < 6; tries++) {
+          let tooClose = false;
+          for (const e of existing) {
+            if (!e.scared && Math.abs(e.wx - wx) < 3.8) { tooClose = true; break; }
+          }
+          if (!tooClose) break;
+          wx = (Math.random() < 0.5 ? -1 : 1) * (3.5 + Math.random() * (spreadMax - 3.5));
+        }
+
+        let wy = 0, wz = 40;
+        if (sp === 'egret') { wy = 0; wz = 28 + Math.random() * 66; }
+        else if (sp === 'flock') { wy = 1.6 + Math.random() * 3.4; wz = 30 + Math.random() * 58; }
+        else if (sp === 'kite') { wy = 8.0 + Math.random() * 7.0; wz = 42 + Math.random() * 58; }
+        else if (sp === 'goose') { wy = 0; wz = 19 + Math.random() * 30; }
+
+        const spdBase = phaseIdx === 0 ? 1.1 : (phaseIdx === 1 ? 2.1 : (phaseIdx === 2 ? 3.2 : (phaseIdx === 3 ? 4.2 : (phaseIdx === 4 ? 5.0 : 6.2))));
+        const vx = (Math.random() < 0.5 ? -1 : 1) * (spdBase * (sp === 'goose' ? 0.55 : (sp === 'flock' ? 1.25 : 0.9)));
+        return { wx, wy, wz, vx };
+      }
+
+      function createBird(sp, existing, fromSide) {
+        const slot = chooseBirdSlot(existing, sp);
+        if (fromSide) {
+          slot.wx = fromSide < 0 ? -19.5 : 19.5;
+          slot.vx = -fromSide * (4.5 + phaseIdx * 0.9);
+        }
+        return {
+          id: nextBirdId++,
+          sp,
+          wx: slot.wx, wy: slot.wy, wz: slot.wz,
+          vx: slot.vx,
+          phase: Math.random() * 6.28,
+          scared: false,
+          svx: 0, svy: 0, svz: 0,
+          alpha: 1,
+          rejectT: 0,
+          rejectHint: '',
+          count: sp === 'flock' ? (4 + Math.floor(Math.random() * 3)) : 1
+        };
+      }
+
+      function spawnWave(isFirst) {
+        phaseIdx = phaseForWave(waveNum);
+        if (phaseIdx > peakPhase) peakPhase = phaseIdx;
+        const ph = PHASES[phaseIdx];
+        currentJet = pick(AIRCRAFT);
+        birds = [];
+        reinforcements = [];
+
+        // Target bird count & species pool by wave
+        let count = 3;
+        let pool = ['egret', 'flock'];
+        if (waveNum === 1) { count = 3; pool = ['egret', 'flock']; waveMaxTime = 25.0; }
+        else if (waveNum === 2) { count = 4; pool = ['egret', 'flock', 'goose']; waveMaxTime = 21.0; }
+        else if (waveNum === 3) { count = 5; pool = ['egret', 'flock', 'kite', 'goose']; waveMaxTime = 18.0; }
+        else if (waveNum === 4) { count = 6; pool = ['egret', 'flock', 'kite', 'goose']; waveMaxTime = 15.5; }
+        else if (waveNum <= 7) { count = 6 + (waveNum - 4); pool = ['egret', 'flock', 'kite', 'goose']; waveMaxTime = 13.5 - (waveNum - 5) * 1.1; }
+        else if (waveNum <= 10) { count = 9 + (waveNum - 8); pool = ['egret', 'flock', 'kite', 'goose']; waveMaxTime = 10.5 - (waveNum - 8) * 0.7; }
+        else if (waveNum <= 13) { count = 11 + (waveNum - 11); pool = ['egret', 'flock', 'kite', 'goose']; waveMaxTime = 8.6 - (waveNum - 11) * 0.55; }
+        else {
+          count = Math.min(18, 13 + Math.floor((waveNum - 14) * 0.65));
+          pool = ['egret', 'flock', 'kite', 'goose'];
+          waveMaxTime = Math.max(5.4, 7.2 - (waveNum - 14) * 0.25);
+        }
+
+        // Enforce solvability floor based on bird count
+        const minSolvable = 4.6 + count * 0.26;
+        waveMaxTime = Math.max(waveMaxTime, minSolvable);
+        waveTimer = waveMaxTime;
+
+        for (let i = 0; i < count; i++) {
+          const sp = pool[i % pool.length];
+          birds.push(createBird(sp, birds, 0));
+        }
+
+        // Schedule mid-wave edge reinforcements starting Phase 3
+        if (phaseIdx >= 2) {
+          const numRef = phaseIdx === 2 ? 1 : (phaseIdx === 3 ? 2 : (phaseIdx === 4 ? 2 : 3));
+          for (let r = 0; r < numRef; r++) {
+            reinforcements.push({
+              atFrac: 0.28 + r * 0.18 + Math.random() * 0.08,
+              sp: pick(pool),
+              fromSide: Math.random() < 0.5 ? -1 : 1
+            });
+          }
+        }
+
+        const wp = document.getElementById('wiperBtn');
+        const showWiper = ph.rain > 0;
+        wp.classList.toggle('hidden', !showWiper);
+        if (showWiper && !wiperOn && phaseIdx >= 4) {
+          wiperOn = true;
+          wp.classList.add('active');
+          wp.textContent = '🌧 水撥 ON';
+        }
+
+        if (!isFirst) sfx.radarPing();
+        setTicker(ph.od ? ('OVERDRIVE W' + waveNum + '！' + currentJet.code + ' 極速壓境！') : ('塔台：「BAT-1，' + currentJet.code + ' 進場 ' + rwyCode + '！」'), ph.od ? 'red' : 'cyan');
+        syncHud();
+      }
+
+      function startGame() {
+        sfx.unlock();
+        rwyCode = pick(RWY_CODES);
+        score = 0; combo = 0; bestCombo = 0;
+        shields = 3; birdsDispersed = 0; wavesCleared = 0;
+        totalShots = 0; hitShots = 0; wrongShots = 0; lastSecSaves = 0;
+        waveNum = 1; phaseIdx = 0; peakPhase = 0;
+        truckX = 0; truckVx = 0; camYaw = 0; steerDir = 0;
+        Object.keys(toolCd).forEach(k => { toolCd[k] = 0; toolWrongFlash[k] = 0; });
+        beamFx = []; rings = []; flares = []; feathers = []; pops = [];
+        wiperOn = false;
+        document.getElementById('wiperBtn').classList.remove('active');
+        document.getElementById('wiperBtn').textContent = '🌧 水撥 OFF';
+        document.getElementById('startModal').classList.add('hidden');
+        document.getElementById('reportModal').classList.add('hidden');
+        mode = 'play';
+        spawnWave(true);
+      }
+
+      /* ================= 7. STRICT 1-TO-1 TOOL FIRING ================= */
+      function activeBirds() {
+        return birds.filter(b => !b.scared);
+      }
+
+      function getAimTargets(spKey) {
+        const spec = SPECIES[spKey];
+        const aimHalf = spec.aimPx * (W / 390);
+        const matches = [];
+        const wrongs = [];
+        for (const b of birds) {
+          if (b.scared) continue;
+          const p = project(b.wx, b.wy, b.wz);
+          const dx = Math.abs(p.sx - W * 0.5);
+          if (dx <= aimHalf) {
+            if (b.sp === spKey) {
+              if (b.wz <= spec.maxRange) matches.push({ b, p, dx });
+              else wrongs.push({ b, p, dx, tooFar: true });
+            } else {
+              wrongs.push({ b, p, dx, tooFar: false });
+            }
+          }
+        }
+        matches.sort((a, b) => a.dx - b.dx);
+        wrongs.sort((a, b) => a.dx - b.dx);
+        return { matches, wrongs };
+      }
+
+      function fireTool(spKey) {
+        if (mode !== 'play') return;
+        if (toolCd[spKey] > 0) return;
+        sfx.unlock();
+
+        // No-Dazzle check when firing LASER or FLARE
+        if (spKey === 'kite' || spKey === 'flock') {
+          const jw = getJetWorldPos();
+          const jp = project(jw.wx, jw.wy, jw.wz);
+          const tw = getTowerScreen();
+          const nearJet = jw.prog > 0.35 && Math.abs(jp.sx - W * 0.5) < 42;
+          const nearTower = spKey === 'kite' && Math.abs(tw.sx - W * 0.5) < 38;
+          if (nearJet || nearTower) {
+            triggerGoAround(nearTower ? 'DAZZLE 控制塔違規！' : 'DAZZLE 駕駛艙違規！');
+            return;
+          }
+        }
+
+        const spec = SPECIES[spKey];
+        const { matches, wrongs } = getAimTargets(spKey);
+
+        if (matches.length > 0) {
+          // HIT! Disperse up to 2 matching birds strictly inside the cone
+          totalShots++;
+          hitShots++;
+          toolCd[spKey] = spec.cd;
+
+          if (spKey === 'egret') sfx.lrad();
+          else if (spKey === 'flock') sfx.flare();
+          else if (spKey === 'kite') sfx.laser();
+          else sfx.siren();
+
+          const toClear = matches.slice(0, 2);
+          for (const item of toClear) {
+            const b = item.b;
+            b.scared = true;
+            b.svx = (b.wx >= truckX ? 1 : -1) * (15 + Math.random() * 9);
+            b.svy = 10 + Math.random() * 7;
+            b.svz = 11 + Math.random() * 8;
+            combo++;
+            if (combo > bestCombo) bestCombo = combo;
+            const mult = Math.min(10, 1 + Math.floor(combo / 3));
+            const pts = spec.pts * mult;
+            score += pts;
+            birdsDispersed += b.count;
+            sfx.comboChime(combo);
+
+            // Outer-edge popup
+            const edgeX = item.p.sx < W * 0.5 ? 42 : W - 42;
+            pops.push({ x: edgeX, y: clamp(item.p.sy, 55, H - 70), txt: '+' + pts, col: spec.col, life: 0.72 });
+
+            // VFX
+            if (spKey === 'kite') {
+              beamFx.push({ x2: item.p.sx, y2: item.p.sy, col: spec.col, life: 0.22 });
+            } else if (spKey === 'flock') {
+              flares.push({ x0: W * 0.5, y0: H * 0.88, tx: item.p.sx, ty: item.p.sy, t: 0, dur: 0.20 });
+            }
+            rings.push({ x: item.p.sx, y: item.p.sy, r: 8, maxR: 54, col: spec.col, life: 0.34 });
+            for (let k = 0; k < 7; k++) {
+              feathers.push({
+                x: item.p.sx, y: item.p.sy,
+                vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 65,
+                rot: Math.random() * 6, life: 0.6 + Math.random() * 0.3, col: spec.col
+              });
+            }
+          }
+
+          if (activeBirds().length === 0 && reinforcements.length === 0) {
+            setTicker('RUNWAY CLEAR！快撳「撤離 VACATE」！', 'green');
+          } else {
+            setTicker(spec.icon + ' ' + spec.tool + ' 命中！連擊 x' + Math.min(10, 1 + Math.floor(combo / 3)), 'green');
+          }
+        } else if (wrongs.length > 0) {
+          // WRONG TOOL REJECTION!
+          const w = wrongs[0];
+          totalShots++;
+          wrongShots++;
+          combo = 0;
+          toolCd[spKey] = 0.42;
+          toolWrongFlash[spKey] = 0.42;
+          shakeT = 0.20; shakeAmp = 6;
+          sfx.wrong();
+
+          if (w.tooFar) {
+            w.b.rejectT = 0.7;
+            w.b.rejectHint = '太遠！';
+            setTicker('太遠！大鵝要靠近少少再用 SIREN', 'amber');
+          } else {
+            const rightSpec = SPECIES[w.b.sp];
+            w.b.rejectT = 0.85;
+            w.b.rejectHint = '用 ' + rightSpec.tool + '!';
+            setTicker('錯工具！' + rightSpec.name + ' 淨係驚 ' + rightSpec.tool + '！', 'red');
+          }
+        } else {
+          // Empty reticle tap
+          sfx.airClick();
+          toolCd[spKey] = 0.14;
+          setTicker('瞄準唔中！左右轉掃描雷達', 'amber');
+        }
+      }
+
+      /* ================= 8. VACATE / GO-AROUND / REPORT ================= */
+      function pressVacate() {
+        if (mode !== 'play') return;
+        sfx.unlock();
+        const rem = activeBirds().length + reinforcements.length;
+        if (rem > 0) {
+          sfx.airClick();
+          setTicker('仲有 ' + rem + ' 群鳥未清！快睇雷達掃埋佢！', 'amber');
+          return;
+        }
+        const isLastSec = waveTimer < 2.5;
+        if (isLastSec) { lastSecSaves++; score += 250; }
+        const odBonus = PHASES[phaseIdx].od ? 400 + (waveNum - 13) * 80 : 0;
+        const bonus = 180 + Math.round(waveTimer * 28) + odBonus;
+        score += bonus;
+        wavesCleared++;
+        sfx.clearRwy();
+        sfx.flyby(phaseIdx / 5);
+        setTicker(isLastSec ? ('LAST-SECOND SAVE! +250 · 安全放行 ' + currentJet.code) : ('RUNWAY CLEAR! +' + bonus + ' · ' + currentJet.code + ' 降落！'), 'green');
+        freezeT = 1.45;
+        freezeMsg = isLastSec ? 'LAST-SECOND SAVE!' : 'RUNWAY CLEAR!';
+        mode = 'flyby';
+      }
+
+      function triggerGoAround(reason) {
+        if (mode !== 'play') return;
+        shields--;
+        combo = 0;
+        shakeT = 0.35; shakeAmp = 9;
+        sfx.violation();
+        sfx.flyby(1);
+        freezeT = 1.45;
+        freezeMsg = 'AUTO GO-AROUND';
+        setTicker('AUTO GO-AROUND · ' + reason, 'red');
+        mode = 'goaround';
+      }
+
+      function showReport() {
+        mode = 'report';
+        const isNew = score > store.best;
+        if (score > store.best) store.best = Math.round(score);
+        if (waveNum > store.maxWave) store.maxWave = waveNum;
+        if (bestCombo > store.maxCombo) store.maxCombo = bestCombo;
+        saveStore();
+
+        const acc = totalShots > 0 ? Math.round((hitShots / totalShots) * 100) : 0;
+        let grade = '實習驅鳥員', quote = '「民航處搵你飲咖啡！記得睇實頂部雷達左右掃！」', good = false;
+        if (waveNum >= 14 || score >= 12000) {
+          grade = '啟德/赤鱲角傳奇驅鳥王！'; quote = '「癲狂 OVERDRIVE 都擋得住，全港雀仔見到 BAT-1 掉頭飛！」'; good = true;
+        } else if (waveNum >= 8 || score >= 5500) {
+          grade = '金牌跑道守護者'; quote = '「手速夠快、眼界夠準，差少少就衝入終極颱風區！」'; good = true;
+        } else if (waveNum >= 4 || score >= 2000) {
+          grade = '合格驅鳥隊員'; quote = '「開始上手喇！記住錯工具會斷 Combo，冷靜認準顏色！」'; good = true;
+        }
+
+        const stamp = document.getElementById('rStamp');
+        stamp.textContent = good ? '表揚通告' : '請飲咖啡';
+        stamp.classList.toggle('good', good);
+        document.getElementById('rGrade').textContent = grade;
+        document.getElementById('rScore').textContent = String(Math.round(score));
+        document.getElementById('rNewRec').classList.toggle('hidden', !isNew);
+        document.getElementById('rQuote').textContent = quote;
+        document.getElementById('rWave').textContent = 'W' + waveNum;
+        document.getElementById('rPhase').textContent = PHASES[peakPhase].name;
+        document.getElementById('rBirds').textContent = birdsDispersed + ' 隻';
+        document.getElementById('rAcc').textContent = acc + '%';
+        document.getElementById('rWrong').textContent = wrongShots + ' 次';
+        document.getElementById('rCombo').textContent = 'x' + bestCombo;
+        document.getElementById('rLastSec').textContent = lastSecSaves + ' 次';
+        document.getElementById('rBest').textContent = String(store.best);
+        document.getElementById('reportModal').classList.remove('hidden');
+      }
+
+      /* ================= 9. MAIN UPDATE ================= */
+      function update(dt) {
+        animT += dt;
+        const ph = PHASES[phaseIdx];
+        if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+        if (lightningT > 0) lightningT = Math.max(0, lightningT - dt);
+        if (phaseIdx >= 4 && Math.random() < (ph.od ? 0.008 : 0.0035)) {
+          lightningT = 0.14;
+          sfx.thunder();
+        }
+        if (wiperOn) {
+          const prev = Math.sin(wiperPhase);
+          wiperPhase += dt * (ph.od ? 6.2 : 4.5);
+          if (prev * Math.sin(wiperPhase) < 0) sfx.wiper();
+        }
+
+        // Decay tool cooldowns
+        for (const k of Object.keys(toolCd)) {
+          if (toolCd[k] > 0) toolCd[k] = Math.max(0, toolCd[k] - dt);
+          if (toolWrongFlash[k] > 0) toolWrongFlash[k] = Math.max(0, toolWrongFlash[k] - dt);
+        }
+
+        if (mode === 'play') {
+          // Whip-steering truck movement + responsive camera yaw
+          const targetVx = steerDir * ph.spd;
+          truckVx += (targetVx - truckVx) * Math.min(1, dt * 13);
+          truckX = clamp(truckX + truckVx * dt, -19.5, 19.5);
+          const targetYaw = (truckX / 20) * 0.24 + (truckVx / 35) * 0.10;
+          camYaw += (targetYaw - camYaw) * Math.min(1, dt * 10);
+
+          waveTimer -= dt;
+          if (waveTimer < 3.5 && activeBirds().length > 0) {
+            tickBeepT -= dt;
+            if (tickBeepT <= 0) {
+              tickBeepT = waveTimer < 1.8 ? 0.26 : 0.45;
+              sfx.tickWarn();
+            }
+          }
+
+          // Spawn mid-wave reinforcements
+          const prog = clamp(1 - waveTimer / Math.max(1, waveMaxTime), 0, 1);
+          for (let i = reinforcements.length - 1; i >= 0; i--) {
+            if (prog >= reinforcements[i].atFrac) {
+              const rf = reinforcements.splice(i, 1)[0];
+              birds.push(createBird(rf.sp, birds, rf.fromSide));
+              sfx.radarPing();
+              setTicker((rf.fromSide < 0 ? '左翼' : '右翼') + '新 ' + SPECIES[rf.sp].short + ' 衝入跑道！', 'amber');
+            }
+          }
+
+          if (waveTimer <= 0) {
+            waveTimer = 0;
+            if (activeBirds().length === 0 && reinforcements.length === 0) pressVacate();
+            else triggerGoAround('超時跑道仍有鳥群！');
+          }
+        } else if (mode === 'flyby' || mode === 'goaround') {
+          freezeT -= dt;
+          if (freezeT <= 0) {
+            if (mode === 'goaround' && shields <= 0) { showReport(); return; }
+            waveNum++;
+            mode = 'play';
+            spawnWave(false);
+          }
+        } else {
+          // Gentle live preview pan on start screen
+          truckX = Math.sin(animT * 0.45) * 8;
+          camYaw = Math.sin(animT * 0.45) * 0.12;
+        }
+
+        // Update birds
+        for (let i = birds.length - 1; i >= 0; i--) {
+          const b = birds[i];
+          b.phase += dt * (b.sp === 'kite' ? 4.2 : 9.5);
+          if (b.rejectT > 0) b.rejectT = Math.max(0, b.rejectT - dt);
+          if (b.scared) {
+            b.wx += b.svx * dt;
+            b.wy += b.svy * dt;
+            b.wz += b.svz * dt;
+            b.alpha -= dt * 0.85;
+            if (b.alpha <= 0) birds.splice(i, 1);
+          } else {
+            b.wx += b.vx * dt;
+            if (b.wx > 20.5) { b.wx = 20.5; b.vx = -Math.abs(b.vx); }
+            if (b.wx < -20.5) { b.wx = -20.5; b.vx = Math.abs(b.vx); }
+          }
+        }
+
+        // Update lock-on states for tool button glow
+        if (mode === 'play') {
+          for (const spKey of Object.keys(SPECIES)) {
+            toolLocked[spKey] = getAimTargets(spKey).matches.length > 0;
+          }
+        }
+
+        // VFX particles
+        for (let i = beamFx.length - 1; i >= 0; i--) { beamFx[i].life -= dt; if (beamFx[i].life <= 0) beamFx.splice(i, 1); }
+        for (let i = rings.length - 1; i >= 0; i--) {
+          rings[i].r += (rings[i].maxR - rings[i].r) * Math.min(1, dt * 13);
+          rings[i].life -= dt;
+          if (rings[i].life <= 0) rings.splice(i, 1);
+        }
+        for (let i = flares.length - 1; i >= 0; i--) {
+          flares[i].t += dt;
+          if (flares[i].t >= flares[i].dur) flares.splice(i, 1);
+        }
+        for (let i = feathers.length - 1; i >= 0; i--) {
+          const f = feathers[i];
+          f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 150 * dt; f.rot += dt * 8; f.life -= dt;
+          if (f.life <= 0) feathers.splice(i, 1);
+        }
+        for (let i = pops.length - 1; i >= 0; i--) {
+          pops[i].y -= dt * 38; pops[i].life -= dt;
+          if (pops[i].life <= 0) pops.splice(i, 1);
+        }
+
+        syncHud();
+      }
+
+      function syncHud() {
+        const ph = PHASES[phaseIdx];
+        const hp = document.getElementById('hudPhase');
+        hp.textContent = ph.short + ' · W' + waveNum;
+        hp.classList.toggle('od', ph.od);
+        document.getElementById('hudRwy').textContent = rwyCode;
+        document.getElementById('hudScore').textContent = Math.round(score) + ' 分';
+        const hc = document.getElementById('hudCombo');
+        const mult = Math.min(10, 1 + Math.floor(combo / 3));
+        hc.textContent = 'x' + mult;
+        hc.classList.toggle('hot', combo >= 6);
+        document.getElementById('hudShields').textContent = '🛡️'.repeat(Math.max(0, shields)) + '🖤'.repeat(Math.max(0, 3 - shields));
+
+        const rem = activeBirds().length;
+        const hr = document.getElementById('hudRem');
+        hr.textContent = rem === 0 ? '✓ CLEAR' : ('剩 ' + rem);
+        hr.classList.toggle('clear', rem === 0);
+
+        // Approach Countdown Bar
+        const frac = clamp(waveTimer / Math.max(1, waveMaxTime), 0, 1);
+        const af = document.getElementById('arrFill');
+        const am = document.getElementById('arrMeta');
+        af.style.width = (frac * 100) + '%';
+        am.textContent = currentJet.code + ' ' + currentJet.type + ' · ' + waveTimer.toFixed(1) + 's';
+        if (frac > 0.45) {
+          af.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+          am.className = 'arr-meta';
+        } else if (frac > 0.22) {
+          af.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
+          am.className = 'arr-meta amber';
+        } else {
+          af.style.background = 'linear-gradient(90deg, #dc2626, #f87171)';
+          am.className = 'arr-meta red';
+        }
+
+        // Tool buttons cooldown & lock highlights
+        const map = { egret: 'Egret', flock: 'Flock', kite: 'Kite', goose: 'Goose' };
+        for (const k of Object.keys(map)) {
+          const cap = map[k];
+          const btn = document.getElementById('btn' + cap);
+          const cdPct = clamp(toolCd[k] / 0.42, 0, 1) * 100;
+          document.getElementById('cd' + cap).style.height = cdPct + '%';
+          document.getElementById('bar' + cap).style.width = (100 - cdPct) + '%';
+          btn.classList.toggle('locked', toolLocked[k] && mode === 'play');
+          btn.classList.toggle('wrong', toolWrongFlash[k] > 0);
+        }
+
+        // Vacate button
+        const vb = document.getElementById('btnVacate');
+        if (rem === 0 && reinforcements.length === 0 && mode === 'play') {
+          vb.textContent = '🏁 快撤離！';
+          vb.className = 'dbtn vacate clear';
+        } else if (waveTimer < 4.0 && mode === 'play') {
+          vb.textContent = '未清場 (' + rem + ')';
+          vb.className = 'dbtn vacate urgent';
+        } else {
+          vb.textContent = '未清場 (' + rem + ')';
+          vb.className = 'dbtn vacate';
+        }
+      }
+
+      /* ================= 10. LIVE RUNWAY RADAR STRIP ================= */
+      function renderRadar() {
+        rctx.clearRect(0, 0, RW, RH);
+        rctx.fillStyle = '#06101b';
+        rctx.fillRect(0, 0, RW, RH);
+
+        const xOf = wx => ((wx + 22) / 44) * RW;
+
+        // Grass shoulders shading
+        rctx.fillStyle = 'rgba(22, 101, 52, 0.28)';
+        rctx.fillRect(0, 0, xOf(-16), RH);
+        rctx.fillRect(xOf(16), 0, RW - xOf(16), RH);
+
+        // Runway centerline dashes
+        rctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
+        rctx.setLineDash([4, 4]);
+        rctx.beginPath();
+        rctx.moveTo(xOf(0), 0);
+        rctx.lineTo(xOf(0), RH);
+        rctx.stroke();
+        rctx.setLineDash([]);
+
+        // Truck FOV cone wedge
+        const tx = xOf(truckX);
+        const coneW = (11.5 / 44) * RW;
+        rctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+        rctx.beginPath();
+        rctx.moveTo(tx, RH);
+        rctx.lineTo(tx - coneW, 0);
+        rctx.lineTo(tx + coneW, 0);
+        rctx.closePath();
+        rctx.fill();
+        rctx.fillStyle = '#facc15';
+        rctx.fillRect(tx - 3, RH - 5, 6, 5);
+
+        // Bird dots
+        let leftOff = false, rightOff = false;
+        for (const b of birds) {
+          if (b.scared) continue;
+          const bx = xOf(b.wx);
+          const by = clamp((1 - b.wz / 115) * (RH - 6) + 3, 3, RH - 4);
+          const p = project(b.wx, b.wy, b.wz);
+          if (p.sx < 14) leftOff = true;
+          if (p.sx > W - 14) rightOff = true;
+          rctx.fillStyle = SPECIES[b.sp].col;
+          rctx.shadowColor = SPECIES[b.sp].col;
+          rctx.shadowBlur = 5;
+          rctx.beginPath();
+          rctx.arc(bx, by, 3.0, 0, Math.PI * 2);
+          rctx.fill();
+        }
+        rctx.shadowBlur = 0;
+
+        // Pulsing edge arrows if birds outside current windshield view
+        const blink = Math.sin(animT * 14) > -0.2;
+        if (blink) {
+          rctx.font = '900 10px sans-serif';
+          rctx.fillStyle = '#facc15';
+          rctx.textBaseline = 'middle';
+          if (leftOff) { rctx.textAlign = 'left'; rctx.fillText('◄◄', 3, RH / 2); }
+          if (rightOff) { rctx.textAlign = 'right'; rctx.fillText('►►', RW - 3, RH / 2); }
+        }
+      }
+
+      /* ================= 11. 3D FIRST-PERSON WINDSHIELD RENDERER ================= */
+      function render() {
+        const ph = PHASES[phaseIdx];
+        const hy = getHorizonY();
+        ctx.save();
+        if (shakeT > 0) {
+          ctx.translate((Math.random() - 0.5) * shakeAmp * 2, (Math.random() - 0.5) * shakeAmp * 1.4);
+        }
+
+        // Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, hy + 16);
+        sky.addColorStop(0, lightningT > 0 ? '#e2e8f0' : ph.skyTop);
+        sky.addColorStop(1, lightningT > 0 ? '#94a3b8' : ph.skyBot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(-16, -16, W + 32, hy + 32);
+
+        // Lantau island mountains
+        ctx.fillStyle = ph.mtn;
+        ctx.beginPath();
+        ctx.moveTo(0, hy + 4);
+        ctx.lineTo(W * 0.16, hy - 22);
+        ctx.lineTo(W * 0.34, hy - 14);
+        ctx.lineTo(W * 0.56, hy - 32);
+        ctx.lineTo(W * 0.80, hy - 18);
+        ctx.lineTo(W, hy - 26);
+        ctx.lineTo(W, hy + 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // HKIA Control Tower (right side)
+        const tw = getTowerScreen();
+        ctx.fillStyle = '#334155'; ctx.fillRect(tw.sx - 4, tw.sy, 8, 42);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(tw.sx - 12, tw.sy - 8, 24, 11);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(tw.sx - 10, tw.sy - 6, 20, 6);
+        ctx.fillStyle = Math.sin(animT * 6) > 0 ? '#ef4444' : '#7f1d1d';
+        ctx.beginPath(); ctx.arc(tw.sx, tw.sy - 11, 2.8, 0, Math.PI * 2); ctx.fill();
+
+        // Grass shoulders
+        ctx.fillStyle = ph.night > 0.5 ? '#0f2419' : '#356639';
+        ctx.fillRect(-16, hy, W + 32, H - hy + 24);
+
+        // Asphalt runway
+        const fL = project(-21, 0, 220), fR = project(21, 0, 220);
+        const nL = project(-21, 0, 3.5), nR = project(21, 0, 3.5);
+        ctx.fillStyle = ph.night > 0.5 ? '#111827' : '#252f3d';
+        ctx.beginPath(); ctx.moveTo(fL.sx, fL.sy); ctx.lineTo(fR.sx, fR.sy); ctx.lineTo(nR.sx, nR.sy); ctx.lineTo(nL.sx, nL.sy); ctx.closePath(); ctx.fill();
+
+        // Runway edge stripes & lights
+        [-20, 20].forEach(ex => {
+          const eF = project(ex, 0, 220), eN = project(ex, 0, 3.5);
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(eF.sx, eF.sy); ctx.lineTo(eN.sx, eN.sy); ctx.stroke();
+          for (let z = 14; z < 210; z += 22) {
+            const lp = project(ex * 1.05, 0.2, z);
+            ctx.fillStyle = z > 145 ? '#f59e0b' : '#fef9c3';
+            ctx.beginPath(); ctx.arc(lp.sx, lp.sy, Math.max(1.5, lp.scale * 0.26), 0, Math.PI * 2); ctx.fill();
+          }
+        });
+
+        // Centerline dashes
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.9)';
+        for (let z = 10; z < 210; z += 22) {
+          const a = project(0, 0, z), b = project(0, 0, z + 10);
+          ctx.lineWidth = Math.max(1.5, a.scale * 0.42);
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+        }
+
+        // Giant runway threshold marking
+        const td = project(0, 0.05, 42);
+        if (td.scale > 4) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.36)';
+          ctx.font = '900 ' + Math.round(clamp(td.scale * 4.2, 18, 52)) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(rwyCode, td.sx, td.sy);
+          ctx.restore();
+        }
+
+        // 4-light PAPI box (left shoulder)
+        for (let i = 0; i < 4; i++) {
+          const pp = project(-26 - i * 2, 0.45, 92);
+          ctx.fillStyle = i < 2 ? '#ffffff' : '#ef4444';
+          ctx.beginPath(); ctx.arc(pp.sx, pp.sy, Math.max(2, pp.scale * 0.5), 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Approaching jet / flyby / go-around
+        if (mode === 'play' || mode === 'start') {
+          const jw = getJetWorldPos();
+          const js = project(jw.wx, jw.wy, jw.wz);
+          const rad = clamp(js.scale * 1.35, 3, 12);
+          ctx.fillStyle = '#fef9c3';
+          ctx.shadowColor = '#facc15'; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.arc(js.sx - rad * 1.1, js.sy, rad * 0.62, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(js.sx + rad * 1.1, js.sy, rad * 0.62, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Subtle NO DAZZLE warning bracket if reticle drifts onto jet or tower
+          if (mode === 'play' && jw.prog > 0.35 && Math.abs(js.sx - W * 0.5) < 42) {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.6;
+            ctx.strokeRect(js.sx - 20, js.sy - 14, 40, 28);
+            ctx.fillStyle = '#fecaca'; ctx.font = '900 8.5px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('NO DAZZLE', js.sx, js.sy - 18);
+          }
+        } else if (mode === 'flyby' || mode === 'goaround') {
+          const t = clamp(1 - freezeT / 1.45, 0, 1);
+          const jz = 95 - t * 88;
+          const jy = mode === 'goaround' ? (6 + t * 28) : (4.2 - Math.sin(t * Math.PI) * 1.2);
+          const jp = project(0, jy, Math.max(6, jz));
+          const s = jp.scale * currentJet.wing;
+          ctx.fillStyle = currentJet.body;
+          ctx.beginPath(); ctx.ellipse(jp.sx, jp.sy, s * 2.2, s * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(jp.sx - s * 7.5, jp.sy - s * 0.14, s * 15, s * 0.32);
+          ctx.fillStyle = currentJet.tail;
+          ctx.beginPath(); ctx.moveTo(jp.sx, jp.sy - s * 0.6); ctx.lineTo(jp.sx + s * 0.6, jp.sy - s * 3.8); ctx.lineTo(jp.sx - s * 0.5, jp.sy - s * 0.6); ctx.fill();
+        }
+
+        // Central Windshield Aim Reticle (Tight Tactical Dispersal Zone)
+        const aimW = 104 * (W / 390);
+        const cx = W * 0.5, cy = H * 0.44;
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.28)';
+        ctx.lineWidth = 1.6;
+        // Left & right brackets
+        ctx.beginPath();
+        ctx.moveTo(cx - aimW, cy - 38); ctx.lineTo(cx - aimW - 6, cy - 38); ctx.lineTo(cx - aimW - 6, cy + 52); ctx.lineTo(cx - aimW, cy + 52);
+        ctx.moveTo(cx + aimW, cy - 38); ctx.lineTo(cx + aimW + 6, cy - 38); ctx.lineTo(cx + aimW + 6, cy + 52); ctx.lineTo(cx + aimW, cy + 52);
+        ctx.stroke();
+
+        // Birds back-to-front
+        const sorted = birds.slice().sort((a, b) => b.wz - a.wz);
+        for (const b of sorted) {
+          const p = project(b.wx, b.wy, b.wz);
+          if (p.z < 2.8) continue;
+          const spec = SPECIES[b.sp];
+          const s = clamp(p.scale * 1.45, 9, 36);
+          const flap = Math.sin(b.phase) * s * 0.4;
+          const inCone = !b.scared && Math.abs(p.sx - W * 0.5) <= spec.aimPx * (W / 390);
+          ctx.save();
+          ctx.globalAlpha = clamp(b.alpha, 0, 1);
+
+          // Species silhouettes
+          if (b.sp === 'egret') {
+            ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = Math.max(2.4, s * 0.14);
+            ctx.beginPath();
+            ctx.moveTo(p.sx - s * 0.9, p.sy - flap);
+            ctx.quadraticCurveTo(p.sx, p.sy + s * 0.22, p.sx + s * 0.9, p.sy - flap);
+            ctx.stroke();
+          } else if (b.sp === 'flock') {
+            ctx.fillStyle = '#fde68a';
+            for (let k = 0; k < 5; k++) {
+              const ox = Math.sin(k * 2.2 + b.phase * 0.45) * s * 0.85;
+              const oy = Math.cos(k * 1.7 + b.phase * 0.55) * s * 0.42;
+              ctx.beginPath(); ctx.arc(p.sx + ox, p.sy + oy, Math.max(2.4, s * 0.17), 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (b.sp === 'kite') {
+            ctx.strokeStyle = '#065f46'; ctx.lineWidth = Math.max(3.2, s * 0.2);
+            ctx.beginPath();
+            ctx.moveTo(p.sx - s * 1.15, p.sy + flap * 0.3);
+            ctx.quadraticCurveTo(p.sx, p.sy - s * 0.38, p.sx + s * 1.15, p.sy + flap * 0.3);
+            ctx.stroke();
+          } else if (b.sp === 'goose') {
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath(); ctx.ellipse(p.sx, p.sy, s * 0.65, s * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath(); ctx.arc(p.sx + s * 0.52, p.sy - s * 0.28, s * 0.2, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Lock-on bracket & tool icon pill
+          if (!b.scared) {
+            if (inCone) {
+              ctx.strokeStyle = spec.col; ctx.lineWidth = 2;
+              const bs = s * 0.95;
+              ctx.strokeRect(p.sx - bs, p.sy - bs * 0.72, bs * 2, bs * 1.44);
+            }
+            ctx.font = '900 10px sans-serif';
+            ctx.fillStyle = 'rgba(7, 11, 19, 0.88)';
+            ctx.beginPath(); ctx.roundRect(p.sx - 11, p.sy - s * 0.82 - 17, 22, 16, 5); ctx.fill();
+            ctx.strokeStyle = spec.col; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(spec.icon, p.sx, p.sy - s * 0.82 - 9);
+          }
+
+          // Wrong-tool reject badge
+          if (b.rejectT > 0) {
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath(); ctx.roundRect(p.sx - 28, p.sy + s * 0.55, 56, 16, 4); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('✕ ' + b.rejectHint, p.sx, p.sy + s * 0.55 + 8.5);
+          }
+
+          ctx.restore();
+        }
+
+        // Fog haze
+        if (ph.fog > 0) {
+          const fg = ctx.createLinearGradient(0, hy - 25, 0, H * 0.82);
+          fg.addColorStop(0, 'rgba(203,213,225,' + (ph.fog * 0.65) + ')');
+          fg.addColorStop(1, 'rgba(203,213,225,0)');
+          ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+        }
+
+        // Speed lines during Overdrive or fast whip turns
+        if (ph.od || Math.abs(truckVx) > 22) {
+          ctx.strokeStyle = ph.od ? 'rgba(251, 191, 36, 0.24)' : 'rgba(248, 250, 252, 0.16)';
+          ctx.lineWidth = 1.5;
+          for (const sl of speedLines) {
+            const r1 = (sl.r + (animT * sl.s) % 0.5) * Math.max(W, H) * 0.55;
+            const x1 = W * 0.5 + Math.cos(sl.a) * r1;
+            const y1 = H * 0.45 + Math.sin(sl.a) * r1;
+            const x2 = x1 + Math.cos(sl.a) * sl.l;
+            const y2 = y1 + Math.sin(sl.a) * sl.l;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          }
+        }
+
+        // VFX beams / flares / rings / feathers
+        beamFx.forEach(bm => {
+          ctx.strokeStyle = bm.col; ctx.lineWidth = 3.5;
+          ctx.globalAlpha = clamp(bm.life * 4.5, 0, 1);
+          ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.88); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        flares.forEach(f => {
+          const u = clamp(f.t / f.dur, 0, 1);
+          const x = f.x0 + (f.tx - f.x0) * u;
+          const y = f.y0 + (f.ty - f.y0) * u - Math.sin(u * Math.PI) * 52;
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill();
+        });
+        rings.forEach(r => {
+          ctx.strokeStyle = r.col; ctx.lineWidth = 3;
+          ctx.globalAlpha = clamp(r.life * 2.8, 0, 1);
+          ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        feathers.forEach(f => {
+          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+          ctx.globalAlpha = clamp(f.life * 1.4, 0, 1);
+          ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(0, 0, 5, 2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        // Rain droplets
+        if (ph.rain > 0) {
+          ctx.strokeStyle = 'rgba(226, 232, 240, ' + (ph.rain * 0.42) + ')';
+          ctx.lineWidth = 1.3;
+          for (const r of rainDrops) {
+            const rx = r.x * W;
+            const ry = ((r.y + animT * r.s) % 1) * H;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + r.len); ctx.stroke();
+          }
+        }
+
+        // Animated wiper blade
+        if (wiperOn) {
+          const ang = -Math.PI * 0.5 + Math.sin(wiperPhase) * 0.85;
+          ctx.strokeStyle = '#090d14'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(W * 0.5, H + 6);
+          ctx.lineTo(W * 0.5 + Math.cos(ang) * H * 0.72, H + 6 + Math.sin(ang) * H * 0.72);
+          ctx.stroke();
+        }
+
+        // BAT-1 OPS truck hood & A-pillars
+        ctx.fillStyle = '#070b12';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, 0); ctx.lineTo(3, H); ctx.lineTo(0, H); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(W - 12, 0); ctx.lineTo(W - 3, H); ctx.lineTo(W, H); ctx.fill();
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(W * 0.5, H - 26, W, H); ctx.closePath(); ctx.fill();
+
+        // Outer-edge score pops
+        pops.forEach(p => {
+          ctx.globalAlpha = clamp(p.life * 1.4, 0, 1);
+          ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#090d14'; ctx.fillText(p.txt, p.x + 1, p.y + 1);
+          ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, p.y);
+        });
+        ctx.globalAlpha = 1;
+
+        // Clean brief status banner during flyby / go-around
+        if ((mode === 'flyby' || mode === 'goaround') && freezeMsg) {
+          ctx.fillStyle = mode === 'goaround' ? 'rgba(127, 29, 29, 0.88)' : 'rgba(6, 78, 59, 0.88)';
+          ctx.beginPath(); ctx.roundRect(W * 0.5 - 110, H * 0.16, 220, 34, 8); ctx.fill();
+          ctx.strokeStyle = mode === 'goaround' ? '#f87171' : '#34d399';
+          ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(freezeMsg, W * 0.5, H * 0.16 + 17);
+        }
+
+        ctx.restore();
+        renderRadar();
+      }
+
+      /* ================= 12. INPUTS ================= */
+      // Direct horizontal swipe/drag on windshield whips truck left/right
+      canvas.addEventListener('pointerdown', e => {
+        sfx.unlock();
+        dragging = true;
+        dragLastX = e.clientX;
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!dragging || mode !== 'play') return;
+        const dx = e.clientX - dragLastX;
+        dragLastX = e.clientX;
+        truckX = clamp(truckX + dx * 0.11, -19.5, 19.5);
+        camYaw = (truckX / 20) * 0.24;
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointercancel', () => { dragging = false; });
+
+      document.getElementById('btnEgret').addEventListener('click', () => fireTool('egret'));
+      document.getElementById('btnFlock').addEventListener('click', () => fireTool('flock'));
+      document.getElementById('btnKite').addEventListener('click', () => fireTool('kite'));
+      document.getElementById('btnGoose').addEventListener('click', () => fireTool('goose'));
+      document.getElementById('btnVacate').addEventListener('click', pressVacate);
+
+      const bindHold = (id, dir) => {
+        const el = document.getElementById(id);
+        const on = e => { e.preventDefault(); sfx.unlock(); steerDir = dir; el.classList.add('pressed'); };
+        const off = () => { if (steerDir === dir) steerDir = 0; el.classList.remove('pressed'); };
+        el.addEventListener('pointerdown', on);
+        el.addEventListener('pointerup', off);
+        el.addEventListener('pointerleave', off);
+        el.addEventListener('pointercancel', off);
+      };
+      bindHold('btnLeft', -1);
+      bindHold('btnRight', 1);
+
+      document.getElementById('wiperBtn').addEventListener('click', () => {
+        wiperOn = !wiperOn;
+        const wp = document.getElementById('wiperBtn');
+        wp.classList.toggle('active', wiperOn);
+        wp.textContent = wiperOn ? '🌧 水撥 ON' : '🌧 水撥 OFF';
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') steerDir = -1;
+        else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') steerDir = 1;
+        else if (e.key === '1') fireTool('egret');
+        else if (e.key === '2') fireTool('flock');
+        else if (e.key === '3') fireTool('kite');
+        else if (e.key === '4') fireTool('goose');
+        else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pressVacate(); }
+      });
+      window.addEventListener('keyup', e => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') steerDir = 0;
+      });
+
+      document.getElementById('startBtn').addEventListener('click', startGame);
+      document.getElementById('rRetryBtn').addEventListener('click', startGame);
+      const goHome = () => {
+        mode = 'start';
+        refreshStartStats();
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('startModal').classList.remove('hidden');
+      };
+      document.getElementById('homeBtn').addEventListener('click', goHome);
+      document.getElementById('rMenuBtn').addEventListener('click', goHome);
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+      });
+
+      /* ================= 13. RESIZE & SAFE RAF LOOP ================= */
+      function resize() {
+        const r = stageEl.getBoundingClientRect();
+        if (r.width >= 10 && r.height >= 10) {
+          W = r.width; H = r.height;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        const rr = radarCanvas.getBoundingClientRect();
+        if (rr.width >= 10 && rr.height >= 6) {
+          RW = rr.width; RH = rr.height;
+          const rd = Math.min(window.devicePixelRatio || 1, 2);
+          radarCanvas.width = Math.round(RW * rd);
+          radarCanvas.height = Math.round(RH * rd);
+          rctx.setTransform(rd, 0, 0, rd, 0, 0);
+        }
+      }
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+      window.addEventListener('resize', resize);
+
+      function loop(ts) {
+        try {
+          if (!lastTs) lastTs = ts;
+          const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          if (!document.hidden) { update(dt); render(); }
+        } catch (e) {}
+        requestAnimationFrame(loop);
+      }
+
+      loadStore();
+      refreshStartStats();
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

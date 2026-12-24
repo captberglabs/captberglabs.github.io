@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Chicken or Pasta?｜客艙派餐記憶戰</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #111827;
+      --panel-hi: #1f2937;
+      --border: #334155;
+      --chicken: #ef4444;
+      --pasta: #3b82f6;
+      --veg: #10b981;
+      --drink: #f59e0b;
+      --cyan: #38bdf8;
+      --gold: #facc15;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: #03060c;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ============ STRICT 3-SECTION 100dvh FLEX LAYOUT ============ */
+    #app {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.95);
+    }
+
+    /* SECTION 1: COMPACT TOP HUD BAR (~46px) */
+    .hud {
+      flex: 0 0 auto;
+      padding: calc(4px + var(--safe-t)) 6px 4px;
+      background: linear-gradient(180deg, #050810 0%, #0e1726 100%);
+      border-bottom: 1px solid #243247;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 30;
+    }
+    .hud-g {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      flex: 0 0 26px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #172233;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .pill {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2.5px 5.5px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      line-height: 1.15;
+    }
+    .pill.phase {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.58);
+      color: #bae6fd;
+    }
+    .pill.phase.hot {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .pill.score {
+      background: rgba(250, 204, 21, 0.14);
+      border-color: rgba(250, 204, 21, 0.55);
+      color: #fde047;
+    }
+    .pill.combo {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.65);
+      color: #6ee7b7;
+    }
+    .shields {
+      font-size: 10.5px;
+      white-space: nowrap;
+      line-height: 1;
+      letter-spacing: 0.2px;
+    }
+    .comp-wrap {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 2px 4px;
+      font-size: 8px;
+      font-weight: 900;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .comp-track {
+      width: 28px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .comp-fill {
+      height: 100%;
+      width: 0%;
+      background: #10b981;
+      transition: width 0.12s linear, background-color 0.15s;
+    }
+
+    /* SECTION 1b: NON-BLOCKING COMMS TICKER STRIP (26px) */
+    .ticker-wrap {
+      flex: 0 0 26px;
+      height: 26px;
+      background: #060a12;
+      border-bottom: 1.5px solid #1e2d42;
+      padding: 2px 6px;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      position: relative;
+      overflow: hidden;
+      z-index: 28;
+    }
+    .ticker-msg {
+      width: 100%;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px 7px;
+      border-left: 3px solid var(--cyan);
+      background: rgba(15, 23, 42, 0.88);
+      border-radius: 0 4px 4px 0;
+      line-height: 1.2;
+    }
+    .ticker-msg.cyan  { border-left-color: #38bdf8; color: #e0f2fe; }
+    .ticker-msg.amber { border-left-color: #f59e0b; color: #fef3c7; }
+    .ticker-msg.red   { border-left-color: #ef4444; color: #fee2e2; background: rgba(127, 29, 29, 0.85); }
+    .ticker-msg.green { border-left-color: #10b981; color: #d1fae5; }
+    .ticker-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2.5px;
+      width: 0%;
+      background: #f59e0b;
+      transition: width 0.06s linear;
+    }
+
+    /* SECTION 2: UNOBSTRUCTED FIRST-PERSON CABIN AISLE CANVAS */
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #070b14;
+    }
+    #cabinCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+    .stage.turb-pulse::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 4px solid rgba(245, 158, 11, 0.9);
+      box-shadow: inset 0 0 36px rgba(239, 68, 68, 0.45);
+      pointer-events: none;
+      animation: pulseBorder 0.35s infinite alternate;
+    }
+    @keyframes pulseBorder {
+      from { opacity: 0.35; }
+      to   { opacity: 1; }
+    }
+
+    /* SECTION 3: BRUSHED-ALUMINUM GALLEY OPERATOR DECK */
+    .deck {
+      flex: 0 0 auto;
+      padding: 6px 8px max(8px, var(--safe-b));
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 2px, rgba(0,0,0,0.09) 2px 4px),
+        linear-gradient(180deg, #334155 0%, #1e293b 18%, #0f172a 100%);
+      border-top: 2.5px solid #94a3b8;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 30;
+    }
+
+    /* Row 1: Tactical Utility Buttons (>= 38px tall) */
+    .util-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .u-btn {
+      height: 40px;
+      border-radius: 9px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #334155 0%, #131c2b 100%);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #070b14;
+      position: relative;
+      overflow: hidden;
+      padding: 2px;
+      line-height: 1.05;
+    }
+    .u-btn .sub {
+      font-size: 7.5px;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.2px;
+    }
+    .u-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #070b14; }
+    .u-btn.lock-on {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+      color: #fff;
+      box-shadow: 0 3px 0 #450a0a, 0 0 14px rgba(239, 68, 68, 0.7);
+    }
+    .u-btn.lock-on .sub { color: #fecaca; }
+    .u-btn.lock-warn {
+      border-color: #facc15;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      color: #090d14;
+      animation: btnBlink 0.3s infinite alternate;
+    }
+    .u-btn.lock-warn .sub { color: #1c1917; }
+    .u-btn.restock-low {
+      border-color: #f97316;
+      box-shadow: 0 3px 0 #070b14, 0 0 12px rgba(249, 115, 22, 0.75);
+      animation: btnBlink 0.45s infinite alternate;
+    }
+    .u-btn.call-active {
+      border-color: #fde047;
+      background: linear-gradient(180deg, #eab308 0%, #a16207 100%);
+      color: #090d14;
+      box-shadow: 0 3px 0 #422006, 0 0 16px rgba(250, 204, 21, 0.85);
+      animation: btnBlink 0.32s infinite alternate;
+    }
+    .u-btn.call-active .sub { color: #1c1917; }
+    .fill-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 100%;
+      width: 0%;
+      background: rgba(56, 189, 248, 0.35);
+      pointer-events: none;
+    }
+    @keyframes btnBlink {
+      from { filter: brightness(0.95); }
+      to   { filter: brightness(1.25); }
+    }
+
+    /* Row 2: 2x2 Main Meal Service Deck (>= 52px tall) */
+    .meal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .m-btn {
+      height: 54px;
+      border-radius: 12px;
+      border: 2px solid #475569;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #05080f;
+      position: relative;
+      overflow: hidden;
+    }
+    .m-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #05080f; }
+    .m-btn .left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-align: left;
+    }
+    .m-btn .em { font-size: 22px; line-height: 1; }
+    .m-btn .lbl { font-size: 13px; font-weight: 900; display: block; line-height: 1.05; }
+    .m-btn .en { font-size: 8px; font-weight: 800; opacity: 0.78; letter-spacing: 0.5px; display: block; }
+    .m-btn .cnt {
+      font-size: 12px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      min-width: 34px;
+      text-align: center;
+    }
+    .m-btn.chicken {
+      border-color: #f87171;
+      background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+    }
+    .m-btn.pasta {
+      border-color: #60a5fa;
+      background: linear-gradient(180deg, #1d4ed8 0%, #172554 100%);
+    }
+    .m-btn.veg {
+      border-color: #34d399;
+      background: linear-gradient(180deg, #047857 0%, #064e3b 100%);
+    }
+    .m-btn.drink {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #b45309 0%, #451a03 100%);
+    }
+    .m-btn.locked {
+      opacity: 0.42;
+      filter: grayscale(0.75);
+      border-color: #475569;
+    }
+    .m-btn.empty {
+      opacity: 0.5;
+      border-style: dashed;
+    }
+
+    /* ============ START & REPORT MODALS (iOS SAFARI SAFE) ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(3, 7, 16, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .start-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: rgba(11, 18, 30, 0.96);
+      border: 2px solid #f59e0b;
+      border-radius: 20px;
+      padding: 16px 16px 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92);
+      text-align: center;
+    }
+    .finale-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #090d14;
+      margin-bottom: 8px;
+    }
+    .start-title {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 900;
+      color: #fde047;
+      line-height: 1.1;
+    }
+    .start-sub {
+      font-size: 13px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin: 4px 0 12px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .leg-chip {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+    .shift-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .shift-btn {
+      border-radius: 10px;
+      border: 1.5px solid #334155;
+      background: #131d2e;
+      color: #cbd5e1;
+      padding: 8px 4px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      line-height: 1.25;
+    }
+    .shift-btn span {
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .shift-btn.sel {
+      border-color: #facc15;
+      background: rgba(245, 158, 11, 0.24);
+      color: #fef08a;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    }
+    .best-line {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .best-line strong { color: #fde047; font-variant-numeric: tabular-nums; }
+    .btn-start {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #090d14;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #78350f, 0 0 24px rgba(245, 158, 11, 0.4);
+    }
+    .btn-start:active { transform: translateY(2px); }
+
+    /* HARBOUR AIR CLIPBOARD REPORT */
+    .clipboard {
+      width: 100%;
+      max-width: 404px;
+      max-height: calc(100dvh - 32px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 18px;
+      border-top: 10px solid #0f172a;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.95);
+    }
+    .clip-head {
+      flex: 0 0 auto;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clip-k { font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: #facc15; }
+    .clip-t { font-size: 14px; font-weight: 900; margin-top: 2px; }
+    .clip-stamp {
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 2px solid #fca5a5;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.88);
+      transform: rotate(-4deg);
+      white-space: nowrap;
+    }
+    .clip-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px;
+    }
+    .clip-score-wrap { text-align: center; margin-bottom: 8px; }
+    .clip-rank {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #fde047;
+      margin-bottom: 3px;
+    }
+    .clip-score {
+      display: block;
+      font-size: 32px;
+      font-weight: 900;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+    .clip-best {
+      font-size: 10px;
+      font-weight: 800;
+      color: #b45309;
+      margin-top: 2px;
+    }
+    .clip-quote {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .clip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .clip-cell {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .clip-cell .l { font-size: 8.5px; font-weight: 700; color: #64748b; }
+    .clip-cell .v { font-size: 12.5px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .clip-foot {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1.3fr 0.8fr;
+      gap: 8px;
+      padding: 10px 14px max(12px, var(--safe-b));
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .btn-clip {
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-clip.retry { background: #0f172a; color: #fde047; }
+    .btn-clip.menu  { background: #cbd5e1; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- SECTION 1: TOP COMPACT HUD -->
+    <header class="hud">
+      <div class="hud-g">
+        <button id="homeBtn" class="icon-btn" type="button" title="主選單">⌂</button>
+        <span id="hudPhase" class="pill phase">P1 · ROW 1</span>
+        <span id="hudScore" class="pill score">0</span>
+        <span id="hudCombo" class="pill combo">×1</span>
+      </div>
+      <div class="hud-g">
+        <span id="hudShields" class="shields">❤️❤️❤️</span>
+        <div class="comp-wrap" title="投訴值">
+          <span>投</span>
+          <div class="comp-track"><div id="compFill" class="comp-fill"></div></div>
+          <span id="compPct">0%</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" title="靜音">🔊</button>
+      </div>
+    </header>
+
+    <!-- SECTION 1b: NON-BLOCKING COMMS TICKER STRIP (26px) -->
+    <section class="ticker-wrap">
+      <div id="tickerMsg" class="ticker-msg cyan">維港航空：歡迎登機！點擊乘客或直接按下方派餐掣服務。</div>
+      <div id="tickerBar" class="ticker-bar"></div>
+    </section>
+
+    <!-- SECTION 2: FIRST-PERSON CABIN AISLE CANVAS -->
+    <main id="stage" class="stage">
+      <canvas id="cabinCanvas"></canvas>
+    </main>
+
+    <!-- SECTION 3: BRUSHED-ALUMINUM GALLEY OPERATOR DECK -->
+    <footer class="deck">
+      <div class="util-row">
+        <button id="askBtn" class="u-btn" type="button">❓ 重問<span class="sub">ASK (F)</span></button>
+        <button id="lockBtn" class="u-btn" type="button">🛑 煞車<span id="lockSub" class="sub">LOCK (SPC)</span></button>
+        <button id="restockBtn" class="u-btn" type="button">
+          <span id="restockFill" class="fill-bar"></span>
+          <span>🔄 補餐</span><span id="restockSub" class="sub">RESTOCK</span>
+        </button>
+        <button id="callBtn" class="u-btn" type="button">🔔 應鐘<span id="callSub" class="sub">CALL</span></button>
+      </div>
+
+      <div class="meal-grid">
+        <button id="btnChicken" class="m-btn chicken" type="button">
+          <span class="left"><span class="em">🍗</span><span><span class="lbl">雞肉飯</span><span class="en">CHICKEN</span></span></span>
+          <span id="cntChicken" class="cnt">×10</span>
+        </button>
+        <button id="btnPasta" class="m-btn pasta" type="button">
+          <span class="left"><span class="em">🍝</span><span><span class="lbl">意粉</span><span class="en">PASTA</span></span></span>
+          <span id="cntPasta" class="cnt">×10</span>
+        </button>
+        <button id="btnVeg" class="m-btn veg locked" type="button">
+          <span class="left"><span class="em">🥗</span><span><span class="lbl">素食餐</span><span id="subVeg" class="en">P3 解鎖</span></span></span>
+          <span id="cntVeg" class="cnt">×6</span>
+        </button>
+        <button id="btnDrink" class="m-btn drink locked" type="button">
+          <span class="left"><span class="em">☕</span><span><span class="lbl">港式飲品</span><span id="subDrink" class="en">P4 解鎖</span></span></span>
+          <span id="cntDrink" class="cnt">×10</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="start-card">
+      <div class="finale-pill">15 / 15 · 機場系列壓軸收官</div>
+      <h1 class="start-title">Chicken or Pasta?</h1>
+      <div class="start-sub">客艙派餐記憶戰｜維港航空 Harbour Air</div>
+
+      <div class="legend">
+        <span class="leg-chip">🍗 雞肉</span>
+        <span class="leg-chip">🍝 意粉</span>
+        <span class="leg-chip">🥗 素食</span>
+        <span class="leg-chip">☕ 飲品</span>
+        <span class="leg-chip">🛑 遇氣流煞車</span>
+      </div>
+
+      <div class="shift-grid">
+        <button class="shift-btn sel" data-phase="1" type="button">短途熱身<span>Phase 1 · R1</span></button>
+        <button class="shift-btn" data-phase="3" type="button">夜航記憶<span>Phase 3 · R10</span></button>
+        <button class="shift-btn" data-phase="5" type="button">颱風煉獄<span>Phase 5 · R23</span></button>
+      </div>
+
+      <div class="best-line">最高紀錄：<strong id="startBest">0</strong> 分</div>
+      <button id="startBtn" class="btn-start" type="button">推車開工 SERVE!</button>
+    </div>
+  </div>
+
+  <!-- END-OF-SHIFT REPORT MODAL -->
+  <div id="reportModal" class="modal-backdrop hidden">
+    <div class="clipboard">
+      <div class="clip-head">
+        <div>
+          <div id="rMeta" class="clip-k">HARBOUR AIR • VK842 • HKG → NRT</div>
+          <div class="clip-t">機艙事務長派餐檢討報告</div>
+        </div>
+        <span id="rStamp" class="clip-stamp">停職寫 REPORT</span>
+      </div>
+      <div class="clip-scroll">
+        <div class="clip-score-wrap">
+          <span id="rRank" class="clip-rank">見習空少</span>
+          <span id="rScore" class="clip-score">0</span>
+          <div id="rBest" class="clip-best">最高分：0</div>
+        </div>
+        <div id="rQuote" class="clip-quote">「連杯熱奶茶都倒落機長條褲度，快啲寫報告！」</div>
+        <div class="clip-grid">
+          <div class="clip-cell"><div class="l">完成排數 ROWS</div><div id="rRows" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">派出餐飲 MEALS</div><div id="rMeals" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">盲派記憶 BLIND</div><div id="rBlind" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">最高連擊 COMBO</div><div id="rCombo" class="v">×1</div></div>
+          <div class="clip-cell"><div class="l">氣流倒瀉 SPILLS</div><div id="rSpills" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">派錯餐盤 WRONG</div><div id="rWrong" class="v">0</div></div>
+        </div>
+      </div>
+      <div class="clip-foot">
+        <button id="rRetryBtn" class="btn-clip retry" type="button">再飛一班 FLY AGAIN</button>
+        <button id="rMenuBtn" class="btn-clip menu" type="button">揀難度 MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. SAFE LOCALSTORAGE ================= */
+      const STORE_KEY = 'captberglabs_chicken_pasta_v1';
+      let memBest = 0;
+      function getBest() {
+        try {
+          const v = parseInt(window.localStorage.getItem(STORE_KEY), 10);
+          if (!isNaN(v)) { memBest = Math.max(memBest, v); return memBest; }
+        } catch (e) {}
+        return memBest;
+      }
+      function setBest(score) {
+        const s = Math.max(getBest(), Math.round(score));
+        memBest = s;
+        try { window.localStorage.setItem(STORE_KEY, String(s)); } catch (e) {}
+        return s;
+      }
+
+      /* ================= 2. PURE WEB AUDIO SYNTHESIS ================= */
+      class AudioFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.humNode = null;
+          this.humFilter = null;
+          this.humGain = null;
+        }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            if (this.ctx && !this.humNode) {
+              const len = this.ctx.sampleRate * 2;
+              const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1);
+              const src = this.ctx.createBufferSource();
+              src.buffer = buf; src.loop = true;
+              const flt = this.ctx.createBiquadFilter();
+              flt.type = 'lowpass'; flt.frequency.value = 180;
+              const g = this.ctx.createGain();
+              g.gain.value = 0.0001;
+              src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+              src.start();
+              this.humNode = src; this.humFilter = flt; this.humGain = g;
+            }
+          } catch (e) {}
+        }
+        updateHum(active, storm) {
+          if (!this.ctx || !this.humGain || !this.humFilter) return;
+          try {
+            const t = this.ctx.currentTime;
+            this.humGain.gain.setTargetAtTime((this.muted || !active) ? 0.0001 : (storm ? 0.032 : 0.015), t, 0.25);
+            this.humFilter.frequency.setTargetAtTime(storm ? 320 : 170, t, 0.3);
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock(); if (!this.ctx) return;
+            const t = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.06, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(t); o.stop(t + dur + 0.04);
+          } catch (e) {}
+        }
+        noise(dur, freq, vol, type) {
+          if (this.muted) return;
+          try {
+            this.unlock(); if (!this.ctx) return;
+            const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            const src = this.ctx.createBufferSource(); src.buffer = buf;
+            const flt = this.ctx.createBiquadFilter(); flt.type = type || 'bandpass'; flt.frequency.value = freq || 900;
+            const g = this.ctx.createGain();
+            const t = this.ctx.currentTime;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+            src.start(t); src.stop(t + dur + 0.04);
+          } catch (e) {}
+        }
+        dingDong() {
+          this.tone(659.25, 659.25, 0.24, 'triangle', 0.075, 0);
+          this.tone(523.25, 523.25, 0.36, 'triangle', 0.08, 0.24);
+        }
+        serve(combo) {
+          const base = 440 + Math.min(combo, 10) * 42;
+          this.noise(0.05, 2200, 0.035, 'highpass');
+          this.tone(base, base * 1.18, 0.14, 'triangle', 0.065, 0.02);
+        }
+        wrong() {
+          this.tone(185, 130, 0.22, 'sawtooth', 0.07, 0);
+          this.tone(145, 105, 0.22, 'sawtooth', 0.06, 0.08);
+        }
+        brakeClick(on) {
+          this.tone(on ? 320 : 480, on ? 140 : 620, 0.06, 'square', 0.04, 0);
+        }
+        callBell() {
+          this.tone(1046.5, 1046.5, 0.28, 'sine', 0.07, 0);
+          this.tone(2093, 2093, 0.16, 'sine', 0.025, 0);
+        }
+        spill() {
+          this.noise(0.32, 1200, 0.09, 'bandpass');
+          this.tone(600, 140, 0.28, 'sine', 0.07, 0.02);
+        }
+        thunder() {
+          this.noise(0.75, 95, 0.095, 'lowpass');
+        }
+        restockDone() {
+          this.tone(523, 523, 0.1, 'triangle', 0.055, 0);
+          this.tone(659, 659, 0.1, 'triangle', 0.055, 0.08);
+          this.tone(784, 784, 0.18, 'triangle', 0.065, 0.16);
+        }
+      }
+      const audio = new AudioFX();
+
+      /* ================= 3. CONSTANTS & CONFIG ================= */
+      const ITEMS = {
+        chicken: { id: 'chicken', label: '雞', name: '雞肉飯', em: '🍗', color: '#ef4444', dark: '#7f1d1d', maxStock: 10 },
+        pasta:   { id: 'pasta',   label: '粉', name: '意粉',   em: '🍝', color: '#3b82f6', dark: '#1e3a8a', maxStock: 10 },
+        veg:     { id: 'veg',     label: '素', name: '素食餐', em: '🥗', color: '#10b981', dark: '#064e3b', maxStock: 6 },
+        drink:   { id: 'drink',   label: '飲', name: '港式飲品', em: '☕', color: '#f59e0b', dark: '#78350f', maxStock: 10 }
+      };
+
+      const PHASES = [
+        { p: 1, name: '短途晴空', startRow: 1,  seats: [2, 2], memFade: 0,   patience: 19, bgTop: '#1e3a5f', bgMid: '#38bdf8', ceil: '#e2e8f0', mood: 'rgba(125,211,252,0.38)', storm: false, night: false },
+        { p: 2, name: '熱門午市', startRow: 5,  seats: [2, 3], memFade: 3.2, patience: 16, bgTop: '#1d4ed8', bgMid: '#93c5fd', ceil: '#f8fafc', mood: 'rgba(253,230,138,0.42)', storm: false, night: false },
+        { p: 3, name: '黃昏特別餐', startRow: 10, seats: [3, 3], memFade: 2.7, patience: 14.5, bgTop: '#4c1d95', bgMid: '#f97316', ceil: '#fde68a', mood: 'rgba(251,146,60,0.45)', storm: false, night: false },
+        { p: 4, name: '夜航紅眼', startRow: 16, seats: [3, 4], memFade: 2.4, patience: 13, bgTop: '#020617', bgMid: '#1e1b4b', ceil: '#1e293b', mood: 'rgba(129,140,248,0.38)', storm: false, night: true },
+        { p: 5, name: '氣流地獄', startRow: 23, seats: [4, 4], memFade: 2.1, patience: 11.5, bgTop: '#0f172a', bgMid: '#334155', ceil: '#1f2937', mood: 'rgba(248,113,113,0.32)', storm: true, night: true },
+        { p: 6, name: '颱風 OVERDRIVE', startRow: 31, seats: [4, 4], memFade: 1.7, patience: 10, bgTop: '#09090b', bgMid: '#1e293b', ceil: '#111827', mood: 'rgba(239,68,68,0.45)', storm: true, night: true }
+      ];
+
+      const FLIGHTS = ['VK842', 'HK109', 'KT380', 'VK204', 'HB712', 'HK520'];
+      const ROUTES  = ['HKG → NRT', 'HKG → LHR', 'HKG → TPE', 'HKG → SYD', 'HKG → ICN'];
+      const PAX_TYPES = ['suit', 'auntie', 'tourist', 'dad', 'pilot'];
+      const OBSTACLES = [
+        { id: 'bag',  em: '🧳', label: '行李突出' },
+        { id: 'kid',  em: '🧒', label: '小朋友衝出' },
+        { id: 'leg',  em: '🦵', label: '伸腳擋路' }
+      ];
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const rand  = (a, b) => a + Math.random() * (b - a);
+      const pick  = a => a[Math.floor(Math.random() * a.length)];
+
+      /* ================= 4. GAME STATE ================= */
+      const canvas = document.getElementById('cabinCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      let W = 390, H = 520, dpr = 1;
+      let lastTs = 0, animT = 0;
+
+      let mode = 'start'; // 'start' | 'play' | 'report'
+      let startPhaseChoice = 1;
+      let flightCode = 'VK842', route = 'HKG → NRT', shiftCode = '#A7K2';
+
+      let phase = PHASES[0];
+      let rowNum = 1;
+      let score = 0, combo = 1, bestCombo = 1;
+      let shields = 3, complaint = 0;
+      let rowsServed = 0, mealsServed = 0, blindServes = 0, spills = 0, wrongServes = 0;
+
+      let stock = { chicken: 10, pasta: 10, veg: 6, drink: 10 };
+      let restocking = false, restockT = 0;
+      let brakeOn = false, lockDownAt = 0, lockHoldMode = false;
+
+      // Cabin rows marching toward z = 0
+      // z in [0, 4.2]: active serving row sits at z = 0.08
+      let rows = [];
+      let activeRow = null;
+      let targetSeatIdx = 0;
+      let advancing = false;
+
+      // Events
+      let turbState = 'idle'; // 'idle' | 'warn' | 'jolt'
+      let turbT = 0, turbCooldown = 14, turbTilt = 0;
+      let obstacle = null; // { em, label, z }
+      let callBell = null; // { rowLabel, timer, maxTimer }
+      let callCooldown = 18;
+      let lightningT = 0, thunderCd = 0;
+      let milkTilt = 0, milkVel = 0, milkSplash = 0;
+      let flyHand = null; // { item, startX, startY, endX, endY, t }
+      let pops = []; // outer-edge floating score pops
+      let stars = [];
+      let clouds = [];
+      let raindrops = [];
+      let hitBoxes = []; // clickable passenger rects in canvas space
+
+      function initBackdrop() {
+        stars = []; clouds = []; raindrops = [];
+        for (let i = 0; i < 42; i++) stars.push({ x: Math.random(), y: Math.random() * 0.6, s: 1 + Math.random() * 1.5, b: Math.random() });
+        for (let i = 0; i < 10; i++) clouds.push({ x: Math.random(), y: rand(0.15, 0.55), w: rand(0.14, 0.28), s: rand(0.02, 0.06) });
+        for (let i = 0; i < 65; i++) raindrops.push({ x: Math.random(), y: Math.random(), l: rand(0.04, 0.09), s: rand(1.1, 1.9) });
+      }
+
+      function setTicker(msg, tone, barPct) {
+        const el = document.getElementById('tickerMsg');
+        el.textContent = msg;
+        el.className = 'ticker-msg ' + (tone || 'cyan');
+        document.getElementById('tickerBar').style.width = clamp(barPct || 0, 0, 100) + '%';
+      }
+
+      function phaseForRow(r) {
+        let out = PHASES[0];
+        for (const p of PHASES) { if (r >= p.startRow) out = p; }
+        return out;
+      }
+
+      function createSeat(slot, phaseCfg, isVip) {
+        const pool = phaseCfg.p >= 3 ? ['chicken', 'pasta', 'veg'] : ['chicken', 'pasta'];
+        const orders = [pick(pool)];
+        if (phaseCfg.p >= 4 && Math.random() < (phaseCfg.p >= 5 ? 0.52 : 0.28)) {
+          orders.push('drink');
+        }
+        const type = isVip ? 'vip' : pick(PAX_TYPES);
+        const swapAt = (phaseCfg.p >= 5 && Math.random() < (phaseCfg.p >= 6 ? 0.34 : 0.20)) ? rand(0.9, 1.6) : 0;
+        return {
+          slot, // 'A' | 'C' | 'D' | 'F'
+          type,
+          isVip,
+          orders, // remaining items to serve
+          served: false,
+          memTimer: phaseCfg.memFade > 0 ? phaseCfg.memFade : 999,
+          hidden: false,
+          swapTimer: swapAt,
+          swapped: false,
+          revealFlash: 0,
+          patience: phaseCfg.patience * (isVip ? 0.82 : 1.0),
+          maxPatience: phaseCfg.patience * (isVip ? 0.82 : 1.0),
+          angerFlash: 0,
+          bobOffset: Math.random() * Math.PI * 2
+        };
+      }
+
+      function generateRow(num) {
+        const pCfg = phaseForRow(num);
+        const count = (pCfg.seats[0] === pCfg.seats[1])
+          ? pCfg.seats[0]
+          : (Math.random() < 0.5 ? pCfg.seats[0] : pCfg.seats[1]);
+        let slots = ['C', 'D'];
+        if (count === 3) slots = Math.random() < 0.5 ? ['A', 'C', 'D'] : ['C', 'D', 'F'];
+        if (count === 4) slots = ['A', 'C', 'D', 'F'];
+        const hasVip = (pCfg.p >= 2 && Math.random() < (pCfg.p >= 6 ? 0.38 : 0.22));
+        const vipIdx = hasVip ? Math.floor(Math.random() * slots.length) : -1;
+        return {
+          num,
+          z: 0,
+          phaseP: pCfg.p,
+          seats: slots.map((sl, i) => createSeat(sl, pCfg, i === vipIdx)),
+          mistakeMade: false
+        };
+      }
+
+      function resetGame(startPhase) {
+        flightCode = pick(FLIGHTS);
+        route = pick(ROUTES);
+        shiftCode = '#' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const startP = PHASES[clamp(startPhase - 1, 0, PHASES.length - 1)];
+        rowNum = startP.startRow;
+        phase = startP;
+
+        score = 0; combo = 1; bestCombo = 1;
+        shields = 3; complaint = 0;
+        rowsServed = 0; mealsServed = 0; blindServes = 0; spills = 0; wrongServes = 0;
+
+        stock = { chicken: 10, pasta: 10, veg: 6, drink: 10 };
+        restocking = false; restockT = 0;
+        brakeOn = false; lockHoldMode = false;
+
+        turbState = 'idle'; turbT = 0; turbCooldown = startP.p >= 5 ? 6 : 12; turbTilt = 0;
+        obstacle = null; callBell = null; callCooldown = 14;
+        lightningT = 0; thunderCd = 0;
+        milkTilt = 0; milkVel = 0; milkSplash = 0;
+        flyHand = null; pops = [];
+
+        rows = [];
+        for (let i = 0; i < 4; i++) {
+          const r = generateRow(rowNum + i);
+          r.z = 0.08 + i * 0.95;
+          rows.push(r);
+        }
+        activeRow = rows[0];
+        targetSeatIdx = 0;
+        advancing = false;
+
+        mode = 'play';
+        document.getElementById('startModal').classList.add('hidden');
+        document.getElementById('reportModal').classList.add('hidden');
+        setTicker(flightCode + ' ' + route + ' 派餐開始！撳下方餐掣派餐。', 'cyan', 0);
+        syncHUD();
+        syncDeck();
+      }
+
+      /* ================= 5. GAMEPLAY ACTIONS ================= */
+      function addPop(text, side, color) {
+        pops.push({
+          text,
+          x: side === 'left' ? 46 : W - 46,
+          y: H * 0.42 + rand(-18, 18),
+          color: color || '#fde047',
+          life: 1.0
+        });
+      }
+
+      function autoSelectNextSeat() {
+        if (!activeRow) return;
+        const idx = activeRow.seats.findIndex(s => !s.served && s.orders.length > 0);
+        if (idx >= 0) targetSeatIdx = idx;
+      }
+
+      function triggerSpill(reason, causeTitle) {
+        shields = Math.max(0, shields - 1);
+        spills++;
+        combo = 1;
+        milkSplash = 1.0;
+        audio.spill();
+        setTicker('☕ ' + reason + ' (-1 ❤️)', 'red', 0);
+        addPop('倒瀉 -1❤', 'right', '#ef4444');
+        syncHUD();
+        if (shields <= 0) {
+          endGame(causeTitle || '燙親乘客 — 停職寫 Report', '連倒 3 次滾熱絲襪奶茶，全機乘客要你即刻寫 Report！');
+        }
+      }
+
+      function addComplaint(amount, reason) {
+        complaint = clamp(complaint + amount, 0, 100);
+        if (reason) setTicker(reason + ' (投訴 ' + Math.round(complaint) + '%)', 'red', complaint);
+        syncHUD();
+        if (complaint >= 100) {
+          endGame('投訴爆錶 — 通宵覆核', '100% 乘客聯署投訴維港航空服務差，事務長喊你通宵寫 Report！');
+        }
+      }
+
+      function serveItem(itemId) {
+        if (mode !== 'play') return;
+        audio.unlock();
+
+        if (restocking) {
+          setTicker('補餐中... 請稍等完成再派餐！', 'amber', (restockT / 0.95) * 100);
+          return;
+        }
+        if (itemId === 'veg' && phase.p < 3) {
+          setTicker('素食餐 (VEG) 要到 Phase 3 黃昏特別餐先解鎖！', 'amber', 0);
+          return;
+        }
+        if (itemId === 'drink' && phase.p < 4) {
+          setTicker('港式飲品 (DRINK) 要到 Phase 4 夜航紅眼先解鎖！', 'amber', 0);
+          return;
+        }
+        if (turbState === 'jolt' && !brakeOn) {
+          triggerSpill('氣流猛震仲唔煞車，成杯奶茶潑落客度！', '氣流倒瀉停職');
+          return;
+        }
+        if (stock[itemId] <= 0) {
+          setTicker('⚠️ ' + ITEMS[itemId].name + ' 派晒！即刻撳「補餐 RESTOCK」！', 'amber', 0);
+          audio.wrong();
+          return;
+        }
+        if (advancing || !activeRow) return;
+
+        // Smart auto-unlock brake in calm clear air
+        if (brakeOn && turbState === 'idle' && !obstacle) {
+          brakeOn = false;
+          audio.brakeClick(false);
+          syncDeck();
+        }
+
+        let seat = activeRow.seats[targetSeatIdx];
+        if (!seat || seat.served || seat.orders.length === 0) {
+          autoSelectNextSeat();
+          seat = activeRow.seats[targetSeatIdx];
+        }
+        if (!seat) return;
+
+        const matchIdx = seat.orders.indexOf(itemId);
+        if (matchIdx >= 0) {
+          // Correct serve!
+          stock[itemId]--;
+          seat.orders.splice(matchIdx, 1);
+          mealsServed++;
+
+          const wasBlind = seat.hidden;
+          let pts = 100 * combo;
+          if (wasBlind) { pts += 60; blindServes++; }
+          if (seat.isVip) pts += 120;
+          score += pts;
+          combo = Math.min(10, combo + 1);
+          bestCombo = Math.max(bestCombo, combo);
+
+          audio.serve(combo);
+          flyHand = {
+            item: itemId,
+            startX: W * 0.5,
+            startY: H - 24,
+            endX: seat.screenX || W * 0.5,
+            endY: seat.screenY || H * 0.45,
+            t: 0
+          };
+          addPop('+' + pts + (wasBlind ? ' 好記性!' : ''), seat.screenX < W * 0.5 ? 'left' : 'right', seat.isVip ? '#fde047' : '#34d399');
+
+          if (seat.orders.length === 0) {
+            seat.served = true;
+            if (wasBlind) setTicker('好記性盲派成功！+' + pts + ' 分', 'green', 0);
+            else if (seat.isVip) setTicker('VIP 大客滿意貼士！+' + pts + ' 分', 'green', 0);
+          } else {
+            setTicker('仲欠 ' + ITEMS[seat.orders[0]].em + ITEMS[seat.orders[0]].name + '！', 'cyan', 0);
+          }
+
+          // Check if entire row finished
+          if (activeRow.seats.every(s => s.served)) {
+            rowsServed++;
+            if (!activeRow.mistakeMade) {
+              complaint = Math.max(0, complaint - 3);
+              setTicker('Row ' + activeRow.num + ' 零失誤完成！投訴 -3%', 'green', 0);
+            }
+            advancing = true;
+            maybeSpawnObstacle();
+          } else {
+            autoSelectNextSeat();
+          }
+        } else {
+          // Wrong meal!
+          activeRow.mistakeMade = true;
+          wrongServes++;
+          combo = 1;
+          seat.angerFlash = 0.7;
+          seat.revealFlash = 1.6;
+          seat.hidden = false;
+          audio.wrong();
+          addPop('派錯!', 'left', '#ef4444');
+          addComplaint(16, '「我唔係叫 ' + ITEMS[itemId].name + ' 呀！」');
+        }
+
+        syncHUD();
+        syncDeck();
+      }
+
+      function maybeSpawnObstacle() {
+        if (phase.p >= 4 && !obstacle && Math.random() < (phase.p >= 5 ? 0.42 : 0.28)) {
+          const o = pick(OBSTACLES);
+          obstacle = { ...o, z: 0.92 };
+          setTicker('⚠️ 前方走廊：' + o.em + o.label + '！即刻撳「煞車 LOCK」！', 'amber', 0);
+        }
+      }
+
+      function doAsk() {
+        if (mode !== 'play' || !activeRow || advancing) return;
+        audio.unlock();
+        const seat = activeRow.seats[targetSeatIdx];
+        if (!seat || seat.served) return;
+        seat.hidden = false;
+        seat.revealFlash = 2.0;
+        seat.patience = Math.max(1.2, seat.patience - 1.2);
+        const want = seat.orders.map(id => ITEMS[id].em + ITEMS[id].name).join(' + ');
+        setTicker('客：「我咪話我要 ' + want + ' 囉！」', 'amber', 0);
+        audio.tone(420, 520, 0.08, 'sine', 0.04, 0);
+      }
+
+      function doRestock() {
+        if (mode !== 'play' || restocking) return;
+        audio.unlock();
+        restocking = true;
+        restockT = 0;
+        setTicker('🔄 正在從機尾廚房補餐 (0.95s)...', 'cyan', 0);
+        audio.tone(300, 420, 0.12, 'triangle', 0.04, 0);
+        syncDeck();
+      }
+
+      function doCallBell() {
+        if (mode !== 'play') return;
+        audio.unlock();
+        if (!callBell) {
+          setTicker('暫時無人撳服務鐘。', 'cyan', 0);
+          return;
+        }
+        score += 60;
+        complaint = Math.max(0, complaint - 5);
+        callBell = null;
+        audio.serve(5);
+        addPop('+60 應鐘', 'right', '#fde047');
+        setTicker('🔔 收到服務鐘！+60 貼士，投訴 -5%', 'green', 0);
+        syncHUD();
+        syncDeck();
+      }
+
+      function endGame(stamp, quote) {
+        mode = 'report';
+        audio.updateHum(false, false);
+        const best = setBest(score);
+
+        let rank = '見習空少';
+        let funQuote = quote;
+        if (score >= 12000) rank = '頭等艙傳奇';
+        else if (score >= 7000) rank = '金牌事務長';
+        else if (score >= 3500) rank = '資深空服員';
+        else if (score >= 1500) rank = '穩陣派餐員';
+
+        document.getElementById('rMeta').textContent = 'HARBOUR AIR • ' + flightCode + ' • ' + route + ' ' + shiftCode;
+        document.getElementById('rStamp').textContent = stamp;
+        document.getElementById('rRank').textContent = rank;
+        document.getElementById('rScore').textContent = score.toLocaleString();
+        document.getElementById('rBest').textContent = '最高紀錄：' + best.toLocaleString() + (score >= best && score > 0 ? ' (NEW!)' : '');
+        document.getElementById('rQuote').textContent = '「' + funQuote + '」';
+        document.getElementById('rRows').textContent = rowsServed;
+        document.getElementById('rMeals').textContent = mealsServed;
+        document.getElementById('rBlind').textContent = blindServes;
+        document.getElementById('rCombo').textContent = '×' + bestCombo;
+        document.getElementById('rSpills').textContent = spills;
+        document.getElementById('rWrong').textContent = wrongServes;
+        document.getElementById('reportModal').classList.remove('hidden');
+      }
+
+      /* ================= 6. HUD & DECK SYNC ================= */
+      function syncHUD() {
+        const ph = document.getElementById('hudPhase');
+        ph.textContent = 'P' + phase.p + ' · ROW ' + rowNum;
+        ph.classList.toggle('hot', phase.p >= 5);
+        document.getElementById('hudScore').textContent = score.toLocaleString();
+        document.getElementById('hudCombo').textContent = '×' + combo;
+        document.getElementById('hudShields').textContent = '❤️'.repeat(shields) + '🖤'.repeat(Math.max(0, 3 - shields));
+
+        const cf = document.getElementById('compFill');
+        cf.style.width = complaint + '%';
+        cf.style.background = complaint >= 75 ? '#ef4444' : (complaint >= 40 ? '#f59e0b' : '#10b981');
+        document.getElementById('compPct').textContent = Math.round(complaint) + '%';
+      }
+
+      function syncDeck() {
+        const lb = document.getElementById('lockBtn');
+        lb.classList.toggle('lock-on', brakeOn);
+        lb.classList.toggle('lock-warn', !brakeOn && (turbState === 'warn' || turbState === 'jolt' || (obstacle && obstacle.z < 0.65)));
+        document.getElementById('lockSub').textContent = brakeOn ? '已鎖 ON' : 'LOCK (SPC)';
+
+        const anyLow = stock.chicken <= 2 || stock.pasta <= 2 || (phase.p >= 3 && stock.veg <= 2) || (phase.p >= 4 && stock.drink <= 2);
+        document.getElementById('restockBtn').classList.toggle('restock-low', anyLow && !restocking);
+        document.getElementById('callBtn').classList.toggle('call-active', !!callBell);
+        document.getElementById('callSub').textContent = callBell ? ('R' + callBell.rowLabel + '!') : 'CALL';
+
+        const setCnt = (btnId, cntId, item, unlocked) => {
+          const b = document.getElementById(btnId);
+          b.classList.toggle('locked', !unlocked);
+          b.classList.toggle('empty', unlocked && stock[item] <= 0);
+          document.getElementById(cntId).textContent = '×' + stock[item];
+        };
+        setCnt('btnChicken', 'cntChicken', 'chicken', true);
+        setCnt('btnPasta', 'cntPasta', 'pasta', true);
+        setCnt('btnVeg', 'cntVeg', 'veg', phase.p >= 3);
+        setCnt('btnDrink', 'cntDrink', 'drink', phase.p >= 4);
+        document.getElementById('subVeg').textContent = phase.p >= 3 ? 'VEG' : 'P3 解鎖';
+        document.getElementById('subDrink').textContent = phase.p >= 4 ? 'DRINK' : 'P4 解鎖';
+
+        stageEl.classList.toggle('turb-pulse', turbState === 'warn' || turbState === 'jolt');
+      }
+
+      /* ================= 7. UPDATE LOOP ================= */
+      function update(dt) {
+        animT += dt;
+        if (lightningT > 0) lightningT = Math.max(0, lightningT - dt);
+        if (thunderCd > 0) thunderCd = Math.max(0, thunderCd - dt);
+        if (milkSplash > 0) milkSplash = Math.max(0, milkSplash - dt * 1.8);
+
+        for (const c of clouds) {
+          c.x += c.s * dt;
+          if (c.x > 1.2) c.x = -0.25;
+        }
+        for (const r of raindrops) {
+          r.y += r.s * dt; r.x -= r.s * 0.25 * dt;
+          if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.25; }
+        }
+        for (let i = pops.length - 1; i >= 0; i--) {
+          pops[i].y -= dt * 36;
+          pops[i].life -= dt * 1.25;
+          if (pops[i].life <= 0) pops.splice(i, 1);
+        }
+        if (flyHand) {
+          flyHand.t += dt * 4.5;
+          if (flyHand.t >= 1) flyHand = null;
+        }
+
+        // Milk tea slosh physics
+        const targetMilk = turbTilt * 1.9 + (advancing ? 0.08 * Math.sin(animT * 14) : 0);
+        const acc = (targetMilk - milkTilt) * 18 - milkVel * 3.8;
+        milkVel += acc * dt;
+        milkTilt = clamp(milkTilt + milkVel * dt, -0.52, 0.52);
+
+        if (mode !== 'play') {
+          turbTilt = Math.sin(animT * 0.7) * 0.012;
+          return;
+        }
+
+        audio.updateHum(true, phase.storm);
+
+        // Storm lightning
+        if (phase.storm && Math.random() < 0.008 && thunderCd <= 0) {
+          lightningT = 0.22;
+          thunderCd = rand(4.5, 8.5);
+          audio.thunder();
+        }
+
+        // Restock progress
+        if (restocking) {
+          restockT += dt;
+          document.getElementById('restockFill').style.width = clamp((restockT / 0.95) * 100, 0, 100) + '%';
+          if (restockT >= 0.95) {
+            restocking = false; restockT = 0;
+            stock = { chicken: 10, pasta: 10, veg: 6, drink: 10 };
+            document.getElementById('restockFill').style.width = '0%';
+            audio.restockDone();
+            setTicker('🔄 補餐完成！全線餐飲補滿。', 'green', 0);
+            syncDeck();
+          }
+        }
+
+        // Turbulence state machine
+        if (phase.p >= 2) {
+          if (turbState === 'idle') {
+            turbTilt *= Math.pow(0.05, dt);
+            turbCooldown -= dt;
+            if (turbCooldown <= 0) {
+              turbState = 'warn';
+              turbT = phase.p >= 5 ? 1.35 : 1.7;
+              audio.dingDong();
+              setTicker('DING-DONG! 前方強氣流，立即撳「煞車 LOCK」！', 'amber', 100);
+              syncDeck();
+            }
+          } else if (turbState === 'warn') {
+            turbT -= dt;
+            turbTilt = Math.sin(animT * 9) * 0.025;
+            setTicker('⚠️ 氣流警戒！立即煞車 (' + Math.max(0, turbT).toFixed(1) + 's)', 'amber', (turbT / 1.7) * 100);
+            if (turbT <= 0) {
+              if (!brakeOn) {
+                triggerSpill('未煞車衝入強氣流，奶茶潑晒出嚟！', '氣流倒瀉停職');
+                if (mode !== 'play') return;
+              } else {
+                score += 80;
+                addPop('+80 穩陣', 'right', '#38bdf8');
+                setTicker('🛑 煞車夠快！安全頂住氣流 (+80)', 'green', 0);
+                syncHUD();
+              }
+              turbState = 'jolt';
+              turbT = rand(1.6, 2.4);
+              syncDeck();
+            }
+          } else if (turbState === 'jolt') {
+            turbT -= dt;
+            turbTilt = Math.sin(animT * 14) * (phase.p >= 5 ? 0.075 : 0.048);
+            if (turbT <= 0) {
+              turbState = 'idle';
+              turbCooldown = phase.p >= 6 ? rand(6, 9) : (phase.p >= 5 ? rand(8, 12) : rand(12, 17));
+              setTicker('氣流已過，繼續派餐！', 'cyan', 0);
+              syncDeck();
+            }
+          }
+        }
+
+        // Overhead Call Bell (Phase 4+)
+        if (phase.p >= 4) {
+          if (!callBell) {
+            callCooldown -= dt;
+            if (callCooldown <= 0) {
+              callBell = { rowLabel: rowNum + Math.floor(rand(1, 3)), timer: 8.5, maxTimer: 8.5 };
+              callCooldown = phase.p >= 6 ? rand(9, 13) : rand(14, 19);
+              audio.callBell();
+              setTicker('🔔 服務鐘！請按右邊「應鐘 CALL」！', 'amber', 0);
+              syncDeck();
+            }
+          } else {
+            callBell.timer -= dt;
+            if (callBell.timer <= 0) {
+              callBell = null;
+              addComplaint(12, '無人應服務鐘，乘客超唔滿意！');
+              syncDeck();
+              if (mode !== 'play') return;
+            }
+          }
+        }
+
+        // Advancing aisle rows & obstacles
+        if (advancing) {
+          if (obstacle) {
+            if (!brakeOn) {
+              obstacle.z -= dt * 0.72;
+              if (obstacle.z <= 0.14) {
+                obstacle = null;
+                triggerSpill('撞到走廊障礙物，餐車急停倒瀉奶茶！', '走廊意外停職');
+                if (mode !== 'play') return;
+              }
+            } else {
+              // Braking safely clears the obstacle!
+              score += 80;
+              addPop('+80 煞停', 'left', '#34d399');
+              setTicker('🛑 安全避開 ' + obstacle.em + obstacle.label + '！(+80)', 'green', 0);
+              obstacle = null;
+              syncHUD();
+              syncDeck();
+            }
+          }
+
+          if (!brakeOn && !obstacle) {
+            const spd = phase.p >= 6 ? 2.4 : 1.7;
+            for (const r of rows) r.z -= dt * spd;
+            if (rows[0].z <= -0.82) {
+              rows.shift();
+              rowNum++;
+              const newPhase = phaseForRow(rowNum);
+              if (newPhase.p > phase.p) {
+                phase = newPhase;
+                setTicker('進入 Phase ' + phase.p + '：' + phase.name + '！', 'amber', 0);
+                audio.dingDong();
+              }
+              const lastR = rows[rows.length - 1];
+              const nextR = generateRow(lastR.num + 1);
+              nextR.z = lastR.z + 0.95;
+              rows.push(nextR);
+              activeRow = rows[0];
+              targetSeatIdx = 0;
+              advancing = false;
+              syncHUD();
+              syncDeck();
+            }
+          }
+        }
+
+        // Active row seat timers (memory fade, SWAP twist, patience)
+        if (activeRow && !advancing) {
+          for (const s of activeRow.seats) {
+            if (s.served) continue;
+            if (s.angerFlash > 0) s.angerFlash = Math.max(0, s.angerFlash - dt);
+            if (s.revealFlash > 0) {
+              s.revealFlash = Math.max(0, s.revealFlash - dt);
+              if (s.revealFlash <= 0 && phase.memFade > 0) s.hidden = true;
+            } else if (phase.memFade > 0 && !s.hidden) {
+              s.memTimer -= dt;
+              if (s.memTimer <= 0) s.hidden = true;
+            }
+            if (s.swapTimer > 0 && !s.swapped) {
+              s.swapTimer -= dt;
+              if (s.swapTimer <= 0) {
+                s.swapped = true;
+                s.hidden = false;
+                s.revealFlash = 1.4;
+                const pool = phase.p >= 3 ? ['chicken', 'pasta', 'veg'] : ['chicken', 'pasta'];
+                const alt = pick(pool.filter(x => x !== s.orders[0]));
+                if (alt) s.orders[0] = alt;
+                setTicker('SWAP! 乘客臨時轉單！記住新order！', 'amber', 0);
+                audio.tone(660, 880, 0.12, 'triangle', 0.05, 0);
+              }
+            }
+
+            s.patience -= dt;
+            if (s.patience <= 0) {
+              s.served = true;
+              activeRow.mistakeMade = true;
+              combo = 1;
+              audio.wrong();
+              addComplaint(18, '有乘客等到發脾氣唔等喇！');
+              if (mode !== 'play') return;
+              if (activeRow.seats.every(x => x.served)) {
+                advancing = true;
+                maybeSpawnObstacle();
+              } else {
+                autoSelectNextSeat();
+              }
+            }
+          }
+        }
+      }
+
+      /* ================= 8. FIRST-PERSON CABIN RENDERER ================= */
+      function render() {
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+        // Cabin bank tilt around center
+        ctx.translate(W * 0.5, H * 0.5);
+        ctx.rotate(turbTilt);
+        ctx.translate(-W * 0.5, -H * 0.5);
+
+        const vx = W * 0.5;
+        const vy = H * 0.31; // vanishing point
+
+        // 1. Curved pressurized fuselage backdrop
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, H);
+        wallGrad.addColorStop(0, phase.ceil);
+        wallGrad.addColorStop(0.32, '#cbd5e1');
+        wallGrad.addColorStop(0.65, '#334155');
+        wallGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(-20, -20, W + 40, H + 40);
+
+        // 2. Side windows showing live weather
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 4; i++) {
+            const z = 0.25 + i * 0.24;
+            const wx = vx + side * (W * 0.44 * (1 - z * 0.62));
+            const wy = vy + 10 + (1 - z) * 40;
+            const ww = 28 * (1 - z * 0.45);
+            const wh = 42 * (1 - z * 0.45);
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(wx, wy, ww * 0.5, wh * 0.5, 0, 0, Math.PI * 2);
+            ctx.clip();
+            const skyG = ctx.createLinearGradient(wx, wy - wh * 0.5, wx, wy + wh * 0.5);
+            skyG.addColorStop(0, lightningT > 0 ? '#f1f5f9' : phase.bgTop);
+            skyG.addColorStop(1, lightningT > 0 ? '#94a3b8' : phase.bgMid);
+            ctx.fillStyle = skyG;
+            ctx.fillRect(wx - ww, wy - wh, ww * 2, wh * 2);
+
+            if (phase.night) {
+              ctx.fillStyle = 'rgba(255,255,255,0.85)';
+              for (let s = 0; s < 6; s++) {
+                const st = stars[(i * 6 + s) % stars.length];
+                ctx.fillRect(wx - ww * 0.4 + st.x * ww * 0.8, wy - wh * 0.4 + st.y * wh, st.s, st.s);
+              }
+            } else {
+              ctx.fillStyle = 'rgba(255,255,255,0.55)';
+              const cl = clouds[(i * 2) % clouds.length];
+              ctx.beginPath();
+              ctx.ellipse(wx - ww * 0.5 + cl.x * ww, wy + wh * 0.12, ww * 0.45, wh * 0.16, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            if (phase.storm) {
+              ctx.strokeStyle = 'rgba(186,230,253,0.65)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              for (let r = 0; r < 6; r++) {
+                const rd = raindrops[(i * 6 + r) % raindrops.length];
+                const rx = wx - ww * 0.5 + rd.x * ww;
+                const ry = wy - wh * 0.5 + rd.y * wh;
+                ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 8);
+              }
+              ctx.stroke();
+            }
+            ctx.restore();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(wx, wy, ww * 0.5, wh * 0.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Recessed Ceiling Mood Lighting & Overhead Bins
+        ctx.fillStyle = phase.mood;
+        ctx.beginPath();
+        ctx.moveTo(vx - W * 0.48, 0); ctx.lineTo(vx + W * 0.48, 0);
+        ctx.lineTo(vx + W * 0.12, vy); ctx.lineTo(vx - W * 0.12, vy);
+        ctx.closePath(); ctx.fill();
+
+        // Curved overhead luggage bin lines
+        ctx.strokeStyle = 'rgba(15,23,42,0.32)';
+        ctx.lineWidth = 2;
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(vx + side * W * 0.48, 12);
+          ctx.quadraticCurveTo(vx + side * W * 0.25, vy * 0.65, vx + side * W * 0.12, vy);
+          ctx.stroke();
+        }
+
+        // FASTEN SEATBELT amber illuminated sign
+        const sbLit = (turbState === 'warn' || turbState === 'jolt');
+        ctx.save();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(vx - 46, 10, 92, 20, 6);
+        ctx.fill();
+        ctx.strokeStyle = sbLit ? '#facc15' : '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = sbLit ? '#fde047' : '#64748b';
+        ctx.font = '900 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sbLit ? '⚡ FASTEN BELT' : 'SEATBELT', vx, 20);
+        ctx.restore();
+
+        // 4. Perspective Aisle Carpet & Floor Strip LEDs
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(vx - W * 0.08, vy); ctx.lineTo(vx + W * 0.08, vy);
+        ctx.lineTo(vx + W * 0.28, H); ctx.lineTo(vx - W * 0.28, H);
+        ctx.closePath(); ctx.fill();
+
+        const ledColor = (turbState === 'warn' || turbState === 'jolt' || obstacle) ? '#f59e0b' : '#38bdf8';
+        ctx.strokeStyle = ledColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(vx - W * 0.075, vy); ctx.lineTo(vx - W * 0.26, H);
+        ctx.moveTo(vx + W * 0.075, vy); ctx.lineTo(vx + W * 0.26, H);
+        ctx.stroke();
+
+        // 5. Render Rows (back to front)
+        hitBoxes = [];
+        for (let i = rows.length - 1; i >= 0; i--) {
+          drawRow(rows[i], i === 0 && !advancing, vx, vy);
+        }
+
+        // 6. Active Aisle Obstacle Hazard Box
+        if (obstacle) {
+          const s = clamp(1 - obstacle.z * 0.72, 0.25, 1.0);
+          const oy = vy + (H * 0.62 - vy) * s;
+          const bw = 96 * s, bh = 52 * s;
+          ctx.save();
+          ctx.translate(vx, oy);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 8);
+          ctx.fill(); ctx.stroke();
+          ctx.font = Math.round(28 * s) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(obstacle.em, 0, -4 * s);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 ' + Math.round(11 * s) + 'px sans-serif';
+          ctx.fillText('! 煞車 ' + obstacle.label, 0, bh * 0.34);
+          ctx.restore();
+        }
+
+        // 7. Compact Top-Right Row Radar Pill
+        drawRadar();
+
+        // 8. Foreground Aluminum Galley Trolley + Sloshing Milk Tea
+        drawTrolley(vx);
+
+        // 9. Flying Served Meal Tray Animation
+        if (flyHand) {
+          const u = flyHand.t;
+          const fx = flyHand.startX + (flyHand.endX - flyHand.startX) * u;
+          const fy = flyHand.startY + (flyHand.endY - flyHand.startY) * u - Math.sin(u * Math.PI) * 55;
+          ctx.font = Math.round(32 - u * 10) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ITEMS[flyHand.item].em, fx, fy);
+        }
+
+        // 10. Outer-Edge Floating Score Pops
+        for (const p of pops) {
+          ctx.save();
+          ctx.globalAlpha = clamp(p.life, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.font = '900 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawRow(row, isActive, vx, vy) {
+        const depth = clamp(row.z, -0.5, 3.5);
+        const s = 1 / (1 + depth * 1.15);
+        const y = vy + (H * 0.57 - vy) * s;
+
+        for (let idx = 0; idx < row.seats.length; idx++) {
+          const seat = row.seats[idx];
+          // Stagger window (A/F) and aisle (C/D) cleanly for narrow 375px screens
+          let xOff = 0, yOff = 0;
+          if (seat.slot === 'C') { xOff = -W * 0.24 * s; }
+          if (seat.slot === 'D') { xOff =  W * 0.24 * s; }
+          if (seat.slot === 'A') { xOff = -W * 0.41 * s; yOff = -16 * s; }
+          if (seat.slot === 'F') { xOff =  W * 0.41 * s; yOff = -16 * s; }
+
+          const sx = vx + xOff;
+          const sy = y + yOff;
+          seat.screenX = sx;
+          seat.screenY = sy;
+
+          const isTarget = isActive && idx === targetSeatIdx && !seat.served;
+
+          // Seat backrest
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.fillStyle = seat.isVip ? '#78350f' : '#1e3a5f';
+          ctx.strokeStyle = isTarget ? '#facc15' : '#475569';
+          ctx.lineWidth = isTarget ? 3 : 1.5;
+          ctx.beginPath();
+          ctx.roundRect(-24 * s, -22 * s, 48 * s, 52 * s, 10 * s);
+          ctx.fill(); ctx.stroke();
+
+          // Passenger avatar head
+          const bob = Math.sin(animT * 3 + seat.bobOffset) * 1.8 * s;
+          ctx.fillStyle = seat.angerFlash > 0 ? '#ef4444' : '#fde68a';
+          ctx.beginPath();
+          ctx.arc(0, -10 * s + bob, 13 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (seat.isVip) {
+            ctx.font = Math.round(13 * s) + 'px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('👑', 0, -24 * s + bob);
+          }
+
+          // Expressive eyes
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-5 * s, -12 * s + bob, 2.5 * s, 2.5 * s);
+          ctx.fillRect(2.5 * s, -12 * s + bob, 2.5 * s, 2.5 * s);
+
+          // Order badge pill above seat
+          if (!seat.served && seat.orders.length > 0) {
+            const ord = seat.orders[0];
+            const item = ITEMS[ord];
+            const bw = 46 * s, bh = 24 * s;
+            const by = -46 * s;
+
+            ctx.fillStyle = seat.hidden ? '#92400e' : item.dark;
+            ctx.strokeStyle = seat.hidden ? '#facc15' : item.color;
+            ctx.lineWidth = 2 * s;
+            ctx.beginPath();
+            ctx.roundRect(-bw * 0.5, by - bh * 0.5, bw, bh, 7 * s);
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#fff';
+            ctx.font = '900 ' + Math.round(12 * s) + 'px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(seat.hidden ? '?' : (item.em + item.label), 0, by);
+
+            // Second order indicator (drink)
+            if (seat.orders.length > 1) {
+              ctx.fillStyle = '#f59e0b';
+              ctx.beginPath();
+              ctx.arc(bw * 0.45, by - bh * 0.4, 6 * s, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Patience bar
+            const pct = clamp(seat.patience / seat.maxPatience, 0, 1);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-20 * s, 20 * s, 40 * s, 4.5 * s);
+            ctx.fillStyle = pct < 0.3 ? '#ef4444' : (pct < 0.6 ? '#f59e0b' : '#10b981');
+            ctx.fillRect(-20 * s, 20 * s, 40 * s * pct, 4.5 * s);
+          } else if (seat.served) {
+            ctx.font = Math.round(15 * s) + 'px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('✅', 0, -40 * s);
+          }
+
+          ctx.restore();
+
+          if (isActive && !seat.served) {
+            hitBoxes.push({ idx, x: sx - 32 * s, y: sy - 58 * s, w: 64 * s, h: 90 * s });
+          }
+        }
+      }
+
+      function drawRadar() {
+        const rx = W - 104, ry = 8, rw = 96, rh = 38;
+        ctx.save();
+        ctx.fillStyle = 'rgba(7,12,24,0.78)';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, 8);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '800 8px sans-serif';
+        ctx.fillText('NEXT ROWS', rx + 7, ry + 10);
+
+        for (let i = 0; i < Math.min(4, rows.length); i++) {
+          const r = rows[i];
+          const dx = rx + 14 + i * 21;
+          const dy = ry + 24;
+          const hasVip = r.seats.some(s => s.isVip && !s.served);
+          ctx.fillStyle = i === 0 ? '#38bdf8' : (hasVip ? '#facc15' : '#475569');
+          ctx.beginPath();
+          ctx.roundRect(dx - 7, dy - 7, 14, 14, 4);
+          ctx.fill();
+          ctx.fillStyle = '#090d14';
+          ctx.font = '900 8px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(r.num, dx, dy + 0.5);
+        }
+        ctx.restore();
+      }
+
+      function drawTrolley(vx) {
+        const ty = H - 56;
+        // Brushed aluminum galley cart
+        const tg = ctx.createLinearGradient(0, ty, 0, H);
+        tg.addColorStop(0, '#cbd5e1');
+        tg.addColorStop(0.22, '#94a3b8');
+        tg.addColorStop(1, '#334155');
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.roundRect(vx - 122, ty, 244, 66, 12);
+        ctx.fill();
+        ctx.strokeStyle = brakeOn ? '#ef4444' : '#475569';
+        ctx.lineWidth = brakeOn ? 3 : 2;
+        ctx.stroke();
+
+        // Stacked foil casserole trays matching live stock
+        const stacks = [
+          { x: vx - 82, cnt: stock.chicken, col: '#ef4444' },
+          { x: vx - 30, cnt: stock.pasta,   col: '#3b82f6' },
+          { x: vx + 22, cnt: stock.veg,     col: '#10b981' }
+        ];
+        for (const st of stacks) {
+          const layers = Math.min(4, Math.ceil(st.cnt / 2.5));
+          for (let l = 0; l < layers; l++) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(st.x - 16, ty + 20 - l * 5, 32, 4.5);
+            ctx.fillStyle = st.col;
+            ctx.fillRect(st.x - 14, ty + 20 - l * 5, 28, 1.8);
+          }
+        }
+
+        // Clear glass cup of HK Milk Tea (sloshing physics!)
+        const cx = vx + 80, cy = ty + 18;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = 'rgba(255,255,255,0.26)';
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-12, -16, 24, 30, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.clip();
+        ctx.save();
+        ctx.rotate(milkTilt);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-20, -4, 40, 26);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-20, -5, 40, 3);
+        ctx.restore();
+        ctx.restore();
+
+        if (milkSplash > 0) {
+          ctx.fillStyle = 'rgba(245,158,11,' + milkSplash + ')';
+          ctx.beginPath();
+          ctx.arc(cx - 10, cy - 18, 5, 0, Math.PI * 2);
+          ctx.arc(cx + 12, cy - 22, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      /* ================= 9. EVENTS & WIRING ================= */
+      canvas.addEventListener('pointerdown', e => {
+        if (mode !== 'play') return;
+        audio.unlock();
+        const r = canvas.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
+        for (const hb of hitBoxes) {
+          if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
+            targetSeatIdx = hb.idx;
+            audio.tone(540, 620, 0.04, 'sine', 0.03, 0);
+            break;
+          }
+        }
+      });
+
+      document.getElementById('btnChicken').addEventListener('click', () => serveItem('chicken'));
+      document.getElementById('btnPasta').addEventListener('click', () => serveItem('pasta'));
+      document.getElementById('btnVeg').addEventListener('click', () => serveItem('veg'));
+      document.getElementById('btnDrink').addEventListener('click', () => serveItem('drink'));
+      document.getElementById('askBtn').addEventListener('click', doAsk);
+      document.getElementById('restockBtn').addEventListener('click', doRestock);
+      document.getElementById('callBtn').addEventListener('click', doCallBell);
+
+      const lockBtn = document.getElementById('lockBtn');
+      lockBtn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        audio.unlock();
+        lockDownAt = performance.now();
+        lockHoldMode = false;
+        brakeOn = !brakeOn;
+        audio.brakeClick(brakeOn);
+        syncDeck();
+      });
+      lockBtn.addEventListener('pointerup', () => {
+        if (performance.now() - lockDownAt > 260 && brakeOn) {
+          brakeOn = false;
+          audio.brakeClick(false);
+          syncDeck();
+        }
+      });
+
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        document.getElementById('muteBtn').textContent = audio.muted ? '🔇' : '🔊';
+      });
+      document.getElementById('homeBtn').addEventListener('click', () => {
+        mode = 'start';
+        audio.updateHum(false, false);
+        document.getElementById('startBest').textContent = getBest().toLocaleString();
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('startModal').classList.remove('hidden');
+      });
+
+      document.querySelectorAll('.shift-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.shift-btn').forEach(b => b.classList.remove('sel'));
+          btn.classList.add('sel');
+          startPhaseChoice = parseInt(btn.dataset.phase, 10) || 1;
+        });
+      });
+
+      document.getElementById('startBtn').addEventListener('click', () => {
+        audio.unlock();
+        resetGame(startPhaseChoice);
+      });
+      document.getElementById('rRetryBtn').addEventListener('click', () => resetGame(startPhaseChoice));
+      document.getElementById('rMenuBtn').addEventListener('click', () => {
+        mode = 'start';
+        document.getElementById('startBest').textContent = getBest().toLocaleString();
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('startModal').classList.remove('hidden');
+      });
+
+      // Desktop keyboard support
+      window.addEventListener('keydown', e => {
+        if (mode !== 'play') return;
+        if (e.code === 'Digit1' || e.code === 'KeyQ') serveItem('chicken');
+        if (e.code === 'Digit2' || e.code === 'KeyW') serveItem('pasta');
+        if (e.code === 'Digit3' || e.code === 'KeyE') serveItem('veg');
+        if (e.code === 'Digit4' || e.code === 'KeyR') serveItem('drink');
+        if (e.code === 'Space') { e.preventDefault(); brakeOn = !brakeOn; audio.brakeClick(brakeOn); syncDeck(); }
+        if (e.code === 'KeyF') doAsk();
+        if (e.code === 'KeyS') doRestock();
+        if (e.code === 'KeyC') doCallBell();
+        if (e.code === 'ArrowLeft' && activeRow) { targetSeatIdx = (targetSeatIdx - 1 + activeRow.seats.length) % activeRow.seats.length; }
+        if (e.code === 'ArrowRight' && activeRow) { targetSeatIdx = (targetSeatIdx + 1) % activeRow.seats.length; }
+      });
+
+      /* ================= 10. RESIZE & MAIN LOOP ================= */
+      function resize() {
+        const r = stageEl.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) return;
+        W = r.width; H = r.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+      window.addEventListener('resize', resize);
+
+      function loop(ts) {
+        try {
+          if (!lastTs) lastTs = ts;
+          const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          if (!document.hidden) {
+            update(dt);
+            render();
+          }
+        } catch (e) {}
+        requestAnimationFrame(loop);
+      }
+
+      initBackdrop();
+      document.getElementById('startBest').textContent = getBest().toLocaleString();
+      rows = [generateRow(1), generateRow(2), generateRow(3)];
+      rows.forEach((r, i) => { r.z = 0.08 + i * 0.95; });
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

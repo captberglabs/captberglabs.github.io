@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>迷你空管 Mini ATC (專業進場版) - captberglabs</title>
+    <style>
+        /* =========================================================
+           全域樣式與深色現代 ATC 雷達美學
+           ========================================================= */
+        :root {
+            --bg-radar: #071019;
+            --hud-bg: rgba(9, 18, 30, 0.84);
+            --cyan: #38bdf8;
+            --amber: #fb923c;
+            --emerald: #34d399;
+            --danger: #f43f5e;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--bg-radar);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        .app-container {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* =========================================================
+           頂部精簡半透明 HUD
+           ========================================================= */
+        .hud {
+            position: absolute;
+            top: max(10px, env(safe-area-inset-top));
+            left: 10px;
+            right: 10px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 7px 10px;
+            background: var(--hud-bg);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 14px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .hud-scores {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1.08;
+        }
+
+        .stat-label {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 0.4px;
+        }
+
+        .stat-num {
+            font-size: 18px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-num.landed { color: var(--emerald); }
+        .stat-num.best { color: var(--amber); }
+
+        .hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hud-btn {
+            height: 34px;
+            min-width: 34px;
+            padding: 0 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: rgba(15, 23, 42, 0.88);
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .hud-btn:active {
+            transform: scale(0.92);
+        }
+
+        .hud-btn.fast {
+            background: rgba(251, 146, 60, 0.22);
+            border-color: rgba(251, 146, 60, 0.75);
+            color: #fdba74;
+        }
+
+        .hud-btn.muted {
+            opacity: 0.55;
+            border-color: rgba(244, 63, 94, 0.5);
+        }
+
+        /* =========================================================
+           頂部雷達即時提示條 (Align on Final / Established)
+           ========================================================= */
+        .radar-toast {
+            position: absolute;
+            top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+            left: 50%;
+            transform: translateX(-50%) translateY(-6px);
+            z-index: 18;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .radar-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .radar-toast.warn {
+            background: rgba(244, 63, 94, 0.22);
+            border: 1px solid rgba(244, 63, 94, 0.65);
+            color: #fecdd3;
+            box-shadow: 0 4px 16px rgba(244, 63, 94, 0.25);
+        }
+
+        .radar-toast.ok {
+            background: rgba(52, 211, 153, 0.2);
+            border: 1px solid rgba(52, 211, 153, 0.65);
+            color: #a7f3d0;
+            box-shadow: 0 4px 16px rgba(52, 211, 153, 0.22);
+        }
+
+        /* =========================================================
+           底部低調品牌浮水印
+           ========================================================= */
+        .footer-credit {
+            position: absolute;
+            bottom: max(6px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: rgba(148, 163, 184, 0.45);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* =========================================================
+           開始 / 說明 / 結算浮層
+           ========================================================= */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            background: rgba(4, 10, 18, 0.82);
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .radar-card {
+            width: 100%;
+            max-width: 360px;
+            background: linear-gradient(165deg, rgba(15, 28, 46, 0.97), rgba(7, 15, 26, 0.99));
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 22px;
+            padding: 22px 18px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72), 0 0 28px rgba(56, 189, 248, 0.12);
+            animation: cardPop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes cardPop {
+            from { transform: scale(0.93) translateY(10px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .pill {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--cyan);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            margin-bottom: 8px;
+        }
+
+        .pill.danger {
+            background: rgba(244, 63, 94, 0.16);
+            color: #fda4af;
+            border-color: rgba(244, 63, 94, 0.55);
+        }
+
+        .card-title {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #f8fafc, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-title.danger {
+            background: linear-gradient(90deg, #fecdd3, #f43f5e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .rules-box {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            text-align: left;
+            margin-bottom: 16px;
+        }
+
+        .rule-item {
+            background: rgba(7, 16, 25, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 13px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+
+        .rule-head {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            font-size: 13px;
+            margin-bottom: 3px;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, rgba(251, 191, 36, 0.18), rgba(245, 158, 11, 0.28));
+            border: 1px solid rgba(251, 191, 36, 0.55);
+            color: #fde047;
+            font-size: 14px;
+            font-weight: 900;
+            padding: 6px 14px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .summary-cell {
+            background: rgba(7, 16, 25, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 14px;
+            padding: 10px;
+        }
+
+        .summary-val {
+            font-size: 26px;
+            font-weight: 900;
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            color: #071019;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            box-shadow: 0 4px 0 #0369a1, 0 10px 24px rgba(2, 132, 199, 0.38);
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        .primary-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0369a1;
+        }
+
+        .sub-note {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 頂部 HUD -->
+        <header class="hud">
+            <div class="hud-scores">
+                <div class="stat">
+                    <span class="stat-label">已降落 LANDED</span>
+                    <span id="landedVal" class="stat-num landed">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">最高 BEST</span>
+                    <span id="bestVal" class="stat-num best">0</span>
+                </div>
+            </div>
+
+            <div class="hud-actions">
+                <button id="speedBtn" class="hud-btn" aria-label="切換速度" title="切換速度">1x</button>
+                <button id="soundBtn" class="hud-btn" aria-label="開關音效" title="開關音效">🔊</button>
+                <button id="helpBtn" class="hud-btn" aria-label="進場規則" title="進場規則">?</button>
+                <button id="resetBtn" class="hud-btn" aria-label="重新執勤" title="重新執勤">↻</button>
+            </div>
+        </header>
+
+        <!-- 即時雷達提示條 -->
+        <div id="radarToast" class="radar-toast warn">請於跑道頭前拉直進場 (ALIGN ON FINAL)</div>
+
+        <!-- 主雷達畫布 -->
+        <canvas id="radarCanvas"></canvas>
+
+        <!-- 底部品牌標誌 -->
+        <div class="footer-credit">captberglabs · Mini ATC</div>
+
+        <!-- 開始 / 進場規則浮層 -->
+        <div id="startOverlay" class="overlay">
+            <div class="radar-card">
+                <div class="pill">📡 專業進場版 · ILS FINAL</div>
+                <h1 class="card-title">迷你空管 Mini ATC</h1>
+
+                <div class="rules-box">
+                    <div class="rule-item">
+                        <div class="rule-head" style="color:#38bdf8;">
+                            <span class="dot" style="background:#38bdf8;"></span>
+                            <span class="dot" style="background:#fb923c;"></span>
+                            定翼機 (RWY 07R / RWY 13)
+                        </div>
+                        必須先引導至跑道頭延伸虛線區「拉直進場」對準跑道方向，系統鎖定 (<b>ESTABLISHED</b>) 後才會平穩降落。由跑道尾或側面切入會直接飛越！
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-head" style="color:#34d399;">
+                            <span class="dot" style="background:#34d399;"></span>
+                            直升機 (Helipad H)
+                        </div>
+                        可直接由任何 360° 角度飛入停機坪 <b>H</b> 懸停降落。
+                    </div>
+                </div>
+
+                <button id="startBtn" class="primary-btn">開始執勤</button>
+                <div class="sub-note">保持空中飛機安全間隔，避免觸發 TCAS 碰撞</div>
+            </div>
+        </div>
+
+        <!-- 遊戲結束浮層 -->
+        <div id="gameOverOverlay" class="overlay hidden">
+            <div class="radar-card">
+                <div class="pill danger">⚠️ TCAS COLLISION</div>
+                <h2 class="card-title danger">空中碰撞事故！</h2>
+                <div id="rankBadge" class="rank-badge">🛫 見習空管</div>
+
+                <div class="summary-grid">
+                    <div class="summary-cell">
+                        <span class="stat-label">今更降落</span>
+                        <div id="finalScore" class="summary-val" style="color:#34d399;">0</div>
+                    </div>
+                    <div class="summary-cell">
+                        <span class="stat-label">最高紀錄</span>
+                        <div id="finalBest" class="summary-val" style="color:#fb923c;">0</div>
+                    </div>
+                </div>
+
+                <button id="restartBtn" class="primary-btn">再執一更</button>
+                <div class="sub-note">captberglabs · Mini ATC</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================
+         * 迷你空管 Mini ATC (專業進場版) - captberglabs
+         * 核心特色：嚴格定翼機 ILS Final Approach 延伸中線對準鎖定
+         * =========================================================
+         */
+
+        const STORAGE_KEY = 'captberglabs_mini_atc_pro_best_v1';
+
+        // --- DOM 元素 ---
+        const canvas = document.getElementById('radarCanvas');
+        const ctx = canvas.getContext('2d');
+        const landedVal = document.getElementById('landedVal');
+        const bestVal = document.getElementById('bestVal');
+        const speedBtn = document.getElementById('speedBtn');
+        const soundBtn = document.getElementById('soundBtn');
+        const helpBtn = document.getElementById('helpBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const radarToast = document.getElementById('radarToast');
+
+        const startOverlay = document.getElementById('startOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const rankBadge = document.getElementById('rankBadge');
+        const finalScore = document.getElementById('finalScore');
+        const finalBest = document.getElementById('finalBest');
+
+        // --- 機種定義 ---
+        const AIRCRAFT_TYPES = {
+            jet:  { id: 'jet',  color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.55)', speed: 58, size: 13 },
+            prop: { id: 'prop', color: '#fb923c', glow: 'rgba(251, 146, 60, 0.55)', speed: 46, size: 11.5 },
+            heli: { id: 'heli', color: '#34d399', glow: 'rgba(52, 211, 153, 0.55)', speed: 36, size: 11 }
+        };
+
+        // --- Web Audio API 雷達與航電音效 ---
+        class ATCSound {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.lastTcasTime = 0;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            tone(f1, f2, dur, type = 'sine', vol = 0.09) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const now = this.ctx.currentTime;
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(f1, now);
+                    if (f2 !== f1) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+                    }
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + dur);
+                } catch (e) {}
+            }
+            ping() {
+                this.tone(1100, 1100, 0.05, 'sine', 0.04);
+            }
+            established() {
+                // 清脆 ILS Localizer 鎖定雙音
+                this.tone(784, 784, 0.07, 'sine', 0.11);
+                setTimeout(() => this.tone(1174.66, 1318.5, 0.13, 'sine', 0.11), 65);
+            }
+            touchdown() {
+                this.tone(523.25, 659.25, 0.1, 'triangle', 0.11);
+                setTimeout(() => this.tone(783.99, 1046.5, 0.16, 'triangle', 0.11), 80);
+            }
+            tcas() {
+                const now = performance.now();
+                if (now - this.lastTcasTime < 620) return;
+                this.lastTcasTime = now;
+                this.tone(980, 740, 0.13, 'square', 0.06);
+            }
+            crash() {
+                this.tone(220, 50, 0.45, 'sawtooth', 0.17);
+                setTimeout(() => this.tone(150, 38, 0.35, 'square', 0.11), 75);
+            }
+        }
+        const sfx = new ATCSound();
+
+        // --- 畫布與機場幾何 ---
+        let W = 390, H = 740, dpr = 1;
+        let unit = 390;
+        let scale = 1;
+        let airport = { runways: [], helipad: null };
+
+        // --- 遊戲狀態 ---
+        let gameState = 'START'; // 'START' | 'PLAYING' | 'PAUSED' | 'FREEZE' | 'GAMEOVER'
+        let score = 0;
+        let bestScore = 0;
+        try {
+            bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+        } catch (e) { bestScore = 0; }
+        bestVal.textContent = bestScore;
+
+        let speedMult = 1;
+        let lastTime = 0;
+        let clock = 0;
+        let sweepAngle = 0;
+        let freezeTimer = 0;
+        let toastTimer = null;
+        let lastWarnToastTime = 0;
+
+        let planes = [];
+        let warnings = [];
+        let popups = [];
+        let flashes = [];
+        let explosion = null;
+
+        let spawnTimer = 0.8;
+        let nextPlaneId = 1;
+
+        // 觸控拖曳狀態
+        let activePlane = null;
+        let activePointerId = null;
+
+        // =========================================================
+        // 響應式機場佈局（預留充足跑道頭前延伸中線空間）
+        // =========================================================
+        function computeAirportLayout() {
+            const cx = W / 2;
+            const cy = H * 0.53;
+            unit = Math.min(W, H - 90);
+            scale = Math.max(0.76, Math.min(1.32, unit / 390));
+
+            // 1. RWY 07R (青色客機): 航向 ~070° (-20°)，跑道頭在左下，延伸中線向左下方展開
+            const r07Angle = -20 * Math.PI / 180;
+            const r07Len = unit * 0.35;
+            const r07Cx = cx + unit * 0.13;
+            const r07Cy = cy + unit * 0.17;
+            const r07Start = {
+                x: r07Cx - Math.cos(r07Angle) * (r07Len / 2),
+                y: r07Cy - Math.sin(r07Angle) * (r07Len / 2)
+            };
+            const r07End = {
+                x: r07Cx + Math.cos(r07Angle) * (r07Len / 2),
+                y: r07Cy + Math.sin(r07Angle) * (r07Len / 2)
+            };
+
+            // 2. RWY 13 (橙色小型機): 航向 ~130° (+40°)，跑道頭在左上，延伸中線向左上方展開
+            const r13Angle = 40 * Math.PI / 180;
+            const r13Len = unit * 0.27;
+            const r13Cx = cx + unit * 0.02;
+            const r13Cy = cy - unit * 0.08;
+            const r13Start = {
+                x: r13Cx - Math.cos(r13Angle) * (r13Len / 2),
+                y: r13Cy - Math.sin(r13Angle) * (r13Len / 2)
+            };
+            const r13End = {
+                x: r13Cx + Math.cos(r13Angle) * (r13Len / 2),
+                y: r13Cy + Math.sin(r13Angle) * (r13Len / 2)
+            };
+
+            // 3. Helipad H (綠色直升機): 獨立位於右上方，遠離兩條跑道延伸中線
+            const helipad = {
+                id: 'H',
+                type: 'heli',
+                color: AIRCRAFT_TYPES.heli.color,
+                x: cx + unit * 0.28,
+                y: cy - unit * 0.25,
+                radius: 22 * scale,
+                highlight: 0
+            };
+
+            airport = {
+                runways: [
+                    {
+                        id: '07R',
+                        type: 'jet',
+                        label: '07R',
+                        color: AIRCRAFT_TYPES.jet.color,
+                        start: r07Start,
+                        end: r07End,
+                        angle: r07Angle,
+                        length: r07Len,
+                        width: 22 * scale,
+                        approachLen: 122 * scale, // 延伸中線長度
+                        highlight: 0
+                    },
+                    {
+                        id: '13',
+                        type: 'prop',
+                        label: '13',
+                        color: AIRCRAFT_TYPES.prop.color,
+                        start: r13Start,
+                        end: r13End,
+                        angle: r13Angle,
+                        length: r13Len,
+                        width: 18 * scale,
+                        approachLen: 112 * scale,
+                        highlight: 0
+                    }
+                ],
+                helipad
+            };
+        }
+
+        function resizeCanvas() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(W * dpr);
+            canvas.height = Math.floor(H * dpr);
+            computeAirportLayout();
+        }
+
+        // =========================================================
+        // 工具函式與提示條
+        // =========================================================
+        function dist(x1, y1, x2, y2) {
+            return Math.hypot(x2 - x1, y2 - y1);
+        }
+
+        function normalizeAngle(a) {
+            while (a > Math.PI) a -= Math.PI * 2;
+            while (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+
+        function toRunwayLocal(px, py, r) {
+            const dx = px - r.start.x;
+            const dy = py - r.start.y;
+            const c = Math.cos(r.angle);
+            const s = Math.sin(r.angle);
+            return {
+                x: dx * c + dy * s,     // 負值 = 跑道頭前方 (Final), 正值 = 跑道本體
+                y: -dx * s + dy * c     // 垂直於中線嘅偏移距離
+            };
+        }
+
+        function showToast(msg, kind = 'warn', duration = 1600) {
+            radarToast.textContent = msg;
+            radarToast.className = `radar-toast ${kind} show`;
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                radarToast.classList.remove('show');
+            }, duration);
+        }
+
+        // =========================================================
+        // 遊戲重置與流程控制
+        // =========================================================
+        function resetGame() {
+            planes = [];
+            warnings = [];
+            popups = [];
+            flashes = [];
+            explosion = null;
+            activePlane = null;
+            activePointerId = null;
+            score = 0;
+            spawnTimer = 0.6;
+            freezeTimer = 0;
+
+            landedVal.textContent = '0';
+            bestVal.textContent = bestScore;
+        }
+
+        function startGame() {
+            sfx.init();
+            if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                startOverlay.classList.add('hidden');
+                return;
+            }
+            resetGame();
+            gameState = 'PLAYING';
+            startOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            scheduleIncomingWarning('jet');
+        }
+
+        function getRankText(s) {
+            if (s >= 40) return '👑 啟德傳奇空管';
+            if (s >= 22) return '🏆 黃金 ILS 大師';
+            if (s >= 10) return '🎖️ 控制塔精英';
+            return '🛫 見習空管';
+        }
+
+        function triggerCollision(p1, p2) {
+            if (gameState !== 'PLAYING') return;
+            gameState = 'FREEZE';
+            freezeTimer = 1.05;
+            activePlane = null;
+            sfx.crash();
+
+            explosion = {
+                x: (p1.x + p2.x) / 2,
+                y: (p1.y + p2.y) / 2,
+                radius: 8,
+                maxRadius: 72 * scale,
+                alpha: 1
+            };
+
+            if (score > bestScore) {
+                bestScore = score;
+                try { localStorage.setItem(STORAGE_KEY, String(bestScore)); } catch (e) {}
+            }
+            bestVal.textContent = bestScore;
+        }
+
+        function showGameOver() {
+            gameState = 'GAMEOVER';
+            finalScore.textContent = score;
+            finalBest.textContent = bestScore;
+            rankBadge.textContent = getRankText(score);
+            gameOverOverlay.classList.remove('hidden');
+        }
+
+        // =========================================================
+        // 飛機生成與 2.5 秒邊緣預警
+        // =========================================================
+        function pickAircraftType() {
+            if (score < 2) return Math.random() < 0.6 ? 'jet' : 'prop';
+            const r = Math.random();
+            if (r < 0.45) return 'jet';
+            if (r < 0.78) return 'prop';
+            return 'heli';
+        }
+
+        function scheduleIncomingWarning(forcedType = null) {
+            const typeKey = forcedType || pickAircraftType();
+            const topSafe = 92;
+            const margin = 24;
+
+            let bestPos = null;
+            for (let attempt = 0; attempt < 8; attempt++) {
+                const side = Math.floor(Math.random() * 4);
+                let x, y;
+                if (side === 0) {
+                    x = margin + Math.random() * (W - margin * 2);
+                    y = topSafe;
+                } else if (side === 1) {
+                    x = W - margin;
+                    y = topSafe + Math.random() * (H - topSafe - margin);
+                } else if (side === 2) {
+                    x = margin + Math.random() * (W - margin * 2);
+                    y = H - margin;
+                } else {
+                    x = margin;
+                    y = topSafe + Math.random() * (H - topSafe - margin);
+                }
+
+                let safe = true;
+                for (const p of planes) {
+                    if (dist(x, y, p.x, p.y) < 115 * scale) { safe = false; break; }
+                }
+                for (const w of warnings) {
+                    if (dist(x, y, w.x, w.y) < 90 * scale) { safe = false; break; }
+                }
+                if (safe || attempt === 7) {
+                    bestPos = { x, y };
+                    break;
+                }
+            }
+
+            const targetX = W / 2 + (Math.random() - 0.5) * (W * 0.25);
+            const targetY = H / 2 + (Math.random() - 0.5) * (H * 0.22);
+            const angle = Math.atan2(targetY - bestPos.y, targetX - bestPos.x);
+
+            warnings.push({
+                type: typeKey,
+                x: bestPos.x,
+                y: bestPos.y,
+                angle,
+                timer: 2.5
+            });
+            sfx.ping();
+        }
+
+        function spawnPlaneFromWarning(w) {
+            const cfg = AIRCRAFT_TYPES[w.type];
+            planes.push({
+                id: nextPlaneId++,
+                type: w.type,
+                color: cfg.color,
+                glow: cfg.glow,
+                speed: cfg.speed * scale,
+                size: cfg.size * scale,
+                x: w.x,
+                y: w.y,
+                angle: w.angle,
+                path: [],
+                lockedTarget: null,
+                onFinal: false,
+                state: 'FLYING', // 'FLYING' | 'LANDING'
+                landProgress: 0,
+                scale: 1,
+                alpha: 1,
+                rotorAngle: 0,
+                inTcas: false
+            });
+        }
+
+        // =========================================================
+        // 嚴格進場判定（定翼機必須於跑道頭前漏斗區拉直對準）
+        // =========================================================
+        function evaluateApproachSnap(plane, px, py) {
+            // 1. 直升機：360 度任意角度進入 H 停機坪即鎖定
+            if (plane.type === 'heli') {
+                const pad = airport.helipad;
+                if (dist(px, py, pad.x, pad.y) <= pad.radius * 1.85) {
+                    return { status: 'LOCK', kind: 'helipad', target: pad };
+                }
+                return { status: 'NONE' };
+            }
+
+            // 2. 定翼機 (RWY 07R / RWY 13)
+            const r = airport.runways.find(rw => rw.type === plane.type);
+            if (!r) return { status: 'NONE' };
+
+            const local = toRunwayLocal(px, py, r);
+
+            // 計算最近拖曳方向向量（往前搵約 16~32px 嘅參考點，確保方向穩定）
+            let refX = plane.x, refY = plane.y;
+            for (let i = plane.path.length - 1; i >= 0; i--) {
+                const pt = plane.path[i];
+                if (dist(px, py, pt.x, pt.y) >= 16) {
+                    refX = pt.x;
+                    refY = pt.y;
+                    break;
+                }
+            }
+            const dragAngle = Math.atan2(py - refY, px - refX);
+            const headingError = Math.abs(normalizeAngle(dragAngle - r.angle));
+            const maxAlignRad = 42 * Math.PI / 180; // ±42° 進場對準容許範圍
+
+            // 檢查係咪喺跑道頭前方嘅 Final Approach Capture Funnel 內
+            // local.x 範圍: [-140*scale, -22*scale]
+            const minFinalX = -Math.max(135 * scale, r.approachLen + 18 * scale);
+            const maxFinalX = -20 * scale;
+            const funnelHalfW = 16 * scale + Math.max(0, -local.x) * 0.17;
+
+            if (local.x >= minFinalX && local.x <= maxFinalX && Math.abs(local.y) <= funnelHalfW) {
+                if (headingError <= maxAlignRad) {
+                    return { status: 'LOCK', kind: 'runway', target: r, localX: local.x };
+                } else {
+                    return { status: 'BAD_ALIGN' };
+                }
+            }
+
+            // 如果玩家直接拖去跑道本體或者跑道尾，明確提示「請於跑道頭前拉直進場」
+            if (local.x > maxFinalX && local.x <= r.length + 28 * scale && Math.abs(local.y) <= 28 * scale) {
+                return { status: 'BAD_ALIGN' };
+            }
+
+            return { status: 'NONE' };
+        }
+
+        function lockPlaneToTarget(plane, result) {
+            plane.lockedTarget = { kind: result.kind, target: result.target };
+            result.target.highlight = 1.0;
+            sfx.established();
+
+            if (result.kind === 'helipad') {
+                const pad = result.target;
+                plane.path.push({ x: pad.x, y: pad.y, isFinal: true });
+                popups.push({ x: pad.x, y: pad.y - 22 * scale, text: 'CLEARED H', color: pad.color, life: 1.0, maxLife: 1.0, small: true });
+            } else {
+                const r = result.target;
+                // 將航線平滑吸附到延伸中線 (Extended Centerline)，確保到達跑道頭前完全拉直
+                const startDistAhead = Math.max(46 * scale, Math.min(r.approachLen, -result.localX));
+                const interceptX = r.start.x - Math.cos(r.angle) * startDistAhead;
+                const interceptY = r.start.y - Math.sin(r.angle) * startDistAhead;
+
+                // 加入中段對準點 + 短五邊 (Short Final) 點 + 跑道頭 (Threshold)
+                plane.path.push({ x: interceptX, y: interceptY, isFinal: true });
+                if (startDistAhead > 68 * scale) {
+                    const shortFinalX = r.start.x - Math.cos(r.angle) * (36 * scale);
+                    const shortFinalY = r.start.y - Math.sin(r.angle) * (36 * scale);
+                    plane.path.push({ x: shortFinalX, y: shortFinalY, isFinal: true });
+                }
+                plane.path.push({ x: r.start.x, y: r.start.y, isFinal: true });
+
+                popups.push({
+                    x: r.start.x - Math.cos(r.angle) * (42 * scale),
+                    y: r.start.y - Math.sin(r.angle) * (42 * scale) - 14 * scale,
+                    text: `ESTABLISHED ${r.label}`,
+                    color: r.color,
+                    life: 1.15,
+                    maxLife: 1.15,
+                    small: true
+                });
+                showToast(`ESTABLISHED RWY ${r.label} · 鎖定進場`, 'ok', 1200);
+            }
+        }
+
+        // =========================================================
+        // 主遊戲物理與邏輯更新
+        // =========================================================
+        function update(rawDt) {
+            clock += rawDt;
+            sweepAngle = (sweepAngle + rawDt * 0.6) % (Math.PI * 2);
+
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const p = popups[i];
+                p.y -= 28 * rawDt;
+                p.life -= rawDt;
+                if (p.life <= 0) popups.splice(i, 1);
+            }
+            for (let i = flashes.length - 1; i >= 0; i--) {
+                const f = flashes[i];
+                f.r += 85 * rawDt;
+                f.life -= rawDt;
+                if (f.life <= 0) flashes.splice(i, 1);
+            }
+
+            if (gameState === 'FREEZE') {
+                if (explosion) {
+                    explosion.radius += (explosion.maxRadius - explosion.radius) * Math.min(1, rawDt * 8);
+                    explosion.alpha = Math.max(0, explosion.alpha - rawDt * 0.7);
+                }
+                freezeTimer -= rawDt;
+                if (freezeTimer <= 0) showGameOver();
+                return;
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            const dt = rawDt * speedMult;
+
+            for (const r of airport.runways) {
+                if (r.highlight > 0) r.highlight = Math.max(0, r.highlight - dt * 1.4);
+            }
+            if (airport.helipad.highlight > 0) {
+                airport.helipad.highlight = Math.max(0, airport.helipad.highlight - dt * 1.4);
+            }
+
+            // 1. 漸進難度生成
+            const maxConcurrent = Math.min(8, 2 + Math.floor(score / 4));
+            const baseInterval = Math.max(2.1, 4.8 - score * 0.08);
+            spawnTimer -= dt;
+            if (spawnTimer <= 0 && (planes.length + warnings.length) < maxConcurrent) {
+                scheduleIncomingWarning();
+                spawnTimer = baseInterval * (0.85 + Math.random() * 0.35);
+            }
+            if (planes.length === 0 && warnings.length === 0 && spawnTimer > 0.6) {
+                spawnTimer = 0.5;
+            }
+
+            // 2. 更新邊緣預警
+            for (let i = warnings.length - 1; i >= 0; i--) {
+                warnings[i].timer -= dt;
+                if (warnings[i].timer <= 0) {
+                    spawnPlaneFromWarning(warnings[i]);
+                    warnings.splice(i, 1);
+                }
+            }
+
+            // 3. 更新所有飛機
+            for (let i = planes.length - 1; i >= 0; i--) {
+                const p = planes[i];
+                p.inTcas = false;
+                if (p.type === 'heli') p.rotorAngle += dt * 16;
+
+                if (p.state === 'LANDING') {
+                    // 真實著陸滑行 / 直升機垂直下降
+                    p.landProgress += dt * 0.92;
+                    if (p.lockedTarget.kind === 'runway') {
+                        const r = p.lockedTarget.target;
+                        // 跑道上平穩減速滑行 (Rollout)
+                        const rolloutSpeed = p.speed * Math.max(0.22, 0.85 - p.landProgress * 0.65);
+                        p.x += Math.cos(r.angle) * rolloutSpeed * dt;
+                        p.y += Math.sin(r.angle) * rolloutSpeed * dt;
+                        const diff = normalizeAngle(r.angle - p.angle);
+                        p.angle += diff * Math.min(1, dt * 12);
+                    } else {
+                        const pad = p.lockedTarget.target;
+                        p.x += (pad.x - p.x) * Math.min(1, dt * 6);
+                        p.y += (pad.y - p.y) * Math.min(1, dt * 6);
+                    }
+
+                    p.scale = Math.max(0.54, 0.84 - p.landProgress * 0.3);
+                    p.alpha = Math.max(0, 1 - Math.max(0, p.landProgress - 0.55) * 2.25);
+
+                    if (p.landProgress >= 1) {
+                        score++;
+                        landedVal.textContent = score;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestVal.textContent = bestScore;
+                            try { localStorage.setItem(STORAGE_KEY, String(bestScore)); } catch (e) {}
+                        }
+                        sfx.touchdown();
+                        popups.push({ x: p.x, y: p.y - 10, text: '+1', color: p.color, life: 0.9, maxLife: 0.9, small: false });
+                        flashes.push({ x: p.x, y: p.y, r: 8, color: p.color, life: 0.45, maxLife: 0.45 });
+                        planes.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                // 飛行中：跟隨航點
+                if (p.path.length > 0) {
+                    const wp = p.path[0];
+                    if (wp.isFinal) p.onFinal = true;
+
+                    const d = dist(p.x, p.y, wp.x, wp.y);
+                    const desiredAngle = Math.atan2(wp.y - p.y, wp.x - p.x);
+                    const diff = normalizeAngle(desiredAngle - p.angle);
+                    const turnRate = p.type === 'heli' ? 7.2 : (p.onFinal ? 6.2 : 4.8);
+                    p.angle += Math.sign(diff) * Math.min(Math.abs(diff), turnRate * dt);
+
+                    // 進入 Final 後微微縮小模擬下滑道 (Glide Slope)
+                    if (p.onFinal && p.lockedTarget && p.lockedTarget.kind === 'runway') {
+                        const r = p.lockedTarget.target;
+                        const dThresh = dist(p.x, p.y, r.start.x, r.start.y);
+                        const descentRatio = Math.max(0, Math.min(1, 1 - dThresh / (r.approachLen * 1.1)));
+                        p.scale = 1 - descentRatio * 0.16;
+                    }
+
+                    if (d < 13 * scale) {
+                        p.path.shift();
+                        if (p.path.length === 0 && p.lockedTarget) {
+                            p.state = 'LANDING';
+                            p.landProgress = 0;
+                            if (activePlane === p) activePlane = null;
+                            continue;
+                        }
+                    }
+                } else {
+                    // 無航線時貼邊自動安全轉返空域中央
+                    const padTop = 86;
+                    const padSide = 22;
+                    if (p.x < padSide || p.x > W - padSide || p.y < padTop || p.y > H - padSide) {
+                        const toCenter = Math.atan2((H * 0.52) - p.y, (W / 2) - p.x);
+                        const diff = normalizeAngle(toCenter - p.angle);
+                        p.angle += Math.sign(diff) * Math.min(Math.abs(diff), 3.4 * dt);
+                    }
+                }
+
+                const currSpeed = p.onFinal ? p.speed * 0.88 : p.speed;
+                p.x += Math.cos(p.angle) * currSpeed * dt;
+                p.y += Math.sin(p.angle) * currSpeed * dt;
+            }
+
+            // 4. TCAS 空中防撞偵測（只計算空中 FLYING 狀態飛機，已著陸/滑行中不計）
+            const collisionDist = 21 * scale;
+            const tcasDist = 60 * scale;
+            let anyTcas = false;
+
+            for (let i = 0; i < planes.length; i++) {
+                const a = planes[i];
+                if (a.state !== 'FLYING') continue;
+
+                for (let j = i + 1; j < planes.length; j++) {
+                    const b = planes[j];
+                    if (b.state !== 'FLYING') continue;
+
+                    const d = dist(a.x, a.y, b.x, b.y);
+                    if (d < collisionDist) {
+                        triggerCollision(a, b);
+                        return;
+                    } else if (d < tcasDist) {
+                        a.inTcas = true;
+                        b.inTcas = true;
+                        anyTcas = true;
+                    }
+                }
+            }
+
+            if (anyTcas) sfx.tcas();
+        }
+
+        // =========================================================
+        // 雷達背景與機場 ILS 跑道繪圖
+        // =========================================================
+        function drawRadarBackground() {
+            ctx.fillStyle = '#071019';
+            ctx.fillRect(0, 0, W, H);
+
+            const cx = W / 2;
+            const cy = H * 0.53;
+            const maxR = Math.hypot(W, H) * 0.58;
+
+            // 微弱測距網格
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.04)';
+            ctx.lineWidth = 1;
+            const step = 44 * scale;
+            ctx.beginPath();
+            for (let x = cx % step; x < W; x += step) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, H);
+            }
+            for (let y = cy % step; y < H; y += step) {
+                ctx.moveTo(0, y); ctx.lineTo(W, y);
+            }
+            ctx.stroke();
+
+            // 同心測距圈
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.085)';
+            for (let r = unit * 0.22; r < maxR; r += unit * 0.22) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 緩慢旋轉掃描光束
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(sweepAngle);
+            const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, maxR);
+            grad.addColorStop(0, 'rgba(56, 189, 248, 0.13)');
+            grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, maxR, -0.3, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(maxR, 0);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawAirport() {
+            for (const r of airport.runways) {
+                const isDraggingMatch = activePlane && activePlane.type === r.type;
+                const glow = Math.max(r.highlight, isDraggingMatch ? 0.85 : 0);
+
+                ctx.save();
+                ctx.translate(r.start.x, r.start.y);
+                ctx.rotate(r.angle);
+
+                // --- 1. ILS Final Approach Capture Funnel (楔形進場漏斗區) ---
+                const fLen = r.approachLen;
+                const nearHalfW = 16 * scale;
+                const farHalfW = nearHalfW + fLen * 0.17;
+
+                const funnelGrad = ctx.createLinearGradient(-fLen, 0, 0, 0);
+                funnelGrad.addColorStop(0, `${r.color}04`);
+                funnelGrad.addColorStop(1, glow > 0 ? `${r.color}2e` : `${r.color}12`);
+
+                ctx.fillStyle = funnelGrad;
+                ctx.beginPath();
+                ctx.moveTo(-16 * scale, -nearHalfW);
+                ctx.lineTo(-fLen, -farHalfW);
+                ctx.lineTo(-fLen, farHalfW);
+                ctx.lineTo(-16 * scale, nearHalfW);
+                ctx.closePath();
+                ctx.fill();
+
+                // 漏斗兩側微弱邊界線
+                ctx.strokeStyle = glow > 0 ? `${r.color}66` : `${r.color}22`;
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 5]);
+                ctx.beginPath();
+                ctx.moveTo(-16 * scale, -nearHalfW); ctx.lineTo(-fLen, -farHalfW);
+                ctx.moveTo(-16 * scale, nearHalfW);  ctx.lineTo(-fLen, farHalfW);
+                ctx.stroke();
+
+                // --- 2. Extended Centerline (跑道頭延伸虛線) ---
+                ctx.strokeStyle = glow > 0 ? r.color : `${r.color}88`;
+                ctx.lineWidth = glow > 0 ? 2.2 : 1.4;
+                ctx.setLineDash([7 * scale, 6 * scale]);
+                ctx.beginPath();
+                ctx.moveTo(-fLen, 0);
+                ctx.lineTo(-4 * scale, 0);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // 動態進場方向箭嘴 (指向跑道頭)
+                const animOffset = (clock * 34 * scale) % (28 * scale);
+                ctx.strokeStyle = r.color;
+                ctx.lineWidth = glow > 0 ? 2.2 : 1.5;
+                for (let ax = -fLen + animOffset; ax < -16 * scale; ax += 28 * scale) {
+                    const fade = Math.max(0.15, Math.min(1, 1 - Math.abs(ax) / fLen));
+                    ctx.globalAlpha = fade * (glow > 0 ? 0.95 : 0.45);
+                    ctx.beginPath();
+                    ctx.moveTo(ax - 5 * scale, -5 * scale);
+                    ctx.lineTo(ax, 0);
+                    ctx.lineTo(ax - 5 * scale, 5 * scale);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+
+                // "FINAL" 細字標示
+                ctx.fillStyle = glow > 0 ? r.color : `${r.color}77`;
+                ctx.font = `800 ${Math.round(8.5 * scale)}px -apple-system, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('FINAL', -fLen * 0.58, -farHalfW * 0.55 - 4 * scale);
+
+                // --- 3. 跑道本體 ---
+                if (glow > 0) {
+                    ctx.shadowColor = r.color;
+                    ctx.shadowBlur = 16 * glow;
+                }
+                ctx.fillStyle = '#0e1b2d';
+                ctx.strokeStyle = glow > 0 ? r.color : `${r.color}99`;
+                ctx.lineWidth = glow > 0 ? 2.4 : 1.5;
+                ctx.beginPath();
+                ctx.roundRect(0, -r.width / 2, r.length, r.width, 3);
+                ctx.fill();
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // 跑道頭斑馬線 (Piano Keys / Threshold Bars)
+                ctx.fillStyle = '#f8fafc';
+                const barCount = 4;
+                for (let b = 0; b < barCount; b++) {
+                    const by = -r.width * 0.36 + (b / (barCount - 1)) * (r.width * 0.72);
+                    ctx.fillRect(3 * scale, by - 1.1, 8 * scale, 2.2);
+                }
+
+                // 跑道中線
+                ctx.strokeStyle = `${r.color}aa`;
+                ctx.lineWidth = 1.4;
+                ctx.setLineDash([7 * scale, 6 * scale]);
+                ctx.beginPath();
+                ctx.moveTo(28 * scale, 0);
+                ctx.lineTo(r.length - 10 * scale, 0);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // 跑道編號 (07R / 13)
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = `900 ${Math.round(9.5 * scale)}px -apple-system, sans-serif`;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(r.label, 14 * scale, 0);
+
+                ctx.restore();
+            }
+
+            // --- 4. 綠色直升機停機坪 H ---
+            const pad = airport.helipad;
+            const isHeliMatch = activePlane && activePlane.type === 'heli';
+            const padGlow = Math.max(pad.highlight, isHeliMatch ? 0.8 : 0);
+
+            ctx.save();
+            ctx.translate(pad.x, pad.y);
+            if (padGlow > 0) {
+                ctx.shadowColor = pad.color;
+                ctx.shadowBlur = 18 * padGlow;
+            }
+            ctx.fillStyle = '#0b211e';
+            ctx.strokeStyle = padGlow > 0 ? pad.color : `${pad.color}aa`;
+            ctx.lineWidth = padGlow > 0 ? 2.6 : 1.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, pad.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = `${pad.color}66`;
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, pad.radius - 4.5 * scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = pad.color;
+            ctx.font = `900 ${Math.round(16 * scale)}px -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('H', 0, 1);
+            ctx.restore();
+        }
+
+        function drawPaths() {
+            for (const p of planes) {
+                if (p.path.length === 0 || p.state === 'LANDING') continue;
+
+                ctx.save();
+                ctx.strokeStyle = p.color;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (p.lockedTarget) {
+                    ctx.lineWidth = 3;
+                    ctx.shadowColor = p.color;
+                    ctx.shadowBlur = 9;
+                    ctx.globalAlpha = 0.92;
+                } else {
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 6]);
+                    ctx.globalAlpha = 0.6;
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                for (const wp of p.path) {
+                    ctx.lineTo(wp.x, wp.y);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawAircraft(p) {
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.translate(p.x, p.y);
+
+            // TCAS 危險紅圈
+            if (p.inTcas && p.state === 'FLYING') {
+                const pulse = 0.55 + 0.45 * Math.sin(clock * 18);
+                ctx.save();
+                ctx.strokeStyle = `rgba(244, 63, 94, ${pulse})`;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                ctx.arc(0, 0, 26 * scale, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 拖曳選中光環
+            if (activePlane === p) {
+                ctx.strokeStyle = p.color;
+                ctx.globalAlpha = 0.55;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 23 * scale, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.globalAlpha = p.alpha;
+            }
+
+            ctx.rotate(p.angle);
+            ctx.scale(p.scale, p.scale);
+
+            const s = p.size;
+
+            // 定翼機進入 Final / 著陸時開啟白色著陸燈光束 (Landing Lights)
+            if ((p.onFinal || p.state === 'LANDING') && p.type !== 'heli') {
+                const beamGrad = ctx.createLinearGradient(s * 0.5, 0, s * 3.4, 0);
+                beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+                beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(s * 0.5, -s * 0.15);
+                ctx.lineTo(s * 3.4, -s * 0.85);
+                ctx.lineTo(s * 3.4, s * 0.85);
+                ctx.lineTo(s * 0.5, s * 0.15);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.shadowColor = p.glow;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = p.color;
+
+            if (p.type === 'jet') {
+                ctx.beginPath();
+                ctx.moveTo(s * 1.15, 0);
+                ctx.lineTo(s * 0.25, s * 0.22);
+                ctx.lineTo(-s * 0.25, s * 1.15);
+                ctx.lineTo(-s * 0.55, s * 1.05);
+                ctx.lineTo(-s * 0.25, s * 0.22);
+                ctx.lineTo(-s * 0.85, s * 0.16);
+                ctx.lineTo(-s * 1.1, s * 0.55);
+                ctx.lineTo(-s * 1.25, s * 0.45);
+                ctx.lineTo(-s * 1.05, 0);
+                ctx.lineTo(-s * 1.25, -s * 0.45);
+                ctx.lineTo(-s * 1.1, -s * 0.55);
+                ctx.lineTo(-s * 0.85, -s * 0.16);
+                ctx.lineTo(-s * 0.25, -s * 0.22);
+                ctx.lineTo(-s * 0.55, -s * 1.05);
+                ctx.lineTo(-s * 0.25, -s * 1.15);
+                ctx.lineTo(s * 0.25, -s * 0.22);
+                ctx.closePath();
+                ctx.fill();
+            } else if (p.type === 'prop') {
+                ctx.beginPath();
+                ctx.moveTo(s * 1.05, 0);
+                ctx.lineTo(s * 0.35, s * 0.2);
+                ctx.lineTo(s * 0.2, s * 1.05);
+                ctx.lineTo(-s * 0.18, s * 1.05);
+                ctx.lineTo(-s * 0.22, s * 0.18);
+                ctx.lineTo(-s * 0.85, s * 0.12);
+                ctx.lineTo(-s * 1.0, s * 0.45);
+                ctx.lineTo(-s * 1.12, s * 0.4);
+                ctx.lineTo(-s * 1.02, 0);
+                ctx.lineTo(-s * 1.12, -s * 0.4);
+                ctx.lineTo(-s * 1.0, -s * 0.45);
+                ctx.lineTo(-s * 0.85, -s * 0.12);
+                ctx.lineTo(-s * 0.22, -s * 0.18);
+                ctx.lineTo(-s * 0.18, -s * 1.05);
+                ctx.lineTo(s * 0.2, -s * 1.05);
+                ctx.lineTo(s * 0.35, -s * 0.2);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.ellipse(s * 0.15, 0, s * 0.65, s * 0.38, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillRect(-s * 1.05, -s * 0.1, s * 0.75, s * 0.2);
+                ctx.fillRect(-s * 1.08, -s * 0.32, s * 0.16, s * 0.64);
+                ctx.save();
+                ctx.rotate(p.rotorAngle);
+                ctx.strokeStyle = '#a7f3d0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-s * 1.05, 0); ctx.lineTo(s * 1.05, 0);
+                ctx.moveTo(0, -s * 1.05); ctx.lineTo(0, s * 1.05);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawWarnings() {
+            for (const w of warnings) {
+                const cfg = AIRCRAFT_TYPES[w.type];
+                const pulse = 0.45 + 0.55 * Math.sin(clock * 14);
+
+                ctx.save();
+                ctx.translate(w.x, w.y);
+                ctx.globalAlpha = pulse;
+
+                ctx.fillStyle = 'rgba(7, 16, 25, 0.88)';
+                ctx.strokeStyle = cfg.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 14 * scale, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = cfg.color;
+                ctx.font = `900 ${Math.round(14 * scale)}px -apple-system, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('!', 0, 1);
+
+                ctx.rotate(w.angle);
+                ctx.beginPath();
+                ctx.moveTo(22 * scale, 0);
+                ctx.lineTo(16 * scale, -4.5 * scale);
+                ctx.lineTo(16 * scale, 4.5 * scale);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawEffects() {
+            for (const f of flashes) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+                ctx.strokeStyle = f.color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            for (const pop of popups) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+                ctx.font = pop.small
+                    ? `900 ${Math.round(12 * scale)}px -apple-system, sans-serif`
+                    : `900 ${Math.round(18 * scale)}px -apple-system, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#071019';
+                ctx.fillText(pop.text, pop.x + 1.5, pop.y + 1.5);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+                ctx.restore();
+            }
+
+            if (explosion) {
+                ctx.save();
+                ctx.globalAlpha = explosion.alpha;
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(explosion.x, explosion.y, explosion.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
+                ctx.beginPath();
+                ctx.arc(explosion.x, explosion.y, explosion.radius * 0.62, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function render() {
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            drawRadarBackground();
+            drawAirport();
+            drawPaths();
+            for (const p of planes) drawAircraft(p);
+            drawWarnings();
+            drawEffects();
+
+            ctx.restore();
+        }
+
+        // =========================================================
+        // 主動畫迴圈
+        // =========================================================
+        function gameLoop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.04, (ts - lastTime) / 1000);
+            lastTime = ts;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // =========================================================
+        // 觸控與滑鼠畫線事件
+        // =========================================================
+        function getCanvasPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            e.preventDefault();
+            sfx.init();
+
+            const pt = getCanvasPoint(e);
+            const grabRadius = 46 * scale;
+
+            let closest = null;
+            let bestDist = grabRadius;
+            for (const p of planes) {
+                if (p.state !== 'FLYING') continue;
+                const d = dist(pt.x, pt.y, p.x, p.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    closest = p;
+                }
+            }
+
+            if (closest) {
+                activePlane = closest;
+                activePointerId = e.pointerId;
+                activePlane.path = [];
+                activePlane.lockedTarget = null;
+                activePlane.onFinal = false;
+                activePlane.scale = 1;
+                if (canvas.setPointerCapture) {
+                    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!activePlane || e.pointerId !== activePointerId || gameState !== 'PLAYING') return;
+            e.preventDefault();
+
+            if (activePlane.lockedTarget) return;
+
+            const pt = getCanvasPoint(e);
+            const lastPt = activePlane.path.length > 0
+                ? activePlane.path[activePlane.path.length - 1]
+                : { x: activePlane.x, y: activePlane.y };
+
+            if (dist(pt.x, pt.y, lastPt.x, lastPt.y) >= 10) {
+                const res = evaluateApproachSnap(activePlane, pt.x, pt.y);
+                if (res.status === 'LOCK') {
+                    lockPlaneToTarget(activePlane, res);
+                    return;
+                }
+
+                activePlane.path.push({ x: pt.x, y: pt.y, isFinal: false });
+
+                if (res.status === 'BAD_ALIGN') {
+                    const now = performance.now();
+                    if (now - lastWarnToastTime > 1500) {
+                        lastWarnToastTime = now;
+                        showToast('請於跑道頭前拉直進場 (ALIGN ON FINAL)', 'warn', 1500);
+                    }
+                }
+            }
+        });
+
+        function endDrag(e) {
+            if (e.pointerId === activePointerId) {
+                activePlane = null;
+                activePointerId = null;
+            }
+        }
+
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+
+        // HUD 按鈕
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        speedBtn.addEventListener('click', () => {
+            speedMult = speedMult === 1 ? 2 : 1;
+            speedBtn.textContent = `${speedMult}x`;
+            speedBtn.classList.toggle('fast', speedMult === 2);
+        });
+
+        soundBtn.addEventListener('click', () => {
+            sfx.muted = !sfx.muted;
+            soundBtn.textContent = sfx.muted ? '🔇' : '🔊';
+            soundBtn.classList.toggle('muted', sfx.muted);
+        });
+
+        helpBtn.addEventListener('click', () => {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                startBtn.textContent = '繼續執勤';
+                startOverlay.classList.remove('hidden');
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if (gameState === 'PLAYING' || gameState === 'PAUSED' || gameState === 'GAMEOVER') {
+                startBtn.textContent = '開始執勤';
+                gameState = 'START';
+                startGame();
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // =========================================================
+        // 啟動遊戲
+        // =========================================================
+        window.onload = function () {
+            resizeCanvas();
+            resetGame();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

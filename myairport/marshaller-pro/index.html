@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Marshaller Pro｜精準泊位指揮官</title>
+  <style>
+    :root {
+      --bg-deep: #060a12;
+      --bg-panel: #0c1322;
+      --amber: #f59e0b;
+      --amber-bright: #ffd52e;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --red: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-soft: rgba(148, 163, 184, 0.22);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 15%, #162033 0%, #05080f 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 嚴格非重疊 Flex Column 主容器 (100dvh) */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-deep);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        height: min(100vh, 920px);
+        height: min(100dvh, 920px);
+        border-radius: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    /* =========================================================
+       1. 頂部精簡 HUD (flex: 0 0 auto)
+       ========================================================= */
+    .hud-bar {
+      flex: 0 0 auto;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: calc(7px + var(--safe-top)) 9px 7px;
+      background: linear-gradient(180deg, rgba(6, 10, 18, 0.98) 0%, rgba(9, 14, 26, 0.95) 100%);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .hud-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .lv-pill {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(255, 213, 46, 0.18);
+      color: var(--amber-bright);
+      border: 1px solid rgba(255, 213, 46, 0.48);
+      white-space: nowrap;
+    }
+
+    .flight-txt {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .target-pill {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #11161c;
+      background: var(--amber-bright);
+      padding: 1px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      display: inline-block;
+      width: fit-content;
+      letter-spacing: 0.3px;
+    }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      min-width: 44px;
+    }
+
+    .metric-lbl {
+      font-size: 8px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .metric-val {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text-main);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* =========================================================
+       2. 獨立停機坪畫布區 (flex: 1 1 0, 100% 無遮擋)
+       ========================================================= */
+    .canvas-wrap {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background: #080d17;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .status-toast {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 213, 46, 0.6);
+      color: var(--amber-bright);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-toast.show { opacity: 1; }
+    .status-toast.danger {
+      background: rgba(127, 29, 29, 0.95);
+      border-color: #f87171;
+      color: #fee2e2;
+    }
+    .status-toast.ok {
+      background: rgba(6, 78, 59, 0.95);
+      border-color: #34d399;
+      color: #d1fae5;
+    }
+
+    /* =========================================================
+       3. 底部操作台 (flex: 0 0 auto, 絕不覆蓋畫布)
+       ========================================================= */
+    .control-deck {
+      flex: 0 0 auto;
+      z-index: 12;
+      background: linear-gradient(180deg, #0c1322 0%, #060a12 100%);
+      border-top: 1px solid rgba(255, 213, 46, 0.28);
+      padding: 7px 9px calc(8px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn-row-stop {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 7px;
+    }
+
+    .ctrl-btn {
+      position: relative;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.06s ease, background 0.12s ease, border-color 0.12s ease;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn.row-inline {
+      flex-direction: row;
+      gap: 5px;
+      min-height: 40px;
+      font-size: 12.5px;
+    }
+
+    .ctrl-btn .sub {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.35px;
+      margin-top: 2px;
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, #0e7490 0%, #155e75 100%);
+    }
+
+    .ctrl-btn.btn-flash {
+      border-color: rgba(255, 213, 46, 0.45);
+      color: #fde68a;
+    }
+
+    .ctrl-btn.btn-flash.alert {
+      background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+      border-color: #fef08a;
+      color: #fffbeb;
+      animation: glowAmber 0.85s infinite alternate;
+    }
+
+    @keyframes glowAmber {
+      from { box-shadow: 0 3px 0 #451a03, 0 0 6px rgba(251, 191, 36, 0.35); }
+      to   { box-shadow: 0 3px 0 #451a03, 0 0 16px rgba(251, 191, 36, 0.85); }
+    }
+
+    .ctrl-btn.btn-shield {
+      border-color: rgba(147, 197, 253, 0.45);
+      color: #dbeafe;
+    }
+
+    .ctrl-btn.btn-shield.pressed {
+      background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+      border-color: #bfdbfe;
+    }
+
+    .ctrl-btn.btn-slow {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: linear-gradient(180deg, #3b2a0e 0%, #201607 100%);
+      color: #fde68a;
+    }
+
+    .ctrl-btn.btn-stop {
+      border-color: rgba(248, 113, 113, 0.85);
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      color: #fff;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 3px 0 #450a0a, inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .ctrl-btn.btn-stop .sub { color: #fecaca; }
+
+    .ctrl-btn.btn-chocks {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      color: #022c22;
+      font-size: 14.5px;
+      grid-column: 1 / -1;
+      animation: glowGreen 0.85s infinite alternate;
+    }
+
+    .ctrl-btn.btn-chocks .sub { color: #064e3b; }
+
+    @keyframes glowGreen {
+      from { box-shadow: 0 3px 0 #022c22, 0 0 8px rgba(16, 185, 129, 0.45); }
+      to   { box-shadow: 0 3px 0 #022c22, 0 0 20px rgba(52, 211, 153, 0.9); }
+    }
+
+    .hidden { display: none !important; }
+
+    /* =========================================================
+       極簡主選單 (5x2 LV.1-LV.10)
+       ========================================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(14px + var(--safe-top)) 14px calc(14px + var(--safe-bottom));
+      background: rgba(5, 9, 17, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      overflow-y: auto;
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 213, 46, 0.38);
+      border-radius: 22px;
+      padding: 18px 15px 15px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+    }
+
+    .menu-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .brand-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--amber-bright);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .menu-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      background: linear-gradient(90deg, #ffd52e 0%, #ffffff 55%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+
+    .menu-sub {
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .lv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .lv-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      background: rgba(17, 24, 39, 0.94);
+      color: #f8fafc;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, border-color 0.14s ease;
+    }
+
+    .lv-btn:active { transform: scale(0.96); }
+    .lv-btn.selected {
+      border-color: var(--amber-bright);
+      box-shadow: 0 0 0 2px rgba(255, 213, 46, 0.3);
+      background: rgba(30, 41, 59, 0.98);
+    }
+
+    .lv-num { font-size: 14px; font-weight: 900; }
+    .lv-meta { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+    .lv-stars { font-size: 11px; letter-spacing: 1px; color: var(--amber-bright); }
+    .lv-best { font-size: 9.5px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .lv-easy   { border-left: 4px solid #10b981; }
+    .lv-mid    { border-left: 4px solid #f59e0b; }
+    .lv-hard   { border-left: 4px solid #f97316; }
+    .lv-expert { border-left: 4px solid #a855f7; }
+
+    .start-hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .start-btn {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffd52e 0%, #d97706 100%);
+      color: #060a12;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #92400e, 0 10px 24px rgba(245, 158, 11, 0.35);
+      touch-action: manipulation;
+    }
+
+    .start-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #92400e;
+    }
+
+    /* =========================================================
+       航空剪貼板泊位報告單
+       ========================================================= */
+    .report-card {
+      width: 100%;
+      max-width: 386px;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.8);
+      border-top: 10px solid #1e293b;
+    }
+
+    .report-header {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 12px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .r-kicker { font-size: 9px; font-weight: 800; letter-spacing: 1.4px; color: var(--amber-bright); }
+    .r-main { font-size: 16.5px; font-weight: 900; margin-top: 2px; }
+    .r-grade-wrap { text-align: right; }
+    .r-grade {
+      display: inline-block;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--amber-bright);
+      color: #0f172a;
+    }
+    .r-stars { font-size: 16px; letter-spacing: 1px; color: var(--amber-bright); margin-top: 2px; }
+
+    .report-body {
+      padding: 13px 14px 14px;
+      background-image: repeating-linear-gradient(
+        0deg, transparent, transparent 27px, rgba(148, 163, 184, 0.14) 28px
+      );
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+
+    .r-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    .r-cell .label { font-size: 10px; font-weight: 700; color: #64748b; }
+    .r-cell .val { font-size: 14px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .bonus-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .bonus-chip {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+    .bonus-chip.emerald {
+      background: #d1fae5;
+      color: #065f46;
+      border-color: #10b981;
+    }
+
+    .remark-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      font-weight: 600;
+      margin-bottom: 8px;
+      border-left: 4px solid #f59e0b;
+    }
+
+    .pilot-note {
+      font-size: 11px;
+      color: #991b1b;
+      background: #fee2e2;
+      border: 1px dashed #ef4444;
+      border-radius: 8px;
+      padding: 6px 9px;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .report-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 6px;
+      border-top: 2px dashed #94a3b8;
+      border-bottom: 2px dashed #94a3b8;
+      margin-bottom: 10px;
+    }
+    .report-score-row .lbl { font-size: 12px; font-weight: 800; color: #334155; }
+    .report-score-row .num { font-size: 22px; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums; }
+
+    .report-actions {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+
+    .r-btn {
+      padding: 11px 8px;
+      border-radius: 11px;
+      border: none;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .r-btn:active { transform: scale(0.97); }
+    .r-btn-primary { background: #f59e0b; color: #0f172a; }
+    .r-btn-secondary { background: #1e293b; color: #f8fafc; }
+    .r-btn-light { background: #e2e8f0; color: #1e293b; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. 頂部 HUD -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <button id="homeBtn" class="icon-btn" type="button" title="返主頁" aria-label="返主頁">☰</button>
+        <div class="hud-badges">
+          <div class="hud-top-row">
+            <span id="hudLv" class="lv-pill">LV.1</span>
+            <span id="hudFlight" class="flight-txt">CX842</span>
+          </div>
+          <span id="hudTarget" class="target-pill">目標線：A320</span>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-chip">
+          <span class="metric-lbl" id="hudWeatherLbl">天氣</span>
+          <span id="hudWeather" class="metric-val">☀️</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-lbl">距離</span>
+          <span id="hudDist" class="metric-val">--</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-lbl">偏離</span>
+          <span id="hudLat" class="metric-val">0.0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="muteBtn" class="icon-btn" type="button" title="開關音效" aria-label="開關音效">🔊</button>
+      </div>
+    </header>
+
+    <!-- 2. 獨立無遮擋停機坪畫布 -->
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="statusToast" class="status-toast">準備引導進位</div>
+    </div>
+
+    <!-- 3. 底部操作台 (永遠在畫布下方) -->
+    <footer class="control-deck">
+      <div class="btn-row-2">
+        <button id="btnFlash" class="ctrl-btn row-inline btn-flash" type="button">💡 閃棒熄燈</button>
+        <button id="btnShield" class="ctrl-btn row-inline btn-shield" type="button">✋ 按實遮眼</button>
+      </div>
+
+      <div class="btn-row-3">
+        <button id="btnLeft" class="ctrl-btn" type="button">
+          ← 左修
+          <span class="sub">LEFT</span>
+        </button>
+        <button id="btnAhead" class="ctrl-btn" type="button">
+          ↑ 前進
+          <span class="sub">AHEAD</span>
+        </button>
+        <button id="btnRight" class="ctrl-btn" type="button">
+          右修 →
+          <span class="sub">RIGHT</span>
+        </button>
+      </div>
+
+      <div class="btn-row-stop">
+        <button id="btnSlow" class="ctrl-btn btn-slow" type="button">
+          減慢
+          <span class="sub">SLOW</span>
+        </button>
+        <button id="btnStop" class="ctrl-btn btn-stop" type="button">
+          ✖ STOP
+          <span class="sub">CROSS WANDS</span>
+        </button>
+        <button id="btnChocks" class="ctrl-btn btn-chocks hidden" type="button">
+          🛞 頂輪胎 (SET CHOCKS)
+          <span class="sub">鎖定成績</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- 極簡主選單 -->
+    <div id="titleOverlay" class="overlay">
+      <div class="menu-card">
+        <div class="menu-head">
+          <div>
+            <div class="brand-tag">captberglabs</div>
+            <h1 class="menu-title">Marshaller Pro</h1>
+            <div class="menu-sub">精準泊位指揮官</div>
+          </div>
+          <button id="menuMuteBtn" class="icon-btn" type="button" title="開關音效" aria-label="開關音效">🔊</button>
+        </div>
+
+        <div id="lvGrid" class="lv-grid"></div>
+        <div class="start-hint">揀好級數，將前輪精準停喺目標機型黃線上</div>
+        <button id="startBtn" class="start-btn" type="button">開始執勤</button>
+      </div>
+    </div>
+
+    <!-- 泊位報告單 -->
+    <div id="reportOverlay" class="overlay hidden">
+      <div class="report-card">
+        <div class="report-header">
+          <div>
+            <div id="repKicker" class="r-kicker">APRON PARKING REPORT · LV.1</div>
+            <div id="repTitle" class="r-main">CX842 · A320 · BAY 24</div>
+          </div>
+          <div class="r-grade-wrap">
+            <div id="repGrade" class="r-grade">S</div>
+            <div id="repStars" class="r-stars">★★★</div>
+          </div>
+        </div>
+
+        <div class="report-body">
+          <div class="report-grid">
+            <div class="r-cell">
+              <div class="label">前後誤差</div>
+              <div id="repLongErr" class="val">0.00 m</div>
+            </div>
+            <div class="r-cell">
+              <div class="label">左右誤差</div>
+              <div id="repLatErr" class="val">0.00 m</div>
+            </div>
+            <div class="r-cell">
+              <div class="label">天氣 / 停機位</div>
+              <div id="repWeatherBay" class="val">日間 · BAY 24</div>
+            </div>
+            <div class="r-cell">
+              <div class="label">Taxi Light</div>
+              <div id="repLightState" class="val">已關閉</div>
+            </div>
+          </div>
+
+          <div id="repBonusWrap" class="bonus-wrap"></div>
+          <div id="repRemark" class="remark-box"></div>
+          <div id="repPilotNote" class="pilot-note hidden"></div>
+
+          <div class="report-score-row">
+            <span class="lbl">總分 SCORE</span>
+            <span id="repScore" class="num">0</span>
+          </div>
+
+          <div class="report-actions">
+            <button id="btnRetry" class="r-btn r-btn-secondary" type="button">重玩本級（新班次）</button>
+            <button id="btnNext" class="r-btn r-btn-primary" type="button">下一級</button>
+          </div>
+          <button id="btnSelectLv" class="r-btn r-btn-light" type="button">返主頁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. 安全 LocalStorage 儲存 (附記憶體後備，絕不報錯)
+         ===================================================================== */
+      const STORAGE_KEY = 'marshaller_pro_captberglabs_v2';
+      let memProgress = {};
+
+      function loadProgress() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') memProgress = parsed;
+          }
+        } catch (e) {}
+        return memProgress;
+      }
+
+      function saveProgress(lv, stars, score) {
+        const key = String(lv);
+        const prev = memProgress[key] || { stars: 0, best: 0 };
+        memProgress[key] = {
+          stars: Math.max(prev.stars || 0, stars),
+          best: Math.max(prev.best || 0, score)
+        };
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memProgress));
+        } catch (e) {}
+      }
+
+      /* =====================================================================
+         2. 機型與停機線座標 (由遠至近: B777 -> A350 -> B738 -> A320)
+            保證喺任何手機直度畫面都喺 56%–83% 安全帶內，間隔寬闊唔重疊
+         ===================================================================== */
+      const STOP_BAR_Z = {
+        B777: 11.4,
+        A350: 8.1,
+        B738: 5.0,
+        A320: 2.0
+      };
+
+      const AIRCRAFT = {
+        A320: {
+          code: 'A320',
+          wingspan: 35.8,
+          fuselageW: 3.95,
+          engineOffset: 5.6,
+          engineR: 1.05,
+          stopBarDist: STOP_BAR_Z.A320,
+          decelStop: 1.72,
+          decelSlow: 0.78,
+          baseLag: 0.30,
+          baseSpeed: 2.28,
+          turnPower: 1.55,
+          wingLimit: 2.75,
+          sharklet: true
+        },
+        B738: {
+          code: 'B738',
+          wingspan: 35.8,
+          fuselageW: 3.76,
+          engineOffset: 5.2,
+          engineR: 0.98,
+          stopBarDist: STOP_BAR_Z.B738,
+          decelStop: 1.50,
+          decelSlow: 0.68,
+          baseLag: 0.38,
+          baseSpeed: 2.45,
+          turnPower: 1.38,
+          wingLimit: 2.55,
+          sharklet: true
+        },
+        A350: {
+          code: 'A350',
+          wingspan: 64.7,
+          fuselageW: 5.96,
+          engineOffset: 9.6,
+          engineR: 1.62,
+          stopBarDist: STOP_BAR_Z.A350,
+          decelStop: 1.22,
+          decelSlow: 0.54,
+          baseLag: 0.50,
+          baseSpeed: 2.66,
+          turnPower: 1.15,
+          wingLimit: 2.30,
+          sharklet: true
+        },
+        B777: {
+          code: 'B777',
+          wingspan: 64.8,
+          fuselageW: 6.2,
+          engineOffset: 10.4,
+          engineR: 1.88,
+          stopBarDist: STOP_BAR_Z.B777,
+          decelStop: 1.02,
+          decelSlow: 0.44,
+          baseLag: 0.62,
+          baseSpeed: 2.86,
+          turnPower: 0.98,
+          wingLimit: 2.05,
+          sharklet: false
+        }
+      };
+
+      // 由遠至近繪製順序，確保透視層次正確
+      const STOP_BARS = ['B777', 'A350', 'B738', 'A320'].map(code => ({
+        code: code,
+        dist: STOP_BAR_Z[code]
+      }));
+
+      const LIVERIES = [
+        { code: 'CX842', body: '#f1f5f9', belly: '#cbd5e1', accent: '#0d9488' },
+        { code: 'HX604', body: '#f8fafc', belly: '#cbd5e1', accent: '#dc2626' },
+        { code: 'UO512', body: '#f8fafc', belly: '#cbd5e1', accent: '#7c3aed' },
+        { code: 'SQ891', body: '#f1f5f9', belly: '#cbd5e1', accent: '#1d4ed8' },
+        { code: 'JL029', body: '#f8fafc', belly: '#cbd5e1', accent: '#e11d48' },
+        { code: 'BR868', body: '#f8fafc', belly: '#cbd5e1', accent: '#059669' },
+        { code: 'NH811', body: '#f1f5f9', belly: '#cbd5e1', accent: '#0284c7' },
+        { code: 'QR816', body: '#f8fafc', belly: '#cbd5e1', accent: '#831843' },
+        { code: 'EK384', body: '#f8fafc', belly: '#cbd5e1', accent: '#b91c1c' },
+        { code: 'TG600', body: '#f8fafc', belly: '#cbd5e1', accent: '#6d28d9' },
+        { code: 'BA027', body: '#f8fafc', belly: '#cbd5e1', accent: '#1e3a8a' },
+        { code: 'LH797', body: '#e2e8f0', belly: '#94a3b8', accent: '#ca8a04' }
+      ];
+
+      const BAYS = ['BAY 21', 'BAY 24', 'BAY 28', 'BAY 33', 'BAY 42', 'BAY 48', 'BAY 55', 'BAY 62', 'BAY 68'];
+
+      const WEATHER_META = {
+        day:   { icon: '☀️', label: '日間' },
+        dusk:  { icon: '🌇', label: '黃昏' },
+        night: { icon: '🌙', label: '夜晚' },
+        fog:   { icon: '🌫️', label: '大霧' },
+        rain:  { icon: '🌧️', label: '暴雨' }
+      };
+
+      const QUIRKS = [
+        { id: 'normal',    label: '標準機師' },
+        { id: 'impatient', label: '急躁機長' },
+        { id: 'slowlag',   label: '反應慢半拍' },
+        { id: 'drifter',   label: '輕微飄偏' },
+        { id: 'throttle',  label: '手滑踩油' }
+      ];
+
+      const PILOT_APOLOGIES = [
+        'Oh sh*t, lights!',
+        'Sorry boss, nose light!',
+        'Oops! Forgot taxi!'
+      ];
+
+      /* =====================================================================
+         3. Web Audio 合成音效 (手勢解鎖 + 全 safe try/catch)
+         ===================================================================== */
+      class SafeAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.ready = false;
+          this.osc1 = null;
+          this.osc2 = null;
+          this.gain = null;
+        }
+
+        unlock() {
+          try {
+            if (this.ready && this.ctx) {
+              if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+              return;
+            }
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            this.osc1 = this.ctx.createOscillator();
+            this.osc2 = this.ctx.createOscillator();
+            this.osc1.type = 'sawtooth';
+            this.osc2.type = 'triangle';
+            this.osc1.frequency.value = 50;
+            this.osc2.frequency.value = 100;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 170;
+
+            this.gain = this.ctx.createGain();
+            this.gain.gain.value = 0.0001;
+
+            this.osc1.connect(filter);
+            this.osc2.connect(filter);
+            filter.connect(this.gain);
+            this.gain.connect(this.ctx.destination);
+            this.osc1.start();
+            this.osc2.start();
+            this.ready = true;
+          } catch (e) {}
+        }
+
+        setMuted(m) {
+          this.muted = m;
+          try {
+            if (this.muted && this.gain && this.ctx) {
+              this.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06);
+            }
+          } catch (e) {}
+        }
+
+        updateEngine(active, speed, dist, sizeFactor) {
+          try {
+            if (!this.ready || !this.ctx || !this.gain) return;
+            const now = this.ctx.currentTime;
+            if (this.muted || !active) {
+              this.gain.gain.setTargetAtTime(0.0001, now, 0.1);
+              return;
+            }
+            const prox = Math.max(0.18, Math.min(1, 1 - dist / 34));
+            const vol = Math.min(0.1, (0.018 + speed * 0.018) * prox * sizeFactor);
+            const freq = (42 + speed * 7.5) * (1.12 - sizeFactor * 0.2);
+            this.gain.gain.setTargetAtTime(vol, now, 0.08);
+            this.osc1.frequency.setTargetAtTime(freq, now, 0.08);
+            this.osc2.frequency.setTargetAtTime(freq * 2.01, now, 0.08);
+          } catch (e) {}
+        }
+
+        beep(freq, dur, type, vol) {
+          try {
+            if (this.muted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type || 'triangle';
+            osc.frequency.setValueAtTime(freq || 520, now);
+            g.gain.setValueAtTime(vol || 0.06, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + (dur || 0.05));
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + (dur || 0.05) + 0.02);
+          } catch (e) {}
+        }
+
+        flashBeep() {
+          this.beep(880, 0.05, 'triangle', 0.07);
+          setTimeout(() => this.beep(1160, 0.05, 'triangle', 0.07), 70);
+        }
+
+        relayClick() {
+          try {
+            if (this.muted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(1400, now);
+            osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
+            g.gain.setValueAtTime(0.09, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.05);
+          } catch (e) {}
+        }
+
+        chocksThud() {
+          try {
+            if (this.muted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+            g.gain.setValueAtTime(0.16, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } catch (e) {}
+        }
+
+        whistle() {
+          try {
+            if (this.muted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1920, now);
+            osc.frequency.linearRampToValueAtTime(2380, now + 0.09);
+            osc.frequency.linearRampToValueAtTime(1820, now + 0.2);
+            g.gain.setValueAtTime(0.05, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          } catch (e) {}
+        }
+
+        celebrate() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            setTimeout(() => this.beep(f, 0.2, 'triangle', 0.08), i * 75);
+          });
+        }
+
+        buzzer() {
+          try {
+            if (this.muted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.linearRampToValueAtTime(110, now + 0.36);
+            g.gain.setValueAtTime(0.08, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.4);
+          } catch (e) {}
+        }
+      }
+
+      const audio = new SafeAudio();
+
+      /* =====================================================================
+         4. DOM 參照與狀態
+         ===================================================================== */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrap = document.getElementById('canvasWrap');
+
+      const hudLv = document.getElementById('hudLv');
+      const hudFlight = document.getElementById('hudFlight');
+      const hudTarget = document.getElementById('hudTarget');
+      const hudWeather = document.getElementById('hudWeather');
+      const hudDist = document.getElementById('hudDist');
+      const hudLat = document.getElementById('hudLat');
+      const statusToast = document.getElementById('statusToast');
+
+      const titleOverlay = document.getElementById('titleOverlay');
+      const reportOverlay = document.getElementById('reportOverlay');
+      const lvGrid = document.getElementById('lvGrid');
+      const startBtn = document.getElementById('startBtn');
+      const homeBtn = document.getElementById('homeBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const menuMuteBtn = document.getElementById('menuMuteBtn');
+
+      const btnFlash = document.getElementById('btnFlash');
+      const btnShield = document.getElementById('btnShield');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnAhead = document.getElementById('btnAhead');
+      const btnRight = document.getElementById('btnRight');
+      const btnSlow = document.getElementById('btnSlow');
+      const btnStop = document.getElementById('btnStop');
+      const btnChocks = document.getElementById('btnChocks');
+
+      let cw = 390;
+      let ch = 500;
+      let dpr = 1;
+
+      let selectedLv = 1;
+      let gameState = 'menu'; // menu | playing | report
+      let animTime = 0;
+      let lastTs = 0;
+      let toastTimer = null;
+
+      const rainDrops = Array.from({ length: 72 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        len: 14 + Math.random() * 16,
+        spd: 1.3 + Math.random() * 0.9
+      }));
+      const stars = Array.from({ length: 40 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.34,
+        r: 0.7 + Math.random() * 1.2,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      let run = {
+        lv: 1,
+        spec: AIRCRAFT.A320,
+        livery: LIVERIES[0],
+        bay: 'BAY 24',
+        weather: 'day',
+        quirk: QUIRKS[0],
+        dist: 26,
+        speed: 2.28,
+        targetSpeed: 2.28,
+        lat: 0,
+        driftBase: 0,
+        noseAngle: 0,
+        fanAngle: 0,
+        activeCmd: 'AHEAD',
+        pendingCmd: null,
+        pendingTimer: 0,
+        reactionLag: 0.3,
+        taxiLightOn: false,
+        turnoffOn: false,
+        hadLightStart: false,
+        lightTurnedOff: false,
+        flashCount: 0,
+        lightOffTimer: -1,
+        throttleBumped: false,
+        bumpDist: 10,
+        speech: '',
+        speechTimer: 0,
+        shieldAmt: 0,
+        stopped: false,
+        whistleCd: 0,
+        wingLimit: 2.7,
+        neighborGap: 11.2,
+        cartSide: 1,
+        showDistHint: true
+      };
+
+      const held = {
+        left: false,
+        right: false,
+        ahead: false,
+        slow: false,
+        shield: false
+      };
+
+      /* =====================================================================
+         5. 工具函式
+         ===================================================================== */
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function showToast(msg, kind, dur) {
+        statusToast.textContent = msg;
+        statusToast.className = 'status-toast show' + (kind === 'danger' ? ' danger' : kind === 'ok' ? ' ok' : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          statusToast.classList.remove('show');
+        }, dur || 1800);
+      }
+
+      function syncMuteButtons() {
+        const icon = audio.muted ? '🔇' : '🔊';
+        muteBtn.textContent = icon;
+        menuMuteBtn.textContent = icon;
+      }
+
+      function toggleMute() {
+        audio.unlock();
+        audio.setMuted(!audio.muted);
+        syncMuteButtons();
+      }
+
+      function renderLevelGrid() {
+        const prog = loadProgress();
+        lvGrid.innerHTML = '';
+        for (let lv = 1; lv <= 10; lv++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const band = lv <= 3 ? 'lv-easy' : lv <= 6 ? 'lv-mid' : lv <= 8 ? 'lv-hard' : 'lv-expert';
+          btn.className = 'lv-btn ' + band + (lv === selectedLv ? ' selected' : '');
+          const p = prog[String(lv)] || { stars: 0, best: 0 };
+          const starStr = '★'.repeat(p.stars) + '☆'.repeat(3 - p.stars);
+          const bestStr = p.best > 0 ? p.best + ' 分' : '--';
+          btn.innerHTML =
+            '<span class="lv-num">LV.' + lv + '</span>' +
+            '<span class="lv-meta">' +
+              '<span class="lv-stars">' + starStr + '</span>' +
+              '<span class="lv-best">' + bestStr + '</span>' +
+            '</span>';
+          btn.addEventListener('click', () => {
+            audio.unlock();
+            audio.beep(600, 0.04, 'triangle', 0.05);
+            selectedLv = lv;
+            renderLevelGrid();
+          });
+          lvGrid.appendChild(btn);
+        }
+      }
+
+      /* =====================================================================
+         6. 隨機生成關卡 (LV.1 突出 A320 以便即時測試)
+         ===================================================================== */
+      function startLevel(lv) {
+        selectedLv = Math.max(1, Math.min(10, lv));
+
+        let acPool;
+        if (lv === 1) acPool = ['A320', 'A320', 'A320', 'B738', 'A350', 'B777'];
+        else if (lv <= 3) acPool = ['A320', 'A320', 'B738', 'A350'];
+        else if (lv <= 6) acPool = ['A320', 'B738', 'A350', 'B777'];
+        else acPool = ['B738', 'A350', 'A350', 'B777', 'B777'];
+        const spec = AIRCRAFT[pick(acPool)];
+
+        const livery = pick(LIVERIES);
+        const bay = pick(BAYS);
+
+        let weatherPool;
+        if (lv === 1) weatherPool = ['day', 'day', 'dusk'];
+        else if (lv <= 3) weatherPool = ['day', 'dusk', 'night'];
+        else if (lv <= 6) weatherPool = ['dusk', 'night', 'fog', 'rain'];
+        else weatherPool = ['night', 'fog', 'rain', 'rain'];
+        const weather = pick(weatherPool);
+
+        let quirk = QUIRKS[0];
+        if (lv >= 2 && Math.random() < (0.35 + lv * 0.06)) {
+          quirk = pick(QUIRKS.slice(1));
+        }
+
+        // Taxi Light Flashbang (LV.2 起出現)
+        const lightProb = lv === 1 ? 0 : Math.min(0.95, 0.22 + (lv - 2) * 0.1);
+        const taxiLightOn = Math.random() < lightProb;
+        const turnoffOn = taxiLightOn && lv >= 8 && Math.random() < 0.72;
+
+        const speedMult = (quirk.id === 'impatient' ? 1.24 : 1.0) * (1 + (lv - 1) * 0.025);
+        const lagMult = (quirk.id === 'slowlag' ? 1.45 : 1.0) * (1 + (lv - 1) * 0.022);
+        const initDriftDir = Math.random() < 0.5 ? -1 : 1;
+        const initLat = lv === 1 ? 0 : initDriftDir * (0.22 + Math.random() * (0.32 + lv * 0.06));
+        const driftMag = lv === 1 ? 0 : (quirk.id === 'drifter' ? 0.34 : 0.11) + lv * 0.022;
+
+        run = {
+          lv: lv,
+          spec: spec,
+          livery: livery,
+          bay: bay,
+          weather: weather,
+          quirk: quirk,
+          dist: spec.stopBarDist + 16 + Math.random() * 4,
+          speed: spec.baseSpeed * speedMult,
+          targetSpeed: spec.baseSpeed * speedMult,
+          lat: initLat,
+          driftBase: initDriftDir * driftMag,
+          noseAngle: 0,
+          fanAngle: 0,
+          activeCmd: 'AHEAD',
+          pendingCmd: null,
+          pendingTimer: 0,
+          reactionLag: Math.min(0.75, spec.baseLag * lagMult),
+          taxiLightOn: taxiLightOn,
+          turnoffOn: turnoffOn,
+          hadLightStart: taxiLightOn,
+          lightTurnedOff: false,
+          flashCount: 0,
+          lightOffTimer: -1,
+          throttleBumped: false,
+          bumpDist: spec.stopBarDist + 6 + Math.random() * 6,
+          speech: '',
+          speechTimer: 0,
+          shieldAmt: 0,
+          stopped: false,
+          whistleCd: 0,
+          wingLimit: Math.max(1.8, spec.wingLimit - (lv - 1) * 0.05),
+          neighborGap: Math.max(8.4, 12.2 - lv * 0.32),
+          cartSide: Math.random() < 0.5 ? -1 : 1,
+          showDistHint: lv <= 3
+        };
+
+        held.left = held.right = held.ahead = held.slow = held.shield = false;
+        hudLv.textContent = 'LV.' + lv;
+        hudFlight.textContent = livery.code;
+        hudTarget.textContent = '目標線：' + spec.code;
+        hudWeather.textContent = WEATHER_META[weather].icon;
+        hudDist.textContent = run.showDistHint ? (run.dist - spec.stopBarDist).toFixed(1) + 'm' : '--';
+        hudLat.textContent = '0.0';
+
+        btnSlow.classList.remove('hidden');
+        btnStop.classList.remove('hidden');
+        btnChocks.classList.add('hidden');
+        btnFlash.classList.toggle('alert', run.taxiLightOn);
+
+        titleOverlay.classList.add('hidden');
+        reportOverlay.classList.add('hidden');
+        gameState = 'playing';
+
+        if (run.taxiLightOn) {
+          showToast('⚠️ 強光！機師忘熄 Taxi Light', 'danger', 2400);
+        } else {
+          showToast('目標停機線：' + spec.code + '（' + bay + '）', 'info', 2000);
+        }
+      }
+
+      /* =====================================================================
+         7. 指揮控制綁定
+         ===================================================================== */
+      function issueCmd(cmd) {
+        if (gameState !== 'playing') return;
+        audio.unlock();
+
+        if (cmd === 'CHOCKS') {
+          if (run.stopped || Math.abs(run.speed) <= 0.25) {
+            run.activeCmd = 'CHOCKS';
+            run.speed = 0;
+            audio.chocksThud();
+            finishRun('normal');
+          }
+          return;
+        }
+
+        if (cmd === 'FLASH') {
+          run.activeCmd = 'FLASH';
+          audio.flashBeep();
+          if (run.taxiLightOn) {
+            run.flashCount++;
+            if (run.lightOffTimer < 0) {
+              if (run.lv >= 8 && run.flashCount === 1 && Math.random() < 0.45) {
+                run.speech = 'Hah?';
+                run.speechTimer = 1.0;
+                showToast('機師未醒！再閃多下！', 'danger', 1300);
+              } else {
+                run.lightOffTimer = 1.0 + Math.random() * 1.0;
+                showToast('閃棒提醒熄燈中…', 'info', 1200);
+              }
+            }
+          }
+          return;
+        }
+
+        run.activeCmd = cmd;
+        audio.beep(cmd === 'STOP' ? 320 : cmd === 'SLOW' ? 460 : 580, 0.045, 'triangle', 0.06);
+        run.pendingCmd = cmd;
+        run.pendingTimer = run.reactionLag;
+      }
+
+      function bindHold(btn, key, cmd) {
+        const down = (e) => {
+          e.preventDefault();
+          audio.unlock();
+          held[key] = true;
+          btn.classList.add('pressed');
+          if (cmd && cmd !== 'SHIELD') issueCmd(cmd);
+        };
+        const up = (e) => {
+          if (e) e.preventDefault();
+          held[key] = false;
+          btn.classList.remove('pressed');
+        };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointerleave', up);
+        btn.addEventListener('pointercancel', up);
+      }
+
+      bindHold(btnLeft, 'left', 'LEFT');
+      bindHold(btnRight, 'right', 'RIGHT');
+      bindHold(btnAhead, 'ahead', 'AHEAD');
+      bindHold(btnSlow, 'slow', 'SLOW');
+      bindHold(btnShield, 'shield', 'SHIELD');
+
+      btnFlash.addEventListener('pointerdown', (e) => { e.preventDefault(); issueCmd('FLASH'); });
+      btnStop.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btnStop.classList.add('pressed');
+        issueCmd('STOP');
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => {
+        btnStop.addEventListener(ev, () => btnStop.classList.remove('pressed'));
+      });
+      btnChocks.addEventListener('pointerdown', (e) => { e.preventDefault(); issueCmd('CHOCKS'); });
+
+      startBtn.addEventListener('click', () => { audio.unlock(); startLevel(selectedLv); });
+      homeBtn.addEventListener('click', () => {
+        gameState = 'menu';
+        audio.updateEngine(false, 0, 20, 1);
+        reportOverlay.classList.add('hidden');
+        renderLevelGrid();
+        titleOverlay.classList.remove('hidden');
+      });
+      muteBtn.addEventListener('click', toggleMute);
+      menuMuteBtn.addEventListener('click', toggleMute);
+
+      document.getElementById('btnRetry').addEventListener('click', () => { audio.unlock(); startLevel(run.lv); });
+      document.getElementById('btnNext').addEventListener('click', () => { audio.unlock(); startLevel(Math.min(10, run.lv + 1)); });
+      document.getElementById('btnSelectLv').addEventListener('click', () => {
+        gameState = 'menu';
+        reportOverlay.classList.add('hidden');
+        renderLevelGrid();
+        titleOverlay.classList.remove('hidden');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (gameState !== 'playing' || e.repeat) return;
+        const k = e.key.toLowerCase();
+        if (e.key === 'ArrowLeft' || k === 'a') { held.left = true; issueCmd('LEFT'); }
+        if (e.key === 'ArrowRight' || k === 'd') { held.right = true; issueCmd('RIGHT'); }
+        if (e.key === 'ArrowUp' || k === 'w') { held.ahead = true; issueCmd('AHEAD'); }
+        if (e.key === 'ArrowDown' || k === 's') { held.slow = true; issueCmd('SLOW'); }
+        if (e.key === ' ') { e.preventDefault(); issueCmd('STOP'); }
+        if (k === 'f') issueCmd('FLASH');
+        if (e.key === 'Shift') held.shield = true;
+        if (e.key === 'Enter' && run.stopped) issueCmd('CHOCKS');
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (e.key === 'ArrowLeft' || k === 'a') held.left = false;
+        if (e.key === 'ArrowRight' || k === 'd') held.right = false;
+        if (e.key === 'ArrowUp' || k === 'w') held.ahead = false;
+        if (e.key === 'ArrowDown' || k === 's') held.slow = false;
+        if (e.key === 'Shift') held.shield = false;
+      });
+
+      /* =====================================================================
+         8. 泊位報告單
+         ===================================================================== */
+      function finishRun(reason) {
+        if (gameState !== 'playing') return;
+        gameState = 'report';
+        audio.updateEngine(false, 0, 20, 1);
+
+        const longErr = run.spec.stopBarDist - run.dist; // +過線, -未夠前
+        const absLong = Math.abs(longErr);
+        const absLat = Math.abs(run.lat);
+
+        let grade = 'F', stars = 0, baseScore = 200, remark = '', pilotNote = '';
+        const bonuses = [];
+
+        if (reason === 'wingtip') {
+          grade = 'F'; stars = 0; baseScore = 0;
+          remark = '翼尖擦到隔離泊位／地勤車！即刻停飛寫 Safety Report！';
+          audio.buzzer();
+        } else if (reason === 'overshoot') {
+          grade = 'F'; stars = 0; baseScore = 100;
+          remark = '過線 ' + longErr.toFixed(2) + 'm，登機橋縮唔切，即刻改派樓梯車同接駁巴士！';
+          audio.buzzer();
+        } else if (absLong <= 0.25) {
+          grade = 'S'; stars = 3; baseScore = 1000;
+          remark = 'Butter 完美停位！登機橋秒對門！';
+          audio.celebrate();
+        } else if (absLong <= 0.55) {
+          grade = 'A'; stars = 3; baseScore = 880;
+          remark = '超靚泊位！L1 門準確對齊，收工飲咖啡！';
+          audio.celebrate();
+        } else if (absLong <= 0.95) {
+          grade = 'B'; stars = 2; baseScore = 700;
+          remark = '穩陣合格！登機橋微調半秒就搞掂！';
+          audio.celebrate();
+        } else if (absLong <= 1.45) {
+          grade = 'C'; stars = 1; baseScore = 500;
+          remark = '勉強過關，登機橋司機話伸到差唔多盡先掂到！';
+          audio.beep(420, 0.14, 'triangle', 0.08);
+        } else if (longErr > 1.45) {
+          grade = 'F'; stars = 0; baseScore = 200;
+          remark = '過線 ' + longErr.toFixed(2) + 'm，登機橋縮唔切，即刻改派樓梯車同接駁巴士！';
+          audio.buzzer();
+        } else {
+          grade = 'F'; stars = 0; baseScore = 200;
+          remark = '停得太短（差 ' + absLong.toFixed(2) + 'm），商務客要落停機坪行上去！';
+          audio.buzzer();
+        }
+
+        let bonus = 0;
+        if (reason === 'normal' && absLat <= 0.30) {
+          bonus += 100;
+          bonuses.push({ text: '精準置中 +100', cls: 'emerald' });
+        }
+        if (run.hadLightStart && run.lightTurnedOff && reason === 'normal') {
+          bonus += 80;
+          bonuses.push({ text: '提醒熄燈 +80', cls: 'emerald' });
+        }
+        if (run.taxiLightOn && reason === 'normal' && absLong <= 0.50) {
+          bonus += 200;
+          bonuses.push({ text: '視網膜犧牲獎 +200', cls: '' });
+          remark = '機師全程忘熄 Taxi Light，對眼已報廢，但仍奇蹟停中 ' + (longErr >= 0 ? '+' : '') + longErr.toFixed(2) + 'm！';
+        } else if (run.taxiLightOn && stars === 0) {
+          pilotNote = 'Sorry boss, forgot nose light…';
+        }
+
+        const totalScore = Math.max(0, baseScore + bonus);
+        saveProgress(run.lv, stars, totalScore);
+
+        document.getElementById('repKicker').textContent = 'APRON PARKING REPORT · LV.' + run.lv;
+        document.getElementById('repTitle').textContent = run.livery.code + ' · ' + run.spec.code + ' · ' + run.bay;
+        document.getElementById('repGrade').textContent = grade;
+        document.getElementById('repStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        document.getElementById('repLongErr').textContent = (longErr >= 0 ? '+' : '') + longErr.toFixed(2) + ' m';
+        document.getElementById('repLatErr').textContent = absLat < 0.06 ? '0.00 m 置中' : (run.lat < 0 ? '左 ' : '右 ') + absLat.toFixed(2) + ' m';
+        document.getElementById('repWeatherBay').textContent = WEATHER_META[run.weather].label + ' · ' + run.bay;
+        document.getElementById('repLightState').textContent = run.taxiLightOn ? '強光長開!' : (run.lightTurnedOff ? '已提醒關閉' : '已關閉');
+        document.getElementById('repBonusWrap').innerHTML = bonuses.map(b => '<span class="bonus-chip ' + b.cls + '">' + b.text + '</span>').join('');
+        document.getElementById('repRemark').textContent = remark;
+        document.getElementById('repScore').textContent = String(totalScore);
+
+        const noteEl = document.getElementById('repPilotNote');
+        if (pilotNote) {
+          noteEl.textContent = pilotNote;
+          noteEl.classList.remove('hidden');
+        } else {
+          noteEl.classList.add('hidden');
+        }
+
+        const nextBtn = document.getElementById('btnNext');
+        nextBtn.classList.toggle('hidden', !(stars >= 1 && run.lv < 10));
+
+        reportOverlay.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         9. 物理模擬更新
+         ===================================================================== */
+      function update(dt) {
+        animTime += dt;
+        if (gameState !== 'playing') return;
+
+        run.fanAngle += dt * (8 + run.speed * 9);
+
+        const targetShield = held.shield && run.taxiLightOn ? 1 : 0;
+        run.shieldAmt += (targetShield - run.shieldAmt) * Math.min(1, dt * 12);
+
+        if (run.speechTimer > 0) run.speechTimer = Math.max(0, run.speechTimer - dt);
+
+        if (run.lightOffTimer > 0) {
+          run.lightOffTimer -= dt;
+          if (run.lightOffTimer <= 0) {
+            run.lightOffTimer = -1;
+            run.taxiLightOn = false;
+            run.turnoffOn = false;
+            run.lightTurnedOff = true;
+            run.speech = pick(PILOT_APOLOGIES);
+            run.speechTimer = 2.0;
+            btnFlash.classList.remove('alert');
+            audio.relayClick();
+            showToast('機師已熄滅 Taxi Light！', 'ok', 1500);
+          }
+        }
+
+        if (run.quirk.id === 'throttle' && !run.throttleBumped && run.dist < run.bumpDist && run.speed > 0.4) {
+          run.throttleBumped = true;
+          run.speed += 0.65;
+          run.speech = 'Oops throttle!';
+          run.speechTimer = 1.3;
+          showToast('機師手滑掂到油門！', 'danger', 1300);
+        }
+
+        if (run.pendingCmd) {
+          run.pendingTimer -= dt;
+          if (run.pendingTimer <= 0) {
+            if (run.pendingCmd === 'STOP') {
+              run.targetSpeed = 0;
+            } else if (run.pendingCmd === 'SLOW') {
+              run.targetSpeed = Math.min(run.speed, run.spec.baseSpeed * 0.4);
+            } else if (run.pendingCmd === 'AHEAD') {
+              run.targetSpeed = run.spec.baseSpeed * 0.74;
+              run.stopped = false;
+              btnChocks.classList.add('hidden');
+              btnSlow.classList.remove('hidden');
+              btnStop.classList.remove('hidden');
+            }
+            run.pendingCmd = null;
+          }
+        }
+
+        if (held.left) {
+          run.activeCmd = 'LEFT';
+        } else if (held.right) {
+          run.activeCmd = 'RIGHT';
+        } else if (held.slow && !run.stopped) {
+          run.activeCmd = 'SLOW';
+          run.targetSpeed = Math.min(run.targetSpeed, run.spec.baseSpeed * 0.36);
+        } else if (held.ahead) {
+          run.activeCmd = 'AHEAD';
+          run.targetSpeed = run.spec.baseSpeed * 0.74;
+          run.stopped = false;
+        }
+
+        if (run.speed > run.targetSpeed) {
+          const decel = run.targetSpeed === 0 ? run.spec.decelStop : run.spec.decelSlow;
+          run.speed = Math.max(run.targetSpeed, run.speed - decel * dt);
+        } else if (run.speed < run.targetSpeed) {
+          run.speed = Math.min(run.targetSpeed, run.speed + 0.9 * dt);
+        }
+
+        run.dist -= run.speed * dt;
+
+        if (run.speed <= 0.04 && run.targetSpeed === 0) {
+          run.speed = 0;
+          if (!run.stopped) {
+            run.stopped = true;
+            btnSlow.classList.add('hidden');
+            btnStop.classList.add('hidden');
+            btnChocks.classList.remove('hidden');
+            showToast('飛機已停定，請按「頂輪胎」！', 'ok', 2600);
+          }
+        }
+
+        const steer = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+        run.noseAngle += (steer * 0.34 - run.noseAngle) * Math.min(1, dt * 10);
+        if (run.speed > 0.14) {
+          const sr = Math.min(1, run.speed / run.spec.baseSpeed);
+          run.lat += (run.driftBase * sr + steer * run.spec.turnPower * sr) * dt;
+        }
+
+        if (run.whistleCd > 0) run.whistleCd -= dt;
+        if (run.dist < 15 && Math.abs(run.lat) > run.wingLimit * 0.72) {
+          if (run.whistleCd <= 0) {
+            audio.whistle();
+            run.whistleCd = 1.1;
+            showToast('嗶！翼尖太偏，快修返中線！', 'danger', 1100);
+          }
+          if (Math.abs(run.lat) > run.wingLimit) {
+            finishRun('wingtip');
+            return;
+          }
+        }
+
+        if (run.dist < run.spec.stopBarDist - 3.6) {
+          finishRun('overshoot');
+          return;
+        }
+
+        hudDist.textContent = run.showDistHint ? (run.dist - run.spec.stopBarDist).toFixed(1) + 'm' : '--';
+        hudLat.textContent = Math.abs(run.lat) < 0.08 ? '0.0' : (run.lat < 0 ? 'L' : 'R') + Math.abs(run.lat).toFixed(1);
+
+        const sizeFactor = run.spec.code === 'B777' ? 1.2 : run.spec.code === 'A350' ? 1.05 : 0.85;
+        audio.updateEngine(true, run.speed, Math.max(0, run.dist), sizeFactor);
+      }
+
+      /* =====================================================================
+         10. 精準透視投影與「保證清晰可見」停機線繪製
+             將 B777(11.4m) / A350(8.1m) / B738(5.0m) / A320(2.0m)
+             線性精準對應到畫布 56% ~ 82% 高度，絕對唔會重疊或被遮擋
+         ===================================================================== */
+      function worldToScreen(distM, latM) {
+        const horizonY = ch * 0.30;
+        const bottomY = ch * 0.86;
+        const camDist = 8.4;
+        const z = Math.max(0.8, distM + camDist);
+        const p = camDist / z;
+        const y = horizonY + (bottomY - horizonY) * p;
+        const x = cw * 0.5 + latM * (cw * 0.14) * p;
+        return { x: x, y: y, p: p };
+      }
+
+      function drawBackground() {
+        const weather = gameState === 'menu' ? 'night' : run.weather;
+        const horizonY = ch * 0.30;
+
+        const grad = ctx.createLinearGradient(0, 0, 0, horizonY + 10);
+        if (weather === 'day') {
+          grad.addColorStop(0, '#0284c7');
+          grad.addColorStop(0.65, '#38bdf8');
+          grad.addColorStop(1, '#bae6fd');
+        } else if (weather === 'dusk') {
+          grad.addColorStop(0, '#1e1b4b');
+          grad.addColorStop(0.55, '#9a3412');
+          grad.addColorStop(1, '#fb923c');
+        } else {
+          grad.addColorStop(0, '#020617');
+          grad.addColorStop(0.65, '#0b1426');
+          grad.addColorStop(1, '#1e293b');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, horizonY + 8);
+
+        if (weather === 'night' || weather === 'rain' || weather === 'fog') {
+          stars.forEach(s => {
+            const tw = 0.35 + 0.65 * Math.sin(animTime * 2.2 + s.phase);
+            ctx.fillStyle = 'rgba(255,255,255,' + ((weather === 'rain' || weather === 'fog' ? 0.25 : 0.78) * tw) + ')';
+            ctx.beginPath();
+            ctx.arc(s.x * cw, s.y * ch, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // 航廈與控制塔剪影
+        ctx.fillStyle = weather === 'day' ? '#475569' : '#0b1220';
+        ctx.fillRect(0, horizonY - 22, cw, 24);
+        ctx.fillRect(cw * 0.70, horizonY - 52, cw * 0.08, 32);
+        ctx.fillRect(cw * 0.67, horizonY - 62, cw * 0.14, 11);
+
+        // 閘口燈箱牌
+        if (gameState !== 'menu') {
+          const sx = cw * 0.5 - 38;
+          const sy = horizonY - 36;
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#ffd52e';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(sx, sy, 76, 18);
+          ctx.strokeRect(sx, sy, 76, 18);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '800 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(run.bay, cw * 0.5, sy + 9);
+        }
+
+        // 停機坪柏油地面
+        const gGrad = ctx.createLinearGradient(0, horizonY, 0, ch);
+        if (weather === 'day') {
+          gGrad.addColorStop(0, '#5a6675');
+          gGrad.addColorStop(1, '#2f3946');
+        } else {
+          gGrad.addColorStop(0, '#1c2534');
+          gGrad.addColorStop(1, '#090f19');
+        }
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(0, horizonY, cw, ch - horizonY);
+      }
+
+      // 繪製圓角矩形工具
+      function roundRectPath(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawStopBarsAndCenterline() {
+        const isMenu = gameState === 'menu';
+
+        // 黃色導引中線 (Lead-in Centerline)
+        const far = worldToScreen(30, 0);
+        const near = worldToScreen(-0.4, 0);
+        ctx.strokeStyle = '#11161c';
+        ctx.lineWidth = Math.max(6, cw * 0.025);
+        ctx.beginPath();
+        ctx.moveTo(far.x, far.y);
+        ctx.lineTo(near.x, near.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffd52e';
+        ctx.lineWidth = Math.max(3, cw * 0.014);
+        ctx.beginPath();
+        ctx.moveTo(far.x, far.y);
+        ctx.lineTo(near.x, near.y);
+        ctx.stroke();
+
+        // 繪製全部四條停機線 (B777 / A350 / B738 / A320) 連兩側高對比度牌匾
+        const badgeW = 46;
+        const badgeH = 18;
+        const edgePad = 12;
+
+        STOP_BARS.forEach(bar => {
+          const isTarget = !isMenu && bar.code === run.spec.code;
+          const pCenter = worldToScreen(bar.dist, 0);
+          const halfSpanWorld = 3.0;
+          const pL = worldToScreen(bar.dist, -halfSpanWorld);
+          const pR = worldToScreen(bar.dist, halfSpanWorld);
+
+          const barY = pCenter.y;
+          const lineLeft = Math.max(edgePad + badgeW + 6, pL.x);
+          const lineRight = Math.min(cw - edgePad - badgeW - 6, pR.x);
+
+          // 1. 深色柏油墊底條
+          ctx.strokeStyle = '#11161c';
+          ctx.lineWidth = isTarget ? 9 : 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lineLeft, barY);
+          ctx.lineTo(lineRight, barY);
+          ctx.stroke();
+
+          // 2. 高對比度黃色停機線
+          if (isTarget) {
+            const pulseAlpha = run.lv >= 8 ? 0.5 : (0.55 + 0.45 * Math.sin(animTime * 6));
+            ctx.save();
+            ctx.strokeStyle = '#ffd52e';
+            ctx.lineWidth = 5;
+            ctx.shadowColor = '#ffd52e';
+            ctx.shadowBlur = 12 * pulseAlpha;
+            ctx.beginPath();
+            ctx.moveTo(lineLeft, barY);
+            ctx.lineTo(lineRight, barY);
+            ctx.stroke();
+            ctx.restore();
+
+            // 目標線正中點前輪對準刻度 (Nosewheel Contact Tick)
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(pCenter.x, barY, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#11161c';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = '#ffd52e';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(lineLeft, barY);
+            ctx.lineTo(lineRight, barY);
+            ctx.stroke();
+          }
+
+          // 3. 左右兩側機場漆印牌匾 (嚴格夾緊喺 [12px, cw - 12px - badgeW]，保證 "A320" 永不切出畫面)
+          const leftBoxX = Math.max(edgePad, Math.min(lineLeft - badgeW - 4, cw * 0.5 - 60 - badgeW));
+          const rightBoxX = Math.min(cw - edgePad - badgeW, Math.max(lineRight + 4, cw * 0.5 + 60));
+          const boxY = barY - badgeH / 2;
+
+          const drawPlaque = (bx) => {
+            ctx.save();
+            if (isTarget) {
+              ctx.fillStyle = '#ffd52e';
+              ctx.strokeStyle = '#11161c';
+              ctx.lineWidth = 2;
+              ctx.shadowColor = '#f59e0b';
+              ctx.shadowBlur = run.lv >= 8 ? 6 : 12;
+            } else {
+              ctx.fillStyle = '#11161c';
+              ctx.strokeStyle = '#ffd52e';
+              ctx.lineWidth = 1.5;
+            }
+            roundRectPath(bx, boxY, badgeW, badgeH, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = isTarget ? '#11161c' : '#ffd52e';
+            ctx.font = '900 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(bar.code, bx + badgeW / 2, barY + 0.5);
+            ctx.restore();
+          };
+
+          drawPlaque(leftBoxX);
+          drawPlaque(rightBoxX);
+
+          // 目標線內指箭嘴 (Chevrons)
+          if (isTarget) {
+            const shift = run.lv >= 8 ? 0 : Math.sin(animTime * 8) * 2.5;
+            ctx.fillStyle = '#ffd52e';
+            // 左邊指向右
+            ctx.beginPath();
+            ctx.moveTo(leftBoxX - 8 + shift, barY - 4);
+            ctx.lineTo(leftBoxX - 2 + shift, barY);
+            ctx.lineTo(leftBoxX - 8 + shift, barY + 4);
+            ctx.closePath();
+            ctx.fill();
+            // 右邊指向左
+            ctx.beginPath();
+            ctx.moveTo(rightBoxX + badgeW + 8 - shift, barY - 4);
+            ctx.lineTo(rightBoxX + badgeW + 2 - shift, barY);
+            ctx.lineTo(rightBoxX + badgeW + 8 - shift, barY + 4);
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+      }
+
+      function drawAircraft() {
+        if (gameState === 'menu') return;
+
+        const spec = run.spec;
+        const liv = run.livery;
+        const g = worldToScreen(run.dist, run.lat);
+        const s = g.p * (cw / 420);
+        const cx = g.x;
+        const gy = g.y;
+
+        // 地面前輪接觸點標記 (Nosewheel contact marker)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(cx, gy + 2 * s, spec.wingspan * 1.38 * s, 8 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const fw = spec.fuselageW * 11.8 * s;
+        const fh = spec.fuselageW * 12.2 * s;
+        const fuseY = gy - fh * 0.85 - 20 * s;
+        const wingY = fuseY + fh * 0.56;
+        const halfSpan = spec.wingspan * 3.1 * s;
+
+        ctx.save();
+
+        // 垂直尾翼
+        ctx.fillStyle = liv.accent;
+        ctx.beginPath();
+        ctx.moveTo(cx - fw * 0.14, fuseY + 6 * s);
+        ctx.lineTo(cx, fuseY - fh * 0.9);
+        ctx.lineTo(cx + fw * 0.14, fuseY + 6 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // 水平尾翼
+        ctx.strokeStyle = liv.belly;
+        ctx.lineWidth = Math.max(2, 5 * s);
+        ctx.beginPath();
+        ctx.moveTo(cx - halfSpan * 0.34, fuseY - 2 * s);
+        ctx.lineTo(cx + halfSpan * 0.34, fuseY - 2 * s);
+        ctx.stroke();
+
+        // 主機翼
+        ctx.strokeStyle = liv.body;
+        ctx.lineWidth = Math.max(3, 8 * s);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - halfSpan, wingY - 12 * s);
+        ctx.lineTo(cx, wingY + 5 * s);
+        ctx.lineTo(cx + halfSpan, wingY - 12 * s);
+        ctx.stroke();
+
+        if (spec.sharklet) {
+          ctx.strokeStyle = liv.accent;
+          ctx.lineWidth = Math.max(2, 4.5 * s);
+          ctx.beginPath();
+          ctx.moveTo(cx - halfSpan, wingY - 12 * s);
+          ctx.lineTo(cx - halfSpan - 6 * s, wingY - 28 * s);
+          ctx.moveTo(cx + halfSpan, wingY - 12 * s);
+          ctx.lineTo(cx + halfSpan + 6 * s, wingY - 28 * s);
+          ctx.stroke();
+        }
+
+        // 航行燈
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx - halfSpan, wingY - 12 * s, Math.max(2, 4 * s), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(cx + halfSpan, wingY - 12 * s, Math.max(2, 4 * s), 0, Math.PI * 2);
+        ctx.fill();
+
+        // 雙引擎與旋轉風扇
+        const engXOff = spec.engineOffset * 9.2 * s;
+        const engR = spec.engineR * 12.6 * s;
+        const engY = wingY + engR * 0.6;
+        [-1, 1].forEach(side => {
+          const ex = cx + side * engXOff;
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(ex, engY, engR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(ex, engY, engR * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = Math.max(1, 1.6 * s);
+          for (let i = 0; i < 6; i++) {
+            const a = run.fanAngle + (i * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(ex, engY);
+            ctx.lineTo(ex + Math.cos(a) * engR * 0.72, engY + Math.sin(a) * engR * 0.72);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(ex, engY, engR * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 前起落架與鼻輪 (準確落地於 gy)
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = Math.max(2, 4.2 * s);
+        ctx.beginPath();
+        ctx.moveTo(cx, fuseY + fh * 0.85);
+        ctx.lineTo(cx, gy - 4 * s);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, gy - 4 * s);
+        ctx.rotate(run.noseAngle * 0.35);
+        ctx.fillStyle = '#090d16';
+        const ww = Math.max(3, 6 * s);
+        const wh = Math.max(5, 10 * s);
+        ctx.fillRect(-ww * 1.15, -wh / 2, ww, wh);
+        ctx.fillRect(ww * 0.15, -wh / 2, ww, wh);
+        ctx.restore();
+
+        // 機身
+        const fGrad = ctx.createLinearGradient(cx - fw / 2, fuseY, cx + fw / 2, fuseY + fh);
+        fGrad.addColorStop(0, liv.body);
+        fGrad.addColorStop(0.7, liv.body);
+        fGrad.addColorStop(1, liv.belly);
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, fuseY + fh * 0.48, fw * 0.5, fh * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = liv.accent;
+        ctx.fillRect(cx - fw * 0.48, fuseY + fh * 0.58, fw * 0.96, Math.max(2, 5 * s));
+
+        // 駕駛艙擋風玻璃
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(cx - fw * 0.31, fuseY + fh * 0.31);
+        ctx.lineTo(cx - fw * 0.16, fuseY + fh * 0.2);
+        ctx.lineTo(cx + fw * 0.16, fuseY + fh * 0.2);
+        ctx.lineTo(cx + fw * 0.31, fuseY + fh * 0.31);
+        ctx.closePath();
+        ctx.fill();
+
+        // 防撞閃燈
+        if (Math.sin(animTime * 8) > 0.72) {
+          ctx.fillStyle = '#ef4444';
+          ctx.shadowColor = '#ef4444';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(cx, fuseY + 2 * s, Math.max(3, 4.8 * s), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        // 機師氣泡
+        if (run.speechTimer > 0 && run.speech) {
+          const bx = cx + fw * 0.4;
+          const by = fuseY - 18 * s;
+          ctx.font = '800 11.5px system-ui, sans-serif';
+          const tw = ctx.measureText(run.speech).width + 14;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.fillRect(bx - tw / 2, by - 22, tw, 24);
+          ctx.strokeRect(bx - tw / 2, by - 22, tw, 24);
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(run.speech, bx, by - 10);
+        }
+
+        ctx.restore();
+
+        // 忘熄 Taxi Light Flashbang 眩光
+        if (run.taxiLightOn) {
+          const atten = 1 - run.shieldAmt * 0.62;
+          const ly = gy - 12 * s;
+          const br = (125 + 165 * Math.max(0.4, g.p)) * atten;
+          const glare = ctx.createRadialGradient(cx, ly, 4, cx, ly, br);
+          glare.addColorStop(0, 'rgba(255,255,255,' + (0.95 * atten) + ')');
+          glare.addColorStop(0.24, 'rgba(254,249,195,' + (0.8 * atten) + ')');
+          glare.addColorStop(0.52, 'rgba(251,191,36,' + (0.34 * atten) + ')');
+          glare.addColorStop(1, 'rgba(251,191,36,0)');
+          ctx.fillStyle = glare;
+          ctx.fillRect(0, 0, cw, ch);
+
+          if (run.turnoffOn) {
+            [-1, 1].forEach(side => {
+              const tx = cx + side * engXOff * 0.55;
+              const ty = wingY + 4 * s;
+              const tg = ctx.createRadialGradient(tx, ty, 2, tx, ty, 78 * atten);
+              tg.addColorStop(0, 'rgba(255,255,255,' + (0.88 * atten) + ')');
+              tg.addColorStop(1, 'rgba(255,240,180,0)');
+              ctx.fillStyle = tg;
+              ctx.beginPath();
+              ctx.arc(tx, ty, 78 * atten, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+        }
+      }
+
+      function drawAdjacentProps() {
+        const isMenu = gameState === 'menu';
+        const gap = isMenu ? 11 : run.neighborGap;
+        const lNb = worldToScreen(12, -gap);
+        const rNb = worldToScreen(12, gap);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.beginPath();
+        ctx.moveTo(0, lNb.y + 4);
+        ctx.lineTo(lNb.x + 26, lNb.y - 6);
+        ctx.lineTo(lNb.x + 22, lNb.y + 3);
+        ctx.lineTo(0, lNb.y + 16);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cw, rNb.y + 4);
+        ctx.lineTo(rNb.x - 26, rNb.y - 6);
+        ctx.lineTo(rNb.x - 22, rNb.y + 3);
+        ctx.lineTo(cw, rNb.y + 16);
+        ctx.fill();
+
+        if (!isMenu) {
+          const cartP = worldToScreen(14, run.cartSide * (gap * 0.58));
+          const cs = Math.max(8, 24 * cartP.p);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(cartP.x - cs, cartP.y - cs * 0.5, cs * 2, cs * 0.55);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(cartP.x - cs * 0.8, cartP.y, cs * 0.4, cs * 0.25);
+          ctx.fillRect(cartP.x + cs * 0.4, cartP.y, cs * 0.4, cs * 0.25);
+        }
+      }
+
+      function drawWeatherFX() {
+        if (gameState === 'menu') return;
+        if (run.weather === 'fog') {
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.16)';
+          ctx.fillRect(0, 0, cw, ch);
+        }
+        if (run.weather === 'rain') {
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.28)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          rainDrops.forEach(d => {
+            d.y += d.spd * 0.028;
+            d.x -= 0.004;
+            if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.1; }
+            if (d.x < -0.05) d.x = 1.05;
+            const x = d.x * cw;
+            const y = d.y * ch;
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 5, y + d.len);
+          });
+          ctx.stroke();
+        }
+      }
+
+      function drawShieldOverlay() {
+        if (run.shieldAmt < 0.02) return;
+        ctx.save();
+        ctx.globalAlpha = run.shieldAmt * 0.62;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(cw * 0.14, ch * 0.36, cw * 0.72, ch * 0.14);
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cw * 0.14, ch * 0.36, cw * 0.72, ch * 0.14);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '800 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✋ 遮眼偷睇停機線中…', cw * 0.5, ch * 0.43 + 4);
+        ctx.restore();
+      }
+
+      // 雙發光 LED 指揮棒 (嚴格限制喺底部 12% 內，絕不遮擋 A320 停機線)
+      function drawWands() {
+        const cmd = gameState === 'menu' ? 'AHEAD' : run.activeCmd;
+        const baseY = ch - 4;
+        const len = Math.min(54, ch * 0.115);
+        let lx = cw * 0.28, rx = cw * 0.72, ly = baseY, ry = baseY;
+        let la = -0.35, ra = 0.35;
+
+        if (cmd === 'AHEAD') {
+          const w = Math.sin(animTime * 6.5) * 0.26;
+          la = -0.45 + w; ra = 0.45 - w;
+        } else if (cmd === 'LEFT') {
+          la = -0.6 + Math.sin(animTime * 10) * 0.35; ra = 0.15;
+        } else if (cmd === 'RIGHT') {
+          ra = 0.6 - Math.sin(animTime * 10) * 0.35; la = -0.15;
+        } else if (cmd === 'SLOW') {
+          const s = Math.sin(animTime * 9) * 8;
+          la = -1.2; ra = 1.2; ly = baseY + s; ry = baseY + s;
+        } else if (cmd === 'STOP') {
+          la = 0.62; ra = -0.62; lx = cw * 0.44; rx = cw * 0.56; ly = baseY - 12; ry = baseY - 12;
+        } else if (cmd === 'FLASH') {
+          const f = Math.sin(animTime * 28) * 0.45;
+          la = -0.1 + f; ra = 0.1 - f; ly = baseY - 12; ry = baseY - 12;
+        }
+
+        const one = (x, y, a) => {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(a);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-4, -14, 8, 16);
+          ctx.shadowColor = cmd === 'FLASH' ? '#ffd52e' : '#f97316';
+          ctx.shadowBlur = cmd === 'STOP' || cmd === 'FLASH' ? 18 : 10;
+          ctx.fillStyle = cmd === 'FLASH' && Math.sin(animTime * 30) > 0 ? '#fef08a' : '#ff4d1a';
+          ctx.fillRect(-5, -len, 10, len - 12);
+          ctx.fillStyle = '#fed7aa';
+          ctx.fillRect(-1.5, -len + 3, 3, len - 19);
+          ctx.restore();
+        };
+
+        one(lx, ly, la);
+        one(rx, ry, ra);
+      }
+
+      // 嚴格圖層順序
+      function render() {
+        ctx.clearRect(0, 0, cw, ch);
+        drawBackground();
+        drawStopBarsAndCenterline();
+        drawAircraft();
+        drawAdjacentProps();
+        drawWeatherFX();
+        drawShieldOverlay();
+        drawWands();
+      }
+
+      /* =====================================================================
+         11. 安全尺寸監聽與動畫迴圈
+         ===================================================================== */
+      function resizeCanvas() {
+        try {
+          const rect = canvasWrap.getBoundingClientRect();
+          if (!rect || rect.width < 10 || rect.height < 10) return;
+          cw = rect.width;
+          ch = rect.height;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.round(cw * dpr));
+          canvas.height = Math.max(1, Math.round(ch * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (e) {}
+      }
+
+      function loop(ts) {
+        try {
+          if (!lastTs) lastTs = ts;
+          const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          update(dt);
+          render();
+        } catch (e) {}
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+      if (typeof ResizeObserver !== 'undefined') {
+        try {
+          new ResizeObserver(resizeCanvas).observe(canvasWrap);
+        } catch (e) {}
+      }
+
+      function boot() {
+        loadProgress();
+        renderLevelGrid();
+        resizeCanvas();
+        syncMuteButtons();
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>

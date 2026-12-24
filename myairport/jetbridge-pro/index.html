@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Jetbridge Pro｜登機橋精準對接（第一身操作艙版）</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #141d2b;
+      --border: #2c3b52;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --amber-lt: #fbbf24;
+      --emerald: #10b981;
+      --emerald-lt: #34d399;
+      --cyan: #38bdf8;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ============ STRICT 3-SECTION 100dvh FLEX LAYOUT ============ */
+    #app {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 0 70px rgba(0, 0, 0, 0.95);
+    }
+
+    /* Section 1: Compact Top HUD Bar */
+    .hud {
+      flex: 0 0 auto;
+      min-height: 46px;
+      padding: calc(4px + var(--safe-t)) 7px 5px;
+      background: linear-gradient(180deg, #070b12 0%, #111a28 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 30;
+    }
+    .hud-g {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .hud-c {
+      flex: 1 1 auto;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .pill {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+    .pill.lv {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+    .pill.lv.t10 {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+    .pill.seed {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9.5px;
+      color: #94a3b8;
+      padding: 3px 5px;
+    }
+    .pill.br {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+      cursor: pointer;
+    }
+    .pill.br.dual {
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+    .pill.timer.warn {
+      border-color: #f87171;
+      color: #fecaca;
+      background: rgba(127, 29, 29, 0.7);
+      animation: pulseRed 0.6s infinite alternate;
+    }
+    @keyframes pulseRed {
+      from { opacity: 0.75; }
+      to { opacity: 1; }
+    }
+    .wind-box {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 5px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #fde68a;
+      font-variant-numeric: tabular-nums;
+    }
+    .wind-box.squall {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.8);
+      color: #fecaca;
+      animation: pulseRed 0.28s infinite alternate;
+    }
+    .wind-bar {
+      width: 24px;
+      height: 5px;
+      border-radius: 3px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+    .wind-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, #34d399, #fbbf24, #ef4444);
+      transition: width 0.08s linear;
+    }
+    .icon-btn {
+      width: 29px;
+      height: 29px;
+      flex: 0 0 29px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #172233;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Section 2: Unobstructed Center 3D Cab Viewport */
+    .stage {
+      flex: 1 1 0;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: #070b12;
+    }
+    #cabCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Active Fault / Condition Pill Strip (top-left) */
+    .fault-strip {
+      position: absolute;
+      top: 36px;
+      left: 16px;
+      right: 120px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      pointer-events: none;
+    }
+    .f-pill {
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(127, 29, 29, 0.78);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      white-space: nowrap;
+    }
+    .f-pill.warn {
+      background: rgba(120, 53, 15, 0.78);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    /* Upper-right CCTV Auxiliary Monitor */
+    .cctv-wrap {
+      position: absolute;
+      top: 36px;
+      right: 16px;
+      width: 98px;
+      height: 84px;
+      z-index: 16;
+      border-radius: 8px;
+      background: #05090f;
+      border: 2px solid #475569;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8), inset 0 0 12px rgba(0, 0, 0, 0.9);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.16s ease, height 0.16s ease;
+    }
+    .cctv-wrap.big {
+      width: 154px;
+      height: 132px;
+    }
+    .cctv-head {
+      flex: 0 0 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5px;
+      background: #161f2e;
+      border-bottom: 1px solid #334155;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #38bdf8;
+    }
+    .cctv-zoom {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+    .cctv-body {
+      flex: 1 1 0;
+      min-height: 0;
+      position: relative;
+      cursor: pointer;
+    }
+    #cctvCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .cctv-scan {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Floating Peek Chips (lower-left/mid edge) */
+    .peek-bar {
+      position: absolute;
+      bottom: 50px;
+      left: 16px;
+      z-index: 15;
+      display: flex;
+      gap: 4px;
+    }
+    .peek-btn {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 4px 7px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(9, 14, 23, 0.78);
+      color: #e2e8f0;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .peek-btn.active, .peek-btn:active {
+      border-color: var(--amber-lt);
+      color: #fde68a;
+      background: rgba(30, 41, 59, 0.94);
+    }
+
+    /* Live Squall / Wiper / Pilot Flash Toast */
+    .toast {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      background: rgba(9, 14, 23, 0.92);
+      border: 1.5px solid var(--amber-lt);
+      color: #fef08a;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+    }
+    .toast.show { opacity: 1; }
+    .toast.ok { border-color: var(--emerald-lt); color: #a7f3d0; background: rgba(6, 78, 59, 0.94); }
+    .toast.err { border-color: #f87171; color: #fecaca; background: rgba(127, 29, 29, 0.94); }
+
+    /* Embedded Digital Sensor Readout Cluster (lower windshield bezel) */
+    .sensor-bar {
+      position: absolute;
+      bottom: 6px;
+      left: 16px;
+      right: 16px;
+      z-index: 17;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background: rgba(4, 7, 13, 0.88);
+      border: 1px solid #334155;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+    }
+    .s-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .s-lbl {
+      font-size: 7.5px;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.4px;
+    }
+    .s-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 900;
+      color: #34d399;
+      margin-top: 1px;
+    }
+    .s-val.warn { color: #fbbf24; }
+    .s-val.err { color: #f87171; }
+    .s-val.glitch { color: #e879f9; }
+
+    /* Section 3: Bottom Brushed-Metal Industrial JBT Operator Console */
+    .console {
+      flex: 0 0 auto;
+      height: 176px;
+      max-height: 30dvh;
+      padding: 0 8px max(8px, var(--safe-b));
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 2px,
+          rgba(0, 0, 0, 0.03) 2px,
+          rgba(0, 0, 0, 0.03) 4px
+        ),
+        linear-gradient(180deg, #273244 0%, #121824 100%);
+      border-top: 2px solid #475569;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 30;
+    }
+    .caution-lip {
+      flex: 0 0 6px;
+      margin: 0 -8px 6px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #f59e0b 0px,
+        #f59e0b 9px,
+        #0f172a 9px,
+        #0f172a 18px
+      );
+      border-bottom: 1px solid #090e17;
+    }
+    .console-inner {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      align-items: stretch;
+      gap: 7px;
+      position: relative;
+    }
+
+    /* Left: 360 Industrial Joystick */
+    .joy-col {
+      flex: 0 0 34%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .joy-base {
+      width: 112px;
+      height: 112px;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, #1e293b 0%, #070b12 80%);
+      border: 2.5px solid #475569;
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.12);
+      position: relative;
+      touch-action: none;
+    }
+    .joy-boot {
+      position: absolute;
+      inset: 20px;
+      border-radius: 50%;
+      border: 3px solid #1e293b;
+      background: radial-gradient(circle, #0f172a 0%, #020617 100%);
+      pointer-events: none;
+    }
+    .joy-chev {
+      position: absolute;
+      font-size: 8px;
+      font-weight: 900;
+      color: rgba(251, 191, 36, 0.72);
+      pointer-events: none;
+    }
+    .joy-chev.u { top: 4px; left: 50%; transform: translateX(-50%); }
+    .joy-chev.d { bottom: 4px; left: 50%; transform: translateX(-50%); }
+    .joy-chev.l { left: 6px; top: 50%; transform: translateY(-50%); }
+    .joy-chev.r { right: 6px; top: 50%; transform: translateY(-50%); }
+    .joy-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 30%, #fbbf24 0%, #b45309 75%, #451a03 100%);
+      border: 2px solid #fef08a;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .joy-lbl {
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    /* Center: Lift, Rotate, Brake, Wiper */
+    .mid-col {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 5px;
+      padding: 2px 0;
+    }
+    /* Right: Swap + DOCK */
+    .right-col {
+      flex: 0 0 21%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 2px 0;
+    }
+    .ctl {
+      border-radius: 8px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #2b3a4f 0%, #161f2e 100%);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      padding: 2px;
+      box-shadow: 0 3px 0 #070b12;
+      touch-action: none;
+      position: relative;
+    }
+    .ctl .s {
+      font-size: 8px;
+      font-weight: 800;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .ctl.active, .ctl:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #070b12;
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, #0284c7 0%, #0c4a6e 100%);
+    }
+    .ctl.brake.on {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+      color: #fef08a;
+    }
+    .ctl.wiper .led {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #334155;
+    }
+    .ctl.wiper.on .led { background: #34d399; box-shadow: 0 0 6px #34d399; }
+    .ctl.wiper.jam {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+      color: #fecaca;
+      animation: pulseRed 0.32s infinite alternate;
+    }
+    .ctl.wiper.jam .led { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .ctl.swap {
+      flex: 0 0 36%;
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+    .ctl.swap.single {
+      opacity: 0.42;
+      border-color: #475569;
+      color: #94a3b8;
+    }
+    .ctl.dock {
+      flex: 1 1 0;
+      border-color: #059669;
+      background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
+      color: #a7f3d0;
+      font-size: 13px;
+    }
+    .ctl.dock .s { color: #6ee7b7; }
+    .ctl.dock.ready {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #022c22;
+      animation: dockPulse 0.55s infinite alternate;
+    }
+    .ctl.dock.ready .s { color: #052e16; }
+    @keyframes dockPulse {
+      from { box-shadow: 0 3px 0 #022c22, 0 0 4px rgba(52, 211, 153, 0.4); }
+      to { box-shadow: 0 3px 0 #022c22, 0 0 18px rgba(52, 211, 153, 0.95); }
+    }
+
+    /* ============ iOS-SAFE SCROLLABLE MODALS ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(4, 8, 14, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      height: 86%;
+      max-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(16, 26, 44, 0.96) 0%, rgba(7, 12, 20, 0.98) 100%);
+      border: 1.5px solid #334155;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92);
+    }
+    .m-head {
+      flex: 0 0 auto;
+      padding: 13px 16px 10px;
+      text-align: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      position: relative;
+    }
+    .brand {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.3px;
+      color: var(--amber-lt);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .m-title {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fde68a 0%, #fbbf24 45%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .m-sub { font-size: 11.5px; font-weight: 800; color: #cbd5e1; margin-top: 2px; }
+    .tot-stars {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde047;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+    .m-mute { position: absolute; top: 12px; right: 12px; }
+    .m-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 12px;
+    }
+    .lv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .lv-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1.5px solid #283a54;
+      background: rgba(11, 19, 32, 0.92);
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+    }
+    .lv-btn.selected {
+      border-color: var(--emerald-lt);
+      background: rgba(6, 56, 44, 0.9);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.45);
+    }
+    .lv-l { display: flex; flex-direction: column; gap: 1px; }
+    .lv-num { font-size: 12px; font-weight: 900; }
+    .lv-tag { font-size: 9.5px; font-weight: 700; color: #cbd5e1; }
+    .lv-r { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+    .lv-stars { font-size: 9px; color: #fbbf24; }
+    .lv-best { font-size: 8.5px; font-weight: 800; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+    .t-green .lv-num { color: #34d399; }
+    .t-amber .lv-num { color: #fbbf24; }
+    .t-red .lv-num { color: #f87171; }
+    .t-purple .lv-num { color: #c084fc; }
+    .m-foot {
+      flex: 0 0 auto;
+      padding: 10px 12px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(5, 10, 18, 0.72);
+    }
+    .btn-primary {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #022c22;
+      font-size: 15.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #064e3b;
+    }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #064e3b; }
+
+    /* Clipboard Report / AOG Invoice */
+    .clipboard {
+      width: 100%;
+      max-width: 400px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 18px;
+      border-top: 10px solid #1e293b;
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.94);
+    }
+    .clip-head {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clip-k { font-size: 9px; font-weight: 800; letter-spacing: 0.8px; color: var(--amber-lt); }
+    .clip-t { font-size: 13.5px; font-weight: 900; margin-top: 2px; }
+    .clip-stamp {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 2px solid currentColor;
+      transform: rotate(-4deg);
+      white-space: nowrap;
+    }
+    .st-s { color: #fde047; background: rgba(120, 53, 15, 0.72); }
+    .st-a { color: #6ee7b7; background: rgba(6, 78, 59, 0.72); }
+    .st-b { color: #7dd3fc; background: rgba(12, 74, 110, 0.72); }
+    .st-f { color: #fca5a5; background: rgba(127, 29, 29, 0.78); }
+    .clip-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px;
+    }
+    .clip-rating { text-align: center; font-size: 19px; font-weight: 900; }
+    .clip-cost {
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #b91c1c;
+      margin-top: 3px;
+    }
+    .clip-stars { text-align: center; font-size: 18px; letter-spacing: 3px; color: #f59e0b; margin: 2px 0 6px; }
+    .clip-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+    }
+    .clip-quote {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .clip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .clip-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+    .clip-cell .l { font-size: 8.5px; font-weight: 700; color: #64748b; }
+    .clip-cell .v { font-size: 12.5px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .clip-foot {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      padding: 10px 14px 14px;
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .btn-clip {
+      height: 40px;
+      border: none;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-clip.retry { background: #0f172a; color: #fde047; }
+    .btn-clip.next { background: #059669; color: #ffffff; }
+    .btn-clip.menu { grid-column: span 2; height: 34px; background: #cbd5e1; color: #0f172a; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- SECTION 1: COMPACT TOP HUD BAR -->
+    <header class="hud">
+      <div class="hud-g">
+        <button id="menuBtn" class="icon-btn" type="button" title="主選單">☰</button>
+        <span id="hudLv" class="pill lv">LV.1</span>
+        <span id="hudSeed" class="pill seed">#A7K2</span>
+      </div>
+      <div class="hud-g hud-c">
+        <span id="hudBr" class="pill br" title="切換登機橋">B1·L1</span>
+        <span id="hudTimer" class="pill timer">01:45</span>
+      </div>
+      <div class="hud-g">
+        <div id="windBox" class="wind-box">
+          <span id="hudWind">0kt</span>
+          <div class="wind-bar"><div id="windFill" class="wind-fill"></div></div>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" title="靜音">🔊</button>
+      </div>
+    </header>
+
+    <!-- SECTION 2: UNOBSTRUCTED 3D FIRST-PERSON CAB VIEWPORT -->
+    <main id="stage" class="stage">
+      <canvas id="cabCanvas"></canvas>
+
+      <!-- Active Fault / Condition Pill Strip -->
+      <div id="faultStrip" class="fault-strip"></div>
+
+      <!-- Upper-right CCTV Auxiliary Monitor -->
+      <div id="cctvWrap" class="cctv-wrap">
+        <div class="cctv-head">
+          <span id="cctvLabel">CCTV TOP</span>
+          <button id="cctvZoomBtn" class="cctv-zoom" type="button" title="放大/縮小">⤢</button>
+        </div>
+        <div id="cctvBody" class="cctv-body" title="點擊切換俯視 / 側視">
+          <canvas id="cctvCanvas"></canvas>
+          <div class="cctv-scan"></div>
+        </div>
+      </div>
+
+      <!-- Floating Peek Chips -->
+      <div class="peek-bar">
+        <button id="peekL" class="peek-btn" type="button">↺ 望左</button>
+        <button id="peekC" class="peek-btn" type="button">回正</button>
+        <button id="peekR" class="peek-btn" type="button">望右 ↻</button>
+      </div>
+
+      <!-- Live Alert Toast -->
+      <div id="toast" class="toast">準備對接</div>
+
+      <!-- Wildly Fluctuating Digital Sensor Readout Cluster -->
+      <div class="sensor-bar">
+        <div class="s-cell"><span class="s-lbl">距離 DIST</span><span id="sDist" class="s-val">1.65m</span></div>
+        <div class="s-cell"><span class="s-lbl">高度 ΔZ</span><span id="sDz" class="s-val">+0cm</span></div>
+        <div class="s-cell"><span class="s-lbl">左右 LAT</span><span id="sLat" class="s-val">0cm</span></div>
+        <div class="s-cell"><span class="s-lbl">角度 YAW</span><span id="sAng" class="s-val">0.0°</span></div>
+      </div>
+    </main>
+
+    <!-- SECTION 3: BRUSHED-METAL INDUSTRIAL JBT OPERATOR CONSOLE -->
+    <footer class="console">
+      <div class="caution-lip"></div>
+      <div class="console-inner">
+        <!-- Left: 360° Rubber-Boot Joystick -->
+        <div class="joy-col">
+          <div id="joyBase" class="joy-base">
+            <div class="joy-boot"></div>
+            <span class="joy-chev u">▲</span>
+            <span class="joy-chev d">▼</span>
+            <span class="joy-chev l">◀</span>
+            <span class="joy-chev r">▶</span>
+            <div id="joyKnob" class="joy-knob">CAB</div>
+          </div>
+          <div class="joy-lbl">前後 / 左右平移</div>
+        </div>
+
+        <!-- Center: Lift / Rotate / Brake / Wiper -->
+        <div class="mid-col">
+          <button id="btnUp" class="ctl" type="button"><span>▲ 升</span><span class="s">UP</span></button>
+          <button id="btnDn" class="ctl" type="button"><span>▼ 降</span><span class="s">DN</span></button>
+          <button id="btnRotL" class="ctl" type="button"><span>↺ 左轉</span><span class="s">Q</span></button>
+          <button id="btnRotR" class="ctl" type="button"><span>右轉 ↻</span><span class="s">E</span></button>
+          <button id="btnBrake" class="ctl brake" type="button"><span>穩橋/鎖</span><span id="lblBrake" class="s">OFF</span></button>
+          <button id="btnWiper" class="ctl wiper" type="button"><span class="led"></span><span>雨刷</span><span id="lblWiper" class="s">OFF</span></button>
+        </div>
+
+        <!-- Right: Swap + Glowing DOCK -->
+        <div class="right-col">
+          <button id="btnSwap" class="ctl swap single" type="button"><span id="lblSwap">單橋</span><span id="subSwap" class="s">B1</span></button>
+          <button id="btnDock" class="ctl dock" type="button"><span>對接</span><span class="s">DOCK</span></button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START MENU MODAL (5x2 LV GRID) -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="m-head">
+        <button id="startMuteBtn" class="icon-btn m-mute" type="button" title="靜音">🔊</button>
+        <div class="brand">CAPTBERGLABS · 3D CAB SIM</div>
+        <h1 class="m-title">JETBRIDGE PRO</h1>
+        <div class="m-sub">第一身登機橋精準對接</div>
+        <div id="totalStars" class="tot-stars">★ 0 / 30</div>
+      </div>
+      <div class="m-body">
+        <div id="lvGrid" class="lv-grid"></div>
+      </div>
+      <div class="m-foot">
+        <button id="startBtn" class="btn-primary" type="button">開始值班（隨機班次）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT / AOG INVOICE MODAL -->
+  <div id="reportModal" class="modal-backdrop hidden">
+    <div class="clipboard">
+      <div class="clip-head">
+        <div>
+          <div id="clipSub" class="clip-k">CAPTBERGLABS · DOCKING REPORT</div>
+          <div id="clipTitle" class="clip-t">CX888 · A320neo · S26</div>
+        </div>
+        <span id="clipStamp" class="clip-stamp st-s">S+ 完美</span>
+      </div>
+      <div class="clip-body">
+        <div id="clipRating" class="clip-rating">S+ 完美對接</div>
+        <div id="clipCost" class="clip-cost hidden">維修費：HK$ 1,850,000</div>
+        <div id="clipStars" class="clip-stars">★★★</div>
+        <div id="clipBadges" class="clip-badges"></div>
+        <div id="clipQuote" class="clip-quote">Butter Dock！機長啱啱畀咗隻拇指你！</div>
+        <div class="clip-grid">
+          <div class="clip-cell"><div class="l">真實距離</div><div id="rDist" class="v">4 cm</div></div>
+          <div class="clip-cell"><div class="l">真實高度</div><div id="rDz" class="v">+1 cm</div></div>
+          <div class="clip-cell"><div class="l">左右偏差</div><div id="rLat" class="v">3 cm</div></div>
+          <div class="clip-cell"><div class="l">真實角度</div><div id="rAng" class="v">0.8°</div></div>
+          <div class="clip-cell"><div class="l">輕碰 / 剩時</div><div id="rMisc" class="v">0 / 42s</div></div>
+          <div class="clip-cell"><div class="l">總分 SCORE</div><div id="rScore" class="v">1420</div></div>
+        </div>
+      </div>
+      <div class="clip-foot">
+        <button id="rRetryBtn" class="btn-clip retry" type="button">重玩本級（全新隨機班次）</button>
+        <button id="rNextBtn" class="btn-clip next" type="button">下一級</button>
+        <button id="rMenuBtn" class="btn-clip menu" type="button">返回選單</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. SAFE STORAGE ================= */
+      const STORE_KEY = 'JetbridgeProFP_v2';
+      const store = { levels: {} };
+      function loadStore() {
+        try {
+          const raw = window.localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.levels && typeof p.levels === 'object') store.levels = p.levels;
+          }
+        } catch (e) {}
+      }
+      function saveStore() {
+        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+      }
+
+      /* ================= 2. PURE WEB AUDIO SYNTHESIS ================= */
+      class CabAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.humOsc = null; this.humGain = null;
+          this.yawOsc = null; this.yawGain = null;
+          this.rainNode = null; this.rainGain = null;
+          this.windNode = null; this.windGain = null; this.windFilter = null;
+          this.proxTimer = 0;
+        }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            if (this.ctx && !this.humOsc) {
+              this.humOsc = this.ctx.createOscillator();
+              const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 175;
+              this.humGain = this.ctx.createGain(); this.humGain.gain.value = 0;
+              this.humOsc.type = 'sawtooth'; this.humOsc.frequency.value = 58;
+              this.humOsc.connect(lp); lp.connect(this.humGain); this.humGain.connect(this.ctx.destination);
+              this.humOsc.start();
+            }
+            if (this.ctx && !this.yawOsc) {
+              this.yawOsc = this.ctx.createOscillator();
+              this.yawGain = this.ctx.createGain(); this.yawGain.gain.value = 0;
+              this.yawOsc.type = 'triangle'; this.yawOsc.frequency.value = 46;
+              this.yawOsc.connect(this.yawGain); this.yawGain.connect(this.ctx.destination);
+              this.yawOsc.start();
+            }
+            if (this.ctx && !this.rainNode) {
+              const len = this.ctx.sampleRate * 2;
+              const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+              this.rainNode = this.ctx.createBufferSource();
+              this.rainNode.buffer = buf; this.rainNode.loop = true;
+              const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.65;
+              this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0;
+              this.rainNode.connect(bp); bp.connect(this.rainGain); this.rainGain.connect(this.ctx.destination);
+              this.rainNode.start();
+            }
+            if (this.ctx && !this.windNode) {
+              const len = this.ctx.sampleRate * 2;
+              const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+              this.windNode = this.ctx.createBufferSource();
+              this.windNode.buffer = buf; this.windNode.loop = true;
+              this.windFilter = this.ctx.createBiquadFilter();
+              this.windFilter.type = 'bandpass'; this.windFilter.frequency.value = 340; this.windFilter.Q.value = 2.4;
+              this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0;
+              this.windNode.connect(this.windFilter); this.windFilter.connect(this.windGain); this.windGain.connect(this.ctx.destination);
+              this.windNode.start();
+            }
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const t = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(24, f2), t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.06, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(t); o.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        update(dt, linSpd, vzAbs, yawAbs, rainAmt, windAmt, minDist, sensorNoise) {
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            const mVol = this.muted ? 0 : Math.min(0.045, linSpd * 0.06 + vzAbs * 0.1);
+            if (this.humGain) this.humGain.gain.setTargetAtTime(mVol, t, 0.06);
+            if (this.humOsc) this.humOsc.frequency.setTargetAtTime(52 + linSpd * 50 + vzAbs * 95, t, 0.06);
+            if (this.yawGain) this.yawGain.gain.setTargetAtTime(this.muted ? 0 : Math.min(0.03, yawAbs * 0.14), t, 0.06);
+            if (this.rainGain) this.rainGain.gain.setTargetAtTime(this.muted ? 0 : Math.min(0.075, rainAmt * 0.032), t, 0.14);
+            if (this.windGain) this.windGain.gain.setTargetAtTime(this.muted ? 0 : Math.min(0.07, windAmt * 0.055), t, 0.16);
+            if (this.windFilter) this.windFilter.frequency.setTargetAtTime(220 + windAmt * 460, t, 0.16);
+
+            if (!this.muted && minDist < 1.3 && minDist > -0.1) {
+              this.proxTimer -= dt;
+              if (this.proxTimer <= 0) {
+                const near = clamp(1 - minDist / 1.3, 0, 1);
+                const glitch = sensorNoise > 0.25 && Math.random() < sensorNoise * 0.45;
+                const freq = glitch ? (400 + Math.random() * 1400) : (680 + near * 760);
+                this.tone(freq, freq, glitch ? 0.03 : 0.045, glitch ? 'square' : 'sine', 0.025 + near * 0.025);
+                this.proxTimer = glitch ? 0.07 : (minDist < 0.06 ? 0.09 : Math.max(0.11, 0.56 - near * 0.42));
+              }
+            }
+          } catch (e) {}
+        }
+        wiperSwish() { this.tone(320, 140, 0.09, 'triangle', 0.028); }
+        creak() { this.tone(110, 68, 0.22, 'sawtooth', 0.03); }
+        softBump() { this.tone(115, 52, 0.18, 'triangle', 0.11); }
+        thunder() { this.tone(72, 26, 0.95, 'sawtooth', 0.068); }
+        dockSuccess() {
+          this.tone(420, 180, 0.28, 'triangle', 0.04, 0);
+          this.tone(659.25, 659.25, 0.25, 'sine', 0.09, 0.08);
+          this.tone(880, 880, 0.38, 'sine', 0.09, 0.26);
+        }
+        aogFail() {
+          this.tone(160, 38, 0.45, 'sawtooth', 0.12, 0);
+          this.tone(920, 600, 0.2, 'square', 0.065, 0.05);
+          this.tone(920, 600, 0.2, 'square', 0.065, 0.3);
+        }
+      }
+      const sfx = new CabAudio();
+
+      /* ================= 3. DATA: LIVERIES, AIRCRAFT, FAULTS & 10 LEVELS ================= */
+      const LIVERIES = [
+        { code: 'CX', body: '#eef2f6', belly: '#cfd8e3', stripe: '#0d7377', accent: '#c9a227' },
+        { code: 'UO', body: '#f8fafc', belly: '#cbd5e1', stripe: '#7c3aed', accent: '#a855f7' },
+        { code: 'HX', body: '#f8fafc', belly: '#cbd5e1', stripe: '#dc2626', accent: '#fbbf24' },
+        { code: 'JL', body: '#ffffff', belly: '#d4d8df', stripe: '#b91c1c', accent: '#1e293b' },
+        { code: 'SQ', body: '#f8fafc', belly: '#cbd5e1', stripe: '#1e3a8a', accent: '#d97706' },
+        { code: 'NH', body: '#f8fafc', belly: '#cbd5e1', stripe: '#1d4ed8', accent: '#38bdf8' },
+        { code: 'EK', body: '#f7f5f0', belly: '#d6cfc2', stripe: '#b91c1c', accent: '#ca8a04' },
+        { code: 'QF', body: '#f8fafc', belly: '#cbd5e1', stripe: '#dc2626', accent: '#f1f5f9' },
+        { code: 'LH', body: '#f1f5f9', belly: '#cbd5e1', stripe: '#0f172a', accent: '#facc15' },
+        { code: 'BA', body: '#f1f5f9', belly: '#cbd5e1', stripe: '#1d4ed8', accent: '#dc2626' },
+        { code: 'CI', body: '#f8fafc', belly: '#cbd5e1', stripe: '#db2777', accent: '#3b82f6' },
+        { code: 'BR', body: '#f8fafc', belly: '#cbd5e1', stripe: '#15803d', accent: '#ea580c' }
+      ];
+      const GATES = ['S26', 'N19', 'W42', 'W64', 'N36', 'S48', 'W68', 'E21', 'N60', 'S14', 'W70'];
+
+      const AIRCRAFT = {
+        A320: {
+          code: 'A320neo', rx: 1.98, ry: 1.98, zCenter: 3.15, noseStartX: -2.2, noseEndX: -6.8, tailStartX: 16.0, tailEndX: 22.0,
+          winZ: 3.55, doors: [{ id: 'L1', x: 0, sillZ: 3.20, w: 0.94, h: 1.90 }],
+          pitots: [{ x: -3.65, z: 2.82, len: 0.44 }, { x: -3.95, z: 2.45, len: 0.40 }],
+          cockpit: { x0: -4.6, x1: -2.35, z0: 3.45, z1: 4.18 },
+          engine: { x: 4.2, y: -3.15, z: 1.55, r: 0.96 }, mass: 1.0
+        },
+        B738: {
+          code: 'B737-800', rx: 1.88, ry: 1.88, zCenter: 2.68, noseStartX: -2.0, noseEndX: -6.4, tailStartX: 15.5, tailEndX: 21.0,
+          winZ: 3.05, doors: [{ id: 'L1', x: 0, sillZ: 2.85, w: 0.92, h: 1.85 }],
+          pitots: [{ x: -3.4, z: 2.38, len: 0.42 }, { x: -3.72, z: 2.02, len: 0.38 }],
+          cockpit: { x0: -4.4, x1: -2.25, z0: 2.95, z1: 3.65 },
+          engine: { x: 3.9, y: -2.95, z: 1.28, r: 0.88 }, mass: 0.96
+        },
+        A350: {
+          code: 'A350-900', rx: 2.82, ry: 2.82, zCenter: 4.55, noseStartX: -2.5, noseEndX: -8.0, tailStartX: 22.0, tailEndX: 30.0,
+          winZ: 5.20, doors: [
+            { id: 'L1', x: 0, sillZ: 4.90, w: 1.06, h: 2.05 },
+            { id: 'L2', x: 9.8, sillZ: 4.90, w: 1.06, h: 2.05 }
+          ],
+          pitots: [{ x: -4.4, z: 4.18, len: 0.50 }, { x: -4.8, z: 3.65, len: 0.46 }],
+          cockpit: { x0: -5.4, x1: -2.65, z0: 5.05, z1: 5.95 },
+          engine: { x: 8.4, y: -4.4, z: 2.05, r: 1.48 }, mass: 1.28
+        },
+        B777: {
+          code: 'B777-300ER', rx: 3.10, ry: 3.10, zCenter: 4.78, noseStartX: -2.6, noseEndX: -8.4, tailStartX: 24.0, tailEndX: 32.0,
+          winZ: 5.45, doors: [
+            { id: 'L1', x: 0, sillZ: 5.05, w: 1.08, h: 2.10 },
+            { id: 'L2', x: 10.8, sillZ: 5.05, w: 1.08, h: 2.10 }
+          ],
+          pitots: [{ x: -4.6, z: 4.35, len: 0.52 }, { x: -5.0, z: 3.80, len: 0.48 }],
+          cockpit: { x0: -5.7, x1: -2.8, z0: 5.30, z1: 6.25 },
+          engine: { x: 9.2, y: -4.9, z: 2.15, r: 1.68 }, mass: 1.42
+        },
+        A380: {
+          code: 'A380-800', rx: 3.58, ry: 4.20, zCenter: 5.45, noseStartX: -2.8, noseEndX: -9.0, tailStartX: 24.0, tailEndX: 33.0,
+          winZ: 5.65, winZ2: 8.35,
+          doors: [
+            { id: 'L1', x: 0, sillZ: 5.12, w: 1.12, h: 2.10 },
+            { id: 'L1U', x: 2.1, sillZ: 8.12, w: 1.05, h: 1.98 }
+          ],
+          pitots: [{ x: -4.9, z: 4.65, len: 0.54 }, { x: -5.4, z: 4.05, len: 0.50 }],
+          cockpit: { x0: -6.1, x1: -3.0, z0: 5.95, z1: 7.05 },
+          engine: { x: 10.2, y: -5.6, z: 2.35, r: 1.52 }, mass: 1.62
+        }
+      };
+
+      const FAULT_DEFS = [
+        { id: 'sway',    label: '狂風擺橋', cls: '' },
+        { id: 'storm',   label: '雷暴黑雨', cls: '' },
+        { id: 'sensor',  label: '感應發癲', cls: '' },
+        { id: 'wiper',   label: '水撥半壞', cls: 'warn' },
+        { id: 'cctv',    label: 'CCTV干擾', cls: 'warn' },
+        { id: 'lag',     label: '液壓遲滯', cls: 'warn' },
+        { id: 'drift',   label: '油壓漂移', cls: '' },
+        { id: 'crooked', label: '斜泊歪機', cls: 'warn' },
+        { id: 'rock',    label: '機身微搖', cls: 'warn' },
+        { id: 'lights',  label: '忘熄機燈', cls: '' },
+        { id: 'fog',     label: '濃霧遮蔽', cls: 'warn' },
+        { id: 'led',     label: 'LED故障',  cls: 'warn' },
+        { id: 'rush',    label: '急促轉機', cls: '' }
+      ];
+
+      const LEVELS = [
+        { lv: 1,  tag: '晴空熱身', tier: 't-green',  pool: ['A320'],                dual: false, time: 110, envs: ['day'],                      rain: 0.0, wind: 2,  sway: 0.0,  sensorErr: 0.00, vis: 99,  faults: [0, 0], gapTol: 0.22, latTol: 0.34, zTol: 0.16,  angTol: 9.0, maxSpd: 0.45 },
+        { lv: 2,  tag: '微風黃昏', tier: 't-green',  pool: ['A320', 'B738'],        dual: false, time: 100, envs: ['day', 'dusk'],              rain: 0.0, wind: 6,  sway: 0.15, sensorErr: 0.02, vis: 99,  faults: [0, 1], gapTol: 0.20, latTol: 0.30, zTol: 0.15,  angTol: 8.5, maxSpd: 0.42 },
+        { lv: 3,  tag: '細雨夜泊', tier: 't-green',  pool: ['A320', 'B738'],        dual: false, time: 98,  envs: ['dusk', 'night'],            rain: 0.4, wind: 10, sway: 0.35, sensorErr: 0.06, vis: 12,  faults: [1, 2], gapTol: 0.16, latTol: 0.24, zTol: 0.11,  angTol: 6.5, maxSpd: 0.36 },
+        { lv: 4,  tag: '側風進階', tier: 't-amber',  pool: ['B738', 'A350'],        dual: false, time: 95,  envs: ['dusk', 'night', 'rain'],    rain: 0.7, wind: 14, sway: 0.55, sensorErr: 0.12, vis: 9.0, faults: [1, 2], gapTol: 0.15, latTol: 0.22, zTol: 0.105, angTol: 6.0, maxSpd: 0.34 },
+        { lv: 5,  tag: '夜雨寬體', tier: 't-amber',  pool: ['A350'],                dual: false, time: 92,  envs: ['night', 'rain'],            rain: 0.9, wind: 17, sway: 0.75, sensorErr: 0.18, vis: 7.5, faults: [1, 2], gapTol: 0.14, latTol: 0.20, zTol: 0.10,  angTol: 5.5, maxSpd: 0.32 },
+        { lv: 6,  tag: '雙橋黑雨', tier: 't-amber',  pool: ['A350', 'B777'],        dual: true,  time: 148, envs: ['rain', 'fog'],              rain: 1.2, wind: 22, sway: 1.15, sensorErr: 0.28, vis: 5.6, faults: [2, 3], gapTol: 0.12, latTol: 0.18, zTol: 0.08,  angTol: 4.8, maxSpd: 0.30 },
+        { lv: 7,  tag: '濃霧B777', tier: 't-red',    pool: ['B777', 'A350'],        dual: true,  time: 140, envs: ['rain', 'fog', 'night'],     rain: 1.4, wind: 27, sway: 1.45, sensorErr: 0.38, vis: 4.6, faults: [2, 3], gapTol: 0.11, latTol: 0.16, zTol: 0.075, angTol: 4.4, maxSpd: 0.28 },
+        { lv: 8,  tag: 'A380狂風', tier: 't-red',    pool: ['A380', 'B777'],        dual: true,  time: 138, envs: ['storm', 'fog'],             rain: 1.8, wind: 35, sway: 1.95, sensorErr: 0.50, vis: 3.6, faults: [3, 4], gapTol: 0.09, latTol: 0.14, zTol: 0.06,  angTol: 3.8, maxSpd: 0.25 },
+        { lv: 9,  tag: '雷暴黑夜', tier: 't-purple', pool: ['A380', 'B777', 'A350'],dual: true,  time: 132, envs: ['storm', 'rain', 'fog'],     rain: 2.1, wind: 42, sway: 2.35, sensorErr: 0.64, vis: 3.0, faults: [3, 4], gapTol: 0.085,latTol: 0.13, zTol: 0.058, angTol: 3.5, maxSpd: 0.24 },
+        { lv: 10, tag: 'T10地獄',  tier: 't-purple', pool: ['A380', 'B777'],        dual: true,  time: 128, envs: ['storm'],                    rain: 2.5, wind: 52, sway: 2.85, sensorErr: 0.78, vis: 2.5, faults: [4, 5], gapTol: 0.08, latTol: 0.12, zTol: 0.055, angTol: 3.2, maxSpd: 0.22 }
+      ];
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const degToRad = d => d * Math.PI / 180;
+      const radToDeg = r => r * 180 / Math.PI;
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      const randSeed = () => {
+        const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        return '#' + ch[Math.floor(Math.random() * ch.length)] + ch[Math.floor(Math.random() * ch.length)] +
+                     ch[Math.floor(Math.random() * ch.length)] + ch[Math.floor(Math.random() * ch.length)];
+      };
+
+      /* ================= 4. SINGLE-SOURCE FUSELAGE MATH ================= */
+      function fuselageSurfaceY(acObj, ax, az) {
+        let u = 1.0;
+        if (ax < acObj.noseStartX) {
+          const t = clamp((acObj.noseStartX - ax) / (acObj.noseStartX - acObj.noseEndX), 0, 1);
+          u = Math.sqrt(Math.max(0.0, 1 - t * t));
+        } else if (ax > acObj.tailStartX) {
+          const t = clamp((ax - acObj.tailStartX) / (acObj.tailEndX - acObj.tailStartX), 0, 1);
+          u = Math.max(0.18, 1 - 0.72 * t * t);
+        }
+        const zNorm = (az - acObj.zCenter) / (acObj.ry * Math.max(0.15, u));
+        if (Math.abs(zNorm) >= 1.0) return -acObj.rx;
+        return acObj.rx * u * Math.sqrt(Math.max(0, 1 - zNorm * zNorm)) - acObj.rx;
+      }
+
+      function skinNormalYaw(acObj, ax, az) {
+        const eps = 0.08;
+        const y1 = fuselageSurfaceY(acObj, ax - eps, az);
+        const y2 = fuselageSurfaceY(acObj, ax + eps, az);
+        return Math.atan2(y2 - y1, 2 * eps);
+      }
+
+      /* ================= 5. SIMULATION STATE ================= */
+      const cabCanvas = document.getElementById('cabCanvas');
+      const ctx = cabCanvas.getContext('2d');
+      const cctvCanvas = document.getElementById('cctvCanvas');
+      const cctx = cctvCanvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      let W = 390, H = 480, dpr = 1;
+      let animT = 0, lastTs = 0;
+      let mode = 'start';
+      let selectedLv = 1;
+      let cfg = LEVELS[0];
+      let ac = AIRCRAFT.A320;
+      let livery = LIVERIES[0];
+      let flightNo = 'CX888', gateNo = 'S26', env = 'storm', shiftSeed = '#A7K2';
+      let faults = new Set();
+
+      let bridges = [];
+      let activeIdx = 0;
+      let timeLeft = 110;
+      let softBumps = 0;
+      let brakeOn = false;
+      let wiperMode = 0; // 0: OFF, 1: SLOW, 2: FAST
+      let wiperPhase = 0, wiperDir = 1, wiperJammed = false, rainFog = 0;
+      let windKt = 0, squallTimer = 4, squallActive = 0, gustWarn = 0, gustDir = 1;
+      let swayX = 0, swayZ = 0, swayRoll = 0, acRockZ = 0;
+      let lightning = 0, shake = 0, lightGlare = 0;
+      let headPanYaw = 0, headPanTarget = 0, panDragging = false, panLastX = 0;
+      let pilotMsg = '', pilotMsgTimer = 0;
+      let cctvMode = 'TOP', cctvBig = false, cctvNoSig = 0;
+      let lastReport = null;
+
+      // Sensor jitter / freeze state
+      let sensorFreezeT = 0, sensorNoiseTimer = 0, sensorLullT = 0;
+      let dispDist = '1.65m', dispDz = '+0cm', dispLat = '0cm', dispAng = '0.0°';
+      let dispCls = { dist: '', dz: '', lat: '', ang: '' };
+
+      // Inputs
+      const joy = { active: false, id: null, dx: 0, dy: 0 };
+      const held = { up: false, dn: false, rotL: false, rotR: false };
+      const keys = {};
+
+      // Weather particles
+      const glassDrops = [];
+      for (let i = 0; i < 95; i++) glassDrops.push({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 4.5 });
+      const airRain = [];
+      for (let i = 0; i < 110; i++) airRain.push({ x: Math.random(), y: Math.random(), s: 1.0 + Math.random() * 1.1, l: 12 + Math.random() * 18 });
+
+      let toastTimer = null;
+      function showToast(txt, cls, ms) {
+        const el = document.getElementById('toast');
+        el.textContent = txt;
+        el.className = 'toast show' + (cls ? ' ' + cls : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1400);
+      }
+      function sayPilot(txt, dur) { pilotMsg = txt; pilotMsgTimer = dur || 2.8; }
+
+      /* ================= 6. BRIDGE & MEASUREMENTS ================= */
+      function makeBridge(id, door, startX, startY, startZ, startYaw) {
+        return {
+          id, doorId: door.id, doorX: door.x, doorZ: door.sillZ, doorW: door.w, doorH: door.h,
+          bx: startX, by: startY, bz: startZ, yaw: startYaw,
+          vx: 0, vy: 0, vz: 0, vyaw: 0,
+          halfW: 1.02, docked: false, doorOpen: 0
+        };
+      }
+
+      function getBumperPts(b) {
+        const cx = Math.cos(b.yaw), sx = Math.sin(b.yaw);
+        return {
+          L: { x: b.bx - cx * b.halfW, y: b.by - sx * b.halfW },
+          C: { x: b.bx, y: b.by },
+          R: { x: b.bx + cx * b.halfW, y: b.by + sx * b.halfW }
+        };
+      }
+
+      function measureBridge(b) {
+        const effX = b.bx + swayX * 0.25;
+        const effZ = b.bz + swayZ + acRockZ;
+        const pts = getBumperPts({ bx: effX, by: b.by, yaw: b.yaw, halfW: b.halfW });
+        const gapL = pts.L.y - fuselageSurfaceY(ac, pts.L.x, effZ);
+        const gapC = pts.C.y - fuselageSurfaceY(ac, pts.C.x, effZ);
+        const gapR = pts.R.y - fuselageSurfaceY(ac, pts.R.x, effZ);
+        const minGap = Math.min(gapL, gapC, gapR);
+        const lat = effX - b.doorX;
+        const dz = effZ - b.doorZ;
+        const idealYaw = skinNormalYaw(ac, b.doorX, b.doorZ);
+        const angErrDeg = radToDeg(b.yaw - idealYaw);
+        const speed = Math.hypot(b.vx, b.vy);
+        return { pts, gapL, gapC, gapR, minGap, lat, dz, angErrDeg, speed, effZ };
+      }
+
+      function isDockReady(m) {
+        return (
+          m.minGap >= -0.02 && m.minGap <= cfg.gapTol &&
+          Math.abs(m.lat) <= cfg.latTol &&
+          Math.abs(m.dz) <= cfg.zTol &&
+          Math.abs(m.angErrDeg) <= cfg.angTol &&
+          m.speed < cfg.maxSpd
+        );
+      }
+
+      /* ================= 7. START SHIFT (DEEP PROCEDURAL RANDOMIZATION) ================= */
+      function startShift(lvNum) {
+        sfx.unlock();
+        selectedLv = clamp(lvNum, 1, 10);
+        cfg = LEVELS[selectedLv - 1];
+        shiftSeed = randSeed();
+        ac = AIRCRAFT[pick(cfg.pool)];
+        livery = pick(LIVERIES);
+        flightNo = livery.code + (100 + Math.floor(Math.random() * 890));
+        gateNo = pick(GATES);
+        env = pick(cfg.envs);
+
+        // Randomize fault modifiers uniquely every run
+        faults = new Set();
+        const avail = FAULT_DEFS.map(f => f.id).filter(id => {
+          if (selectedLv <= 2 && ['sway', 'storm', 'sensor', 'drift', 'led', 'rush'].includes(id)) return false;
+          if (selectedLv <= 4 && id === 'storm') return false;
+          return true;
+        });
+        const fCount = cfg.faults[0] + Math.floor(Math.random() * (cfg.faults[1] - cfg.faults[0] + 1));
+        for (let i = 0; i < fCount && avail.length > 0; i++) {
+          const idx = Math.floor(Math.random() * avail.length);
+          faults.add(avail.splice(idx, 1)[0]);
+        }
+        if (selectedLv === 10) { faults.add('sway'); faults.add('storm'); faults.add('sensor'); }
+
+        const yawBias = (faults.has('crooked') ? 1.8 : 1.0) * (selectedLv * 0.45);
+        const doors = ac.doors.slice();
+        if (cfg.dual && doors.length > 1 && Math.random() < 0.5) doors.reverse();
+
+        bridges = [
+          makeBridge('B1', doors[0], doors[0].x + (Math.random() * 1.8 - 0.9), 3.2 + Math.random() * 1.1, doors[0].sillZ + (Math.random() * 0.7 - 0.35), degToRad((Math.random() * 2 - 1) * yawBias))
+        ];
+        if (cfg.dual && doors.length > 1) {
+          bridges.push(
+            makeBridge('B2', doors[1], doors[1].x + (Math.random() * 1.4 - 0.7), 3.6 + Math.random() * 1.0, doors[1].sillZ + (Math.random() * 0.8 - 0.4), degToRad((Math.random() * 2 - 1) * yawBias))
+          );
+        }
+        activeIdx = 0;
+        timeLeft = cfg.time - (faults.has('rush') ? 18 : 0);
+        softBumps = 0;
+        brakeOn = false;
+        wiperMode = 0; wiperPhase = 0; wiperDir = 1; wiperJammed = false;
+        rainFog = cfg.rain > 0 ? 0.35 : 0;
+        windKt = cfg.wind; squallTimer = 2.5 + Math.random() * 3.5; squallActive = 0; gustWarn = 0;
+        swayX = 0; swayZ = 0; swayRoll = 0; acRockZ = 0;
+        lightning = 0; shake = 0;
+        lightGlare = faults.has('lights') ? 1.0 : 0.0;
+        headPanYaw = 0; headPanTarget = 0;
+        sensorFreezeT = 0; sensorNoiseTimer = 0; sensorLullT = 0; cctvNoSig = 0;
+        pilotMsg = ''; pilotMsgTimer = 0;
+
+        renderFaultStrip();
+        syncHudLabels();
+        document.getElementById('startModal').classList.add('hidden');
+        document.getElementById('reportModal').classList.add('hidden');
+        mode = 'play';
+
+        const introQuotes = ['師兄，風大呀慢啲！', '落大雨睇唔清呀！', '穩住呀，架機啲客急住落！', '小心左邊空速管呀！'];
+        sayPilot(pick(introQuotes), 2.8);
+        showToast(shiftSeed + ' · ' + flightNo + ' (' + ac.code + ')', '', 1600);
+      }
+
+      function renderFaultStrip() {
+        const el = document.getElementById('faultStrip');
+        el.innerHTML = '';
+        faults.forEach(fid => {
+          const def = FAULT_DEFS.find(x => x.id === fid);
+          if (!def) return;
+          const sp = document.createElement('span');
+          sp.className = 'f-pill ' + def.cls;
+          sp.textContent = def.label;
+          el.appendChild(sp);
+        });
+      }
+
+      function syncHudLabels() {
+        const b = bridges[activeIdx];
+        const lvEl = document.getElementById('hudLv');
+        lvEl.textContent = 'LV.' + cfg.lv;
+        lvEl.classList.toggle('t10', cfg.lv === 10);
+        document.getElementById('hudSeed').textContent = shiftSeed;
+        const brPill = document.getElementById('hudBr');
+        brPill.textContent = b.id + '·' + b.doorId + (b.docked ? '✓' : '');
+        brPill.classList.toggle('dual', bridges.length > 1);
+
+        const swapBtn = document.getElementById('btnSwap');
+        if (bridges.length > 1) {
+          swapBtn.classList.remove('single');
+          document.getElementById('lblSwap').textContent = '切橋';
+          document.getElementById('subSwap').textContent = b.id + (b.docked ? ' 已鎖' : '');
+        } else {
+          swapBtn.classList.add('single');
+          document.getElementById('lblSwap').textContent = '單橋';
+          document.getElementById('subSwap').textContent = b.id;
+        }
+        document.getElementById('lblBrake').textContent = brakeOn ? 'LOCK' : 'OFF';
+        document.getElementById('btnBrake').classList.toggle('on', brakeOn);
+        document.getElementById('lblWiper').textContent = wiperJammed ? '卡死!' : (wiperMode === 0 ? 'OFF' : (wiperMode === 1 ? '慢' : '快'));
+      }
+
+      /* ================= 8. AOG / VICTORY REPORTS ================= */
+      function triggerAOG(title, cost, quote, m) {
+        mode = 'report';
+        shake = 16;
+        sfx.aogFail();
+        sayPilot('喂！刮花啦！！', 3.5);
+        lastReport = {
+          win: false, stamp: 'AOG 停飛', stampCls: 'st-f',
+          rating: title, cost: '維修費：' + cost, stars: 0, score: 0, badges: [], quote,
+          distCm: m ? Math.round(Math.max(0, m.minGap) * 100) : 0,
+          dzCm: m ? Math.round(m.dz * 100) : 0,
+          latCm: m ? Math.round(Math.abs(m.lat) * 100) : 0,
+          angDeg: m ? Math.abs(m.angErrDeg).toFixed(1) : '--'
+        };
+        openReport();
+      }
+
+      function triggerVictory() {
+        mode = 'report';
+        sfx.dockSuccess();
+        const ms = bridges.map(measureBridge);
+        const avgDist = ms.reduce((s, m) => s + Math.abs(m.minGap), 0) / ms.length;
+        const avgDz = ms.reduce((s, m) => s + Math.abs(m.dz), 0) / ms.length;
+        const avgLat = ms.reduce((s, m) => s + Math.abs(m.lat), 0) / ms.length;
+        const avgAng = ms.reduce((s, m) => s + Math.abs(m.angErrDeg), 0) / ms.length;
+
+        const mult = 1 + cfg.lv * 0.22 + faults.size * 0.14;
+        const raw = 600 + Math.round(timeLeft * 4) + (cfg.dual ? 350 : 0) + Math.max(0, 500 - avgDist * 1800 - avgDz * 1400 - avgAng * 40 - softBumps * 70);
+        const score = Math.round(raw * mult);
+
+        const badges = [];
+        if (cfg.lv >= 8 && cfg.vis <= 4.0) badges.push('盲泊宗師');
+        if (cfg.sway >= 1.8) badges.push('抗風鐵手');
+        if (faults.has('sensor')) badges.push('零數值直覺王');
+        if (softBumps === 0 && avgDist <= 0.05) badges.push('零刮花神級');
+
+        let rank = 'S+ 完美對接', stamp = 'S+ 完美', stampCls = 'st-s', stars = 3, quote = 'Butter Dock！咁大風雨都釘得咁準，機長今晚請你飲茶！';
+        if (avgDist > 0.09 || avgAng > 3.2 || softBumps >= 3) {
+          rank = 'B 合格對接'; stamp = 'B 合格'; stampCls = 'st-b'; stars = 1; quote = '總算順利靠穩，下次睇緊接觸陰影會更穩！';
+        } else if (avgDist > 0.06 || avgAng > 2.2 || softBumps >= 1) {
+          rank = 'A 專業水準'; stamp = 'A 專業'; stampCls = 'st-a'; stars = 2; quote = '非常專業！艙門已開，地勤開始派客。';
+        }
+
+        const prev = store.levels[cfg.lv] || { stars: 0, best: 0 };
+        if (stars > prev.stars) prev.stars = stars;
+        if (score > prev.best) prev.best = score;
+        store.levels[cfg.lv] = prev;
+        saveStore();
+
+        lastReport = {
+          win: true, stamp, stampCls, rating: rank, cost: '', stars, score, badges, quote,
+          distCm: Math.round(avgDist * 100),
+          dzCm: Math.round(avgDz * 100),
+          latCm: Math.round(avgLat * 100),
+          angDeg: avgAng.toFixed(1)
+        };
+        openReport();
+      }
+
+      function openReport() {
+        const r = lastReport;
+        document.getElementById('clipSub').textContent = 'LV.' + cfg.lv + ' ' + cfg.tag + ' · ' + shiftSeed;
+        document.getElementById('clipTitle').textContent = flightNo + ' · ' + ac.code + ' · ' + gateNo;
+        const st = document.getElementById('clipStamp');
+        st.textContent = r.stamp; st.className = 'clip-stamp ' + r.stampCls;
+        document.getElementById('clipRating').textContent = r.rating;
+        const costEl = document.getElementById('clipCost');
+        if (r.cost) { costEl.textContent = r.cost; costEl.classList.remove('hidden'); }
+        else costEl.classList.add('hidden');
+        document.getElementById('clipStars').textContent = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars);
+        const bWrap = document.getElementById('clipBadges');
+        bWrap.innerHTML = '';
+        r.badges.forEach(txt => {
+          const sp = document.createElement('span'); sp.className = 'badge'; sp.textContent = txt; bWrap.appendChild(sp);
+        });
+        document.getElementById('clipQuote').textContent = r.quote;
+        document.getElementById('rDist').textContent = r.distCm + ' cm';
+        document.getElementById('rDz').textContent = (r.dzCm >= 0 ? '+' : '') + r.dzCm + ' cm';
+        document.getElementById('rLat').textContent = r.latCm + ' cm';
+        document.getElementById('rAng').textContent = r.angDeg + '°';
+        document.getElementById('rMisc').textContent = softBumps + ' / ' + Math.round(timeLeft) + 's';
+        document.getElementById('rScore').textContent = String(r.score);
+        document.getElementById('rNextBtn').style.display = r.win ? '' : 'none';
+        document.getElementById('reportModal').classList.remove('hidden');
+      }
+
+      function attemptDock() {
+        if (mode !== 'play') return;
+        sfx.unlock();
+        const b = bridges[activeIdx];
+        if (b.docked) return;
+        const m = measureBridge(b);
+        if (isDockReady(m)) {
+          b.docked = true;
+          b.vx = b.vy = b.vz = b.vyaw = 0;
+          b.doorOpen = 0.01;
+          sfx.dockSuccess();
+          sayPilot('Butter Dock！唔該晒！', 3.0);
+          syncHudLabels();
+          const next = bridges.findIndex(x => !x.docked);
+          if (next >= 0) {
+            showToast(b.id + ' 已鎖定 ✓ 自動切換 ' + bridges[next].id, 'ok', 1600);
+            setTimeout(() => { if (mode === 'play') { activeIdx = next; syncHudLabels(); } }, 800);
+          } else {
+            showToast('DOCKED ✓ 鎖定完成！', 'ok', 1400);
+            setTimeout(() => { if (mode === 'play') triggerVictory(); }, 600);
+          }
+        } else {
+          // If slamming DOCK during a severe vertical gust spike or wildly off
+          if (m.minGap < 0.08 && Math.abs(m.dz) > cfg.zTol + 0.09) {
+            triggerAOG('強風誤鎖撞毀艙門框', 'HK$ 3,280,000', '陣風正係最高點嗰刻你撳鎖死！成條橡膠邊同門框擦爛晒。', m);
+            return;
+          }
+          softBumps++;
+          shake = 6;
+          sfx.softBump();
+          let tip = '未對準：';
+          if (m.minGap > cfg.gapTol) tip += '太遠 ' + Math.round(m.minGap * 100) + 'cm';
+          else if (Math.abs(m.lat) > cfg.latTol) tip += '偏 ' + Math.round(Math.abs(m.lat) * 100) + 'cm';
+          else if (Math.abs(m.dz) > cfg.zTol) tip += '高差 ' + (m.dz >= 0 ? '+' : '') + Math.round(m.dz * 100) + 'cm';
+          else if (Math.abs(m.angErrDeg) > cfg.angTol) tip += '角度 ' + m.angErrDeg.toFixed(1) + '°';
+          else tip += '未停定!';
+          showToast(tip, 'err', 1400);
+        }
+      }
+
+      /* ================= 9. PHYSICS, SWAY & SENSOR SCRAMBLING ================= */
+      function update(dt) {
+        animT += dt;
+        if (shake > 0) shake = Math.max(0, shake - dt * 28);
+        if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.2);
+        if (pilotMsgTimer > 0) { pilotMsgTimer -= dt; if (pilotMsgTimer <= 0) pilotMsg = ''; }
+        if (lightGlare > 0) lightGlare = Math.max(0, lightGlare - dt * 0.055);
+        bridges.forEach(b => { if (b.docked && b.doorOpen < 1) b.doorOpen = Math.min(1, b.doorOpen + dt * 1.4); });
+        if (!panDragging) headPanYaw += (headPanTarget - headPanYaw) * Math.min(1, dt * 8);
+
+        // Animated Wiper (with jamming fault!)
+        if ((wiperMode > 0 && !wiperJammed) || mode === 'start') {
+          const spd = mode === 'start' ? 2.0 : (wiperMode === 2 ? 3.8 : 2.1);
+          wiperPhase += dt * spd * wiperDir;
+          if (wiperPhase >= 1) { wiperPhase = 1; wiperDir = -1; if (mode === 'play') sfx.wiperSwish(); }
+          if (wiperPhase <= 0) { wiperPhase = 0; wiperDir = 1; if (mode === 'play') sfx.wiperSwish(); }
+          const clearAmt = faults.has('wiper') ? 0.85 : 1.75;
+          rainFog = Math.max(0.06, rainFog - dt * clearAmt);
+          // Occasional wiper jam on wiper fault
+          if (mode === 'play' && faults.has('wiper') && Math.random() < dt * 0.09) {
+            wiperJammed = true;
+            showToast('水撥卡死! 快撳雨刷解鎖', 'err', 1800);
+            syncHudLabels();
+          }
+        } else if (cfg.rain > 0 && mode === 'play') {
+          rainFog = Math.min(1.0, rainFog + dt * (0.14 + cfg.rain * 0.16));
+        }
+        document.getElementById('btnWiper').classList.toggle('on', wiperMode > 0 && !wiperJammed);
+        document.getElementById('btnWiper').classList.toggle('jam', wiperJammed);
+
+        if (mode !== 'play') {
+          sfx.update(dt, 0, 0, 0, 0.5, 0.3, 5, 0);
+          return;
+        }
+
+        // Countdown timer
+        timeLeft -= dt;
+        const mm = String(Math.floor(Math.max(0, timeLeft) / 60)).padStart(2, '0');
+        const ss = String(Math.floor(Math.max(0, timeLeft) % 60)).padStart(2, '0');
+        const tEl = document.getElementById('hudTimer');
+        tEl.textContent = mm + ':' + ss;
+        tEl.classList.toggle('warn', timeLeft < 24);
+        if (timeLeft <= 0) {
+          triggerAOG('⏱ 錯過轉機時隙 SLOT', 'HK$ 720,000', '延誤爆錶，成班客錯過哂轉機，航空公司寄咗張賬單過嚟！', null);
+          return;
+        }
+
+        // Squall gusts & multi-sine heavy bridge sway
+        const swayMul = cfg.sway * (faults.has('sway') ? 1.45 : 1.0) * (brakeOn ? 0.38 : 1.0);
+        squallTimer -= dt;
+        if (squallTimer <= 1.5 && squallTimer > 0 && gustWarn <= 0 && swayMul > 0.6) {
+          gustWarn = 1.5;
+          gustDir = Math.random() < 0.5 ? -1 : 1;
+          showToast('陣風來襲! ' + (gustDir > 0 ? '→ 右吹' : '← 左吹'), 'err', 1400);
+          sfx.creak();
+        }
+        if (squallTimer <= 0) {
+          squallActive = 2.4 + Math.random() * 2.2;
+          squallTimer = 5.5 + Math.random() * 5.0;
+          gustWarn = 0;
+        }
+        if (squallActive > 0) squallActive -= dt;
+        const squallBoost = squallActive > 0 ? 1.85 : 1.0;
+
+        windKt = cfg.wind * (0.7 + 0.35 * Math.sin(animT * 0.9)) * squallBoost;
+        document.getElementById('hudWind').textContent = Math.round(windKt) + 'kt';
+        document.getElementById('windFill').style.width = clamp(windKt / 75 * 100, 8, 100) + '%';
+        document.getElementById('windBox').classList.toggle('squall', squallActive > 0);
+
+        // Multi-sine sway
+        swayX = (Math.sin(animT * 1.15) * 0.09 + Math.sin(animT * 2.3) * 0.04) * swayMul * squallBoost;
+        swayZ = (Math.sin(animT * 0.85) * 0.045 + Math.sin(animT * 1.95) * 0.025) * swayMul * squallBoost;
+        swayRoll = (Math.sin(animT * 1.05) * 0.028 + Math.sin(animT * 2.7) * 0.015) * swayMul * squallBoost;
+        acRockZ = faults.has('rock') ? Math.sin(animT * 0.72) * 0.055 : 0;
+
+        // Lightning flashes in storm
+        if ((env === 'storm' || faults.has('storm')) && Math.random() < dt * 0.34) {
+          lightning = 0.95;
+          sfx.thunder();
+        }
+
+        // Active Bridge Physics
+        const b = bridges[activeIdx];
+        if (!b.docked) {
+          const canDrive = !brakeOn;
+          const joyX = canDrive ? (joy.active ? clamp(joy.dx / 40, -1, 1) : ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0))) : 0;
+          const joyY = canDrive ? (joy.active ? clamp(-joy.dy / 40, -1, 1) : ((keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0))) : 0;
+          const cmdRot = canDrive ? ((held.rotR || keys.KeyE ? 1 : 0) - (held.rotL || keys.KeyQ ? 1 : 0)) : 0;
+          const cmdZ = canDrive ? ((held.up || keys.KeyR ? 1 : 0) - (held.dn || keys.KeyF ? 1 : 0)) : 0;
+
+          const mScale = ac.mass * (faults.has('lag') ? 1.55 : 1.0);
+          const driftPush = (faults.has('drift') ? Math.sin(animT * 0.5) * 0.16 : 0) + (squallActive > 0 ? gustDir * cfg.wind * 0.0052 : 0);
+
+          b.vx += (joyX * 1.15 / mScale + driftPush) * dt;
+          b.vy += (-joyY * 1.15 / mScale) * dt;
+          b.vz += (cmdZ * 0.85) * dt;
+          b.vyaw += (cmdRot * 0.55 / Math.pow(mScale, 0.4)) * dt;
+
+          const damp = brakeOn ? Math.pow(0.001, dt) : Math.pow(0.055, dt * (1.2 / mScale));
+          if (Math.abs(joyX) < 0.04) b.vx *= damp;
+          if (Math.abs(joyY) < 0.04) b.vy *= damp;
+          if (cmdZ === 0) b.vz *= Math.pow(0.02, dt * 2.1);
+          if (cmdRot === 0) b.vyaw *= Math.pow(0.02, dt * 1.9);
+
+          b.vx = clamp(b.vx, -0.78, 0.78);
+          b.vy = clamp(b.vy, -0.78, 0.78);
+          b.vz = clamp(b.vz, -0.45, 0.45);
+          b.vyaw = clamp(b.vyaw, -0.38, 0.38);
+
+          b.bx = clamp(b.bx + b.vx * dt, -5.8, 12.8);
+          b.by = clamp(b.by + b.vy * dt, -1.6, 5.4);
+          b.bz = clamp(b.bz + b.vz * dt, 2.3, 8.9);
+          b.yaw = clamp(b.yaw + b.vyaw * dt, -0.48, 0.48);
+
+          const m = measureBridge(b);
+          updateSensorReadouts(dt, m);
+          document.getElementById('btnDock').classList.toggle('ready', isDockReady(m));
+          sfx.update(dt, m.speed, Math.abs(b.vz), Math.abs(b.vyaw), cfg.rain, clamp(windKt / 55, 0, 1), m.minGap, cfg.sensorErr);
+
+          // Collisions
+          const checkPts = [m.pts.L, m.pts.C, m.pts.R];
+          for (const p of checkPts) {
+            for (const pt of ac.pitots) {
+              const py = fuselageSurfaceY(ac, pt.x, pt.z) + pt.len;
+              if (Math.hypot(p.x - pt.x, p.y - py) < 0.32 && Math.abs(m.effZ - pt.z) < 0.42) {
+                triggerAOG('撞彎空速管 Pitot Tube', 'HK$ 1,850,000', '工程部問你係咪望漏咗左面兩支金屬針？即刻 AOG 停飛！', m);
+                return;
+              }
+            }
+            if (p.x < ac.cockpit.x0 + 0.35 && p.y <= fuselageSurfaceY(ac, p.x, m.effZ) + 0.14) {
+              triggerAOG('刮花機頭雷達罩 Radome', 'HK$ 4,800,000', '雷達罩報廢！呢架機今晚變咗盲頭烏蠅飛唔到。', m);
+              return;
+            }
+          }
+          if (Math.abs(b.bx - ac.engine.x) < 1.35 && b.by < 0.25 && m.effZ < ac.engine.z + ac.engine.r + 0.35) {
+            triggerAOG('擦損發動機進氣罩', 'HK$ 11,300,000', '呢下擦得太重皮，建議即刻買張機票避一避風頭！', m);
+            return;
+          }
+          if (bridges.length > 1) {
+            const other = bridges[1 - activeIdx];
+            if (Math.abs(b.bx - other.bx) < 2.15 && Math.abs(b.by - other.by) < 1.65 && Math.abs(b.bz - other.bz) < 2.2) {
+              triggerAOG('雙橋炒車互相親吻', 'HK$ 2,700,000', '兩條橋撞到埋一齊，機場管理局請你去寫十頁 Report！', m);
+              return;
+            }
+          }
+          if (m.minGap <= 0.0) {
+            if (m.speed >= cfg.maxSpd + 0.12) {
+              triggerAOG('高速硬撞機身蒙皮', 'HK$ 6,850,000', '入面成車杯麵飛哂出嚟，機長以為自己遇到風切變！', m);
+              return;
+            }
+            if (Math.abs(m.lat) < 1.1 && Math.abs(m.dz) > cfg.zTol + 0.16) {
+              triggerAOG('高度誤差撞毀艙門框', 'HK$ 3,280,000', '高度差咁多硬推，艙門氣密膠邊已經報銷！', m);
+              return;
+            }
+            softBumps++;
+            shake = 6;
+            sfx.softBump();
+            b.by += 0.10;
+            b.vy = Math.max(0.14, Math.abs(b.vy) * 0.45);
+            sayPilot('哎呀！輕輕掂到喎！', 2.2);
+            showToast('輕碰橡膠墊 (Soft Bump ' + softBumps + ')', '', 1200);
+          }
+        }
+      }
+
+      function updateSensorReadouts(dt, m) {
+        const sNoise = clamp(cfg.sensorErr + (faults.has('sensor') ? 0.35 : 0), 0, 1.0);
+        if (sensorLullT > 0) sensorLullT -= dt;
+        else if (sNoise > 0.2 && Math.random() < dt * 0.25) sensorLullT = 0.8 + Math.random() * 0.7;
+
+        if (sensorFreezeT > 0) {
+          sensorFreezeT -= dt;
+        } else {
+          sensorNoiseTimer -= dt;
+          if (sensorNoiseTimer <= 0) {
+            sensorNoiseTimer = sNoise > 0.4 ? (0.06 + Math.random() * 0.10) : 0.10;
+            const effNoise = sensorLullT > 0 ? sNoise * 0.15 : sNoise;
+
+            if (effNoise > 0.35 && Math.random() < effNoise * 0.32) {
+              sensorFreezeT = 0.25 + Math.random() * 0.75;
+            }
+
+            const errDist = Math.random() < effNoise * 0.22;
+            const errDz = Math.random() < effNoise * 0.22;
+            const errLat = Math.random() < effNoise * 0.2;
+            const errAng = Math.random() < effNoise * 0.2;
+
+            const jD = (Math.random() * 2 - 1) * effNoise * 0.85;
+            const jZ = (Math.random() * 2 - 1) * effNoise * 26;
+            const jL = (Math.random() * 2 - 1) * effNoise * 32;
+            const jA = (Math.random() * 2 - 1) * effNoise * 6.5;
+
+            dispDist = errDist ? pick(['ERR', '---', 'MULTI']) : Math.max(0, m.minGap + jD).toFixed(2) + 'm';
+            dispDz = errDz ? '---' : ((Math.round(m.dz * 100 + jZ) >= 0 ? '+' : '') + Math.round(m.dz * 100 + jZ) + 'cm');
+            dispLat = errLat ? 'ERR' : (Math.round(Math.abs(m.lat * 100 + jL)) + 'cm');
+            dispAng = errAng ? '---' : ((m.angErrDeg + jA).toFixed(1) + '°');
+
+            dispCls.dist = errDist ? 'err' : (effNoise > 0.3 ? 'glitch' : (m.minGap <= cfg.gapTol ? '' : 'warn'));
+            dispCls.dz = errDz ? 'err' : (effNoise > 0.3 ? 'glitch' : (Math.abs(m.dz) <= cfg.zTol ? '' : 'warn'));
+            dispCls.lat = errLat ? 'err' : (effNoise > 0.3 ? 'glitch' : (Math.abs(m.lat) <= cfg.latTol ? '' : 'warn'));
+            dispCls.ang = errAng ? 'err' : (effNoise > 0.3 ? 'glitch' : (Math.abs(m.angErrDeg) <= cfg.angTol ? '' : 'warn'));
+          }
+        }
+
+        const elD = document.getElementById('sDist'); elD.textContent = dispDist; elD.className = 's-val ' + dispCls.dist;
+        const elZ = document.getElementById('sDz'); elZ.textContent = dispDz; elZ.className = 's-val ' + dispCls.dz;
+        const elL = document.getElementById('sLat'); elL.textContent = dispLat; elL.className = 's-val ' + dispCls.lat;
+        const elA = document.getElementById('sAng'); elA.textContent = dispAng; elA.className = 's-val ' + dispCls.ang;
+      }
+
+      /* ================= 10. 3D NEAR-PLANE CLIPPED PROJECTION ================= */
+      const Z_NEAR = 0.22;
+
+      function getCam() {
+        const b = bridges[activeIdx];
+        const yawTotal = b.yaw + headPanYaw;
+        const cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
+        return {
+          ex: b.bx + swayX - sy * 2.25,
+          ey: b.by + cy * 2.25,
+          ez: b.bz + swayZ + 0.36,
+          yaw: yawTotal,
+          pitch: -0.09,
+          roll: swayRoll,
+          focal: H * 0.92
+        };
+      }
+
+      function worldToCam(wx, wy, wz, cam) {
+        const dx = wx - cam.ex, dy = wy - cam.ey, dz = wz - cam.ez;
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        let rx = dx * cy + dy * sy;
+        const fy = dx * sy - dy * cy;
+        const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const cz = fy * cp + dz * sp;
+        let uy = -fy * sp + dz * cp;
+        if (cam.roll) {
+          const cr = Math.cos(cam.roll), sr = Math.sin(cam.roll);
+          const nx = rx * cr - uy * sr;
+          uy = rx * sr + uy * cr;
+          rx = nx;
+        }
+        return { x: rx, y: uy, z: cz };
+      }
+
+      function clipPolyNear(pts) {
+        const out = [];
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          const aIn = a.z >= Z_NEAR, bIn = b.z >= Z_NEAR;
+          if (aIn) out.push(a);
+          if (aIn !== bIn) {
+            const t = (Z_NEAR - a.z) / (b.z - a.z);
+            out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: Z_NEAR });
+          }
+        }
+        return out;
+      }
+
+      function projCam(p, cam) {
+        const s = cam.focal / p.z;
+        return { x: W * 0.5 + p.x * s, y: H * 0.5 - p.y * s };
+      }
+
+      function drawPoly3D(worldPts, cam, fill, stroke, lw) {
+        const cPts = worldPts.map(p => worldToCam(p[0], p[1], p[2], cam));
+        const clipped = clipPolyNear(cPts);
+        if (clipped.length < 3) return false;
+        ctx.beginPath();
+        clipped.forEach((cp, idx) => {
+          const sp = projCam(cp, cam);
+          if (idx === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+        return true;
+      }
+
+      function drawLine3D(p1, p2, cam, stroke, lw) {
+        let a = worldToCam(p1[0], p1[1], p1[2], cam);
+        let b = worldToCam(p2[0], p2[1], p2[2], cam);
+        if (a.z < Z_NEAR && b.z < Z_NEAR) return;
+        if (a.z < Z_NEAR) {
+          const t = (Z_NEAR - a.z) / (b.z - a.z);
+          a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: Z_NEAR };
+        } else if (b.z < Z_NEAR) {
+          const t = (Z_NEAR - b.z) / (a.z - b.z);
+          b = { x: b.x + (a.x - b.x) * t, y: b.y + (a.y - b.y) * t, z: Z_NEAR };
+        }
+        const sa = projCam(a, cam), sb = projCam(b, cam);
+        ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1;
+        ctx.beginPath(); ctx.moveTo(sa.x, sa.y); ctx.lineTo(sb.x, sb.y); ctx.stroke();
+      }
+
+      /* ================= 11. RENDER 3D CAB VIEW ================= */
+      function renderCab() {
+        const curEnv = mode === 'start' ? 'storm' : env;
+        const cam = getCam();
+        const b = bridges[activeIdx];
+        const m = measureBridge(b);
+
+        ctx.save();
+        if (shake > 0.25) ctx.translate((Math.random() - 0.5) * shake * 1.4, (Math.random() - 0.5) * shake * 1.4);
+
+        // Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, H * 0.7);
+        if (curEnv === 'day') { sky.addColorStop(0, '#1d4ed8'); sky.addColorStop(0.55, '#60a5fa'); sky.addColorStop(1, '#dbeafe'); }
+        else if (curEnv === 'dusk') { sky.addColorStop(0, '#1e1b4b'); sky.addColorStop(0.45, '#7c2d12'); sky.addColorStop(1, '#fb923c'); }
+        else if (curEnv === 'fog') { sky.addColorStop(0, '#334155'); sky.addColorStop(0.6, '#475569'); sky.addColorStop(1, '#64748b'); }
+        else if (curEnv === 'storm' || curEnv === 'rain') { sky.addColorStop(0, '#04070d'); sky.addColorStop(0.6, '#0d1522'); sky.addColorStop(1, '#1a2434'); }
+        else { sky.addColorStop(0, '#050811'); sky.addColorStop(0.6, '#0f172a'); sky.addColorStop(1, '#1e293b'); }
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+        // Apron
+        drawPoly3D([[-26, -32, 0], [32, -32, 0], [32, 16, 0], [-26, 16, 0]], cam, curEnv === 'day' ? '#64748b' : '#161e2b', null);
+        const seamCol = curEnv === 'day' ? 'rgba(15,23,42,0.22)' : 'rgba(148,163,184,0.11)';
+        for (let x = -20; x <= 26; x += 3) drawLine3D([x, -26, 0.01], [x, 12, 0.01], cam, seamCol, 1);
+        for (let y = -24; y <= 12; y += 3) drawLine3D([-20, y, 0.01], [26, y, 0.01], cam, seamCol, 1);
+        drawLine3D([0, -18, 0.02], [0, 8, 0.02], cam, 'rgba(250,204,21,0.72)', 2.5);
+
+        // Curved 3D Fuselage Mesh
+        const xStart = ac.noseEndX, xEnd = Math.min(ac.tailEndX, 18.5);
+        const nx = 22, nz = 12;
+        const zLo = Math.max(0.2, ac.zCenter - ac.ry * 0.94);
+        const zHi = ac.zCenter + ac.ry * 0.94;
+        for (let i = 0; i < nx; i++) {
+          const x0 = xStart + (xEnd - xStart) * (i / nx);
+          const x1 = xStart + (xEnd - xStart) * ((i + 1) / nx);
+          for (let j = 0; j < nz; j++) {
+            const z0 = zLo + (zHi - zLo) * (j / nz) + acRockZ;
+            const z1 = zLo + (zHi - zLo) * ((j + 1) / nz) + acRockZ;
+            const y00 = fuselageSurfaceY(ac, x0, z0 - acRockZ);
+            const y10 = fuselageSurfaceY(ac, x1, z0 - acRockZ);
+            const y11 = fuselageSurfaceY(ac, x1, z1 - acRockZ);
+            const y01 = fuselageSurfaceY(ac, x0, z1 - acRockZ);
+            if (y00 <= -ac.rx * 0.98 && y10 <= -ac.rx * 0.98) continue;
+
+            const t = (j + 0.5) / nz;
+            let shade = curEnv === 'day' ? 185 + Math.sin(t * Math.PI) * 58 : (100 + Math.sin(t * Math.PI) * 54 + lightning * 115);
+            shade = Math.round(clamp(shade, 65, 252));
+            let col = 'rgb(' + shade + ',' + Math.min(255, shade + 4) + ',' + Math.min(255, shade + 10) + ')';
+            if (t > 0.34 && t < 0.46 && x0 > ac.noseStartX - 2.2) col = livery.stripe;
+            if (x1 < ac.noseEndX + 1.35) col = '#1f2937';
+            drawPoly3D([[x0, y00, z0], [x1, y10, z0], [x1, y11, z1], [x0, y01, z1]], cam, col, 'rgba(15,23,42,0.08)', 0.5);
+          }
+        }
+
+        // Windows
+        for (let wx = 1.6; wx <= 15.5; wx += 0.92) {
+          const wy = fuselageSurfaceY(ac, wx, ac.winZ) + 0.015;
+          drawPoly3D([
+            [wx - 0.16, wy, ac.winZ - 0.22 + acRockZ], [wx + 0.16, wy, ac.winZ - 0.22 + acRockZ],
+            [wx + 0.16, wy, ac.winZ + 0.22 + acRockZ], [wx - 0.16, wy, ac.winZ + 0.22 + acRockZ]
+          ], cam, curEnv !== 'day' ? '#fde68a' : '#0f172a', '#475569', 0.8);
+          if (ac.winZ2) {
+            const wy2 = fuselageSurfaceY(ac, wx, ac.winZ2) + 0.015;
+            drawPoly3D([
+              [wx - 0.15, wy2, ac.winZ2 - 0.20 + acRockZ], [wx + 0.15, wy2, ac.winZ2 - 0.20 + acRockZ],
+              [wx + 0.15, wy2, ac.winZ2 + 0.20 + acRockZ], [wx - 0.15, wy2, ac.winZ2 + 0.20 + acRockZ]
+            ], cam, curEnv !== 'day' ? '#fde68a' : '#0f172a', '#475569', 0.8);
+          }
+        }
+
+        // Cockpit + Pilot Bubble
+        const ck = ac.cockpit;
+        const cky0 = fuselageSurfaceY(ac, ck.x0, ck.z0) + 0.03;
+        const cky1 = fuselageSurfaceY(ac, ck.x1, ck.z0) + 0.03;
+        drawPoly3D([
+          [ck.x0, cky0, ck.z0 + acRockZ], [ck.x1, cky1, ck.z0 + acRockZ],
+          [ck.x1, cky1, ck.z1 + acRockZ], [ck.x0, cky0, ck.z1 - 0.12 + acRockZ]
+        ], cam, '#0b1220', '#64748b', 1.4);
+        if (pilotMsg) {
+          const pCam = worldToCam((ck.x0 + ck.x1) * 0.55, fuselageSurfaceY(ac, (ck.x0 + ck.x1) * 0.55, ck.z0 + 0.25) + 0.04, ck.z0 + 0.28 + acRockZ, cam);
+          if (pCam.z > Z_NEAR) {
+            const ps = projCam(pCam, cam);
+            ctx.save(); ctx.font = '900 11px -apple-system, sans-serif';
+            const tw = ctx.measureText(pilotMsg).width + 14;
+            const bx = clamp(ps.x - tw * 0.5, 16, W - tw - 16), by = clamp(ps.y - 44, 42, H - 105);
+            ctx.fillStyle = '#fefce8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(bx, by, tw, 24, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(pilotMsg, bx + tw / 2, by + 12);
+            ctx.restore();
+          }
+        }
+
+        // Doors
+        ac.doors.forEach(d => {
+          const isTgt = b.doorId === d.id;
+          const dOwner = bridges.find(br => br.doorId === d.id);
+          const openAmt = dOwner ? dOwner.doorOpen : 0;
+          const dy = fuselageSurfaceY(ac, d.x, d.sillZ + d.h * 0.45) + 0.025;
+          drawPoly3D([
+            [d.x - d.w / 2, dy, d.sillZ + acRockZ], [d.x + d.w / 2, dy, d.sillZ + acRockZ],
+            [d.x + d.w / 2, dy, d.sillZ + d.h + acRockZ], [d.x - d.w / 2, dy, d.sillZ + d.h + acRockZ]
+          ], cam, openAmt > 0.1 ? '#fde68a' : '#e2e8f0', isTgt ? '#10b981' : '#334155', isTgt ? 3 : 2);
+          if (openAmt < 0.98) {
+            const slide = openAmt * d.w * 0.92;
+            drawPoly3D([
+              [d.x - d.w / 2 + slide, dy + 0.02, d.sillZ + 0.04 + acRockZ], [d.x + d.w / 2 + slide, dy + 0.02, d.sillZ + 0.04 + acRockZ],
+              [d.x + d.w / 2 + slide, dy + 0.02, d.sillZ + d.h - 0.04 + acRockZ], [d.x - d.w / 2 + slide, dy + 0.02, d.sillZ + d.h - 0.04 + acRockZ]
+            ], cam, '#f8fafc', '#1e293b', 1.6);
+          }
+          if (isTgt && cfg.lv <= 7) {
+            drawLine3D([d.x - 0.55, dy + 0.03, d.sillZ + acRockZ], [d.x + 0.55, dy + 0.03, d.sillZ + acRockZ], cam, '#facc15', 3);
+          }
+        });
+
+        // Pitot Tubes
+        ac.pitots.forEach(pt => {
+          const yBase = fuselageSurfaceY(ac, pt.x, pt.z);
+          drawLine3D([pt.x, yBase, pt.z + acRockZ], [pt.x, yBase + pt.len, pt.z + acRockZ], cam, '#cbd5e1', 3.5);
+          drawLine3D([pt.x, yBase + pt.len * 0.65, pt.z + acRockZ], [pt.x, yBase + pt.len, pt.z + acRockZ], cam, '#ef4444', 4.5);
+        });
+
+        // Engine Fan
+        const eng = ac.engine;
+        const ec = worldToCam(eng.x, eng.y, eng.z + acRockZ, cam);
+        if (ec.z > Z_NEAR) {
+          const ep = projCam(ec, cam);
+          const er = Math.max(8, (eng.r * cam.focal) / ec.z);
+          ctx.save();
+          ctx.fillStyle = '#475569'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = Math.max(1.5, er * 0.1);
+          ctx.beginPath(); ctx.arc(ep.x, ep.y, er, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(ep.x, ep.y, er * 0.84, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+          for (let k = 0; k < 8; k++) {
+            const ang = animT * 10 + (k * Math.PI) / 4;
+            ctx.beginPath(); ctx.moveTo(ep.x, ep.y);
+            ctx.lineTo(ep.x + Math.cos(ang) * er * 0.82, ep.y + Math.sin(ang) * er * 0.82); ctx.stroke();
+          }
+          ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ep.x, ep.y, er * 0.18, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Neighboring Jetbridge on Dual Levels
+        if (bridges.length > 1) {
+          const ob = bridges[1 - activeIdx];
+          const op = getBumperPts(ob);
+          drawPoly3D([[op.L.x, op.L.y, ob.bz - 0.1], [op.R.x, op.R.y, ob.bz - 0.1], [op.R.x, op.R.y + 4.8, ob.bz - 0.1], [op.L.x, op.L.y + 4.8, ob.bz - 0.1]], cam, '#94a3b8', '#334155', 1.5);
+          drawPoly3D([[op.L.x, op.L.y, ob.bz - 0.1], [op.L.x, op.L.y, ob.bz + 2.15], [op.L.x, op.L.y + 4.8, ob.bz + 2.15], [op.L.x, op.L.y + 4.8, ob.bz - 0.1]], cam, '#64748b', '#1e293b', 1.5);
+        }
+
+        // Contact AO Shadow (crucial honest visual cue when sensors fail!)
+        const shadowAlpha = clamp(1 - m.minGap / 1.4, 0, 0.9);
+        if (shadowAlpha > 0.04) {
+          const syL = fuselageSurfaceY(ac, m.pts.L.x, m.effZ) + 0.03;
+          const syR = fuselageSurfaceY(ac, m.pts.R.x, m.effZ) + 0.03;
+          const spread = 0.22 + clamp(m.minGap, 0, 1.3) * 0.42;
+          drawPoly3D([
+            [m.pts.L.x, syL, m.effZ - spread], [m.pts.R.x, syR, m.effZ - spread],
+            [m.pts.R.x, syR, m.effZ + 1.85], [m.pts.L.x, syL, m.effZ + 1.85]
+          ], cam, 'rgba(0,0,0,' + (shadowAlpha * 0.68).toFixed(2) + ')', null);
+        }
+
+        // Visibility Fog Overlay (drastically lower visibility at LV.7–LV.10!)
+        const fogStrength = (faults.has('fog') ? 0.48 : 0) + (cfg.vis < 6 ? clamp((6 - cfg.vis) / 4.2, 0, 0.55) : 0);
+        if (fogStrength > 0.02) {
+          const fg = ctx.createRadialGradient(W * 0.5, H * 0.45, H * 0.12, W * 0.5, H * 0.45, H * 0.72);
+          const tone = curEnv === 'fog' ? '148,163,184,' : '15,23,42,';
+          fg.addColorStop(0, 'rgba(' + tone + (fogStrength * 0.25).toFixed(2) + ')');
+          fg.addColorStop(1, 'rgba(' + tone + Math.min(0.82, fogStrength * 0.85).toFixed(2) + ')');
+          ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+        }
+
+        // Foreground Black Rubber Canopy Bumper Lip
+        const lipY = H * 0.80;
+        ctx.fillStyle = '#070a12';
+        ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, lipY + 18);
+        ctx.quadraticCurveTo(W * 0.5, lipY - 12, W, lipY + 18); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, lipY + 18); ctx.quadraticCurveTo(W * 0.5, lipY - 12, W, lipY + 18); ctx.stroke();
+
+        // Blinding Taxi/Turnoff Light Glare (忘熄機燈)
+        if (lightGlare > 0.02) {
+          const lx = W * 0.12 + headPanYaw * W * 0.5, ly = H * 0.42;
+          const gl = ctx.createRadialGradient(lx, ly, 12, lx, ly, W * 0.9);
+          gl.addColorStop(0, 'rgba(255,252,225,' + (lightGlare * 0.92).toFixed(2) + ')');
+          gl.addColorStop(0.45, 'rgba(254,243,199,' + (lightGlare * 0.48).toFixed(2) + ')');
+          gl.addColorStop(1, 'rgba(254,243,199,0)');
+          ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+        }
+
+        // Heavy Rain Streaks & Rapid Glass Condensation
+        if (cfg.rain > 0 || mode === 'start') {
+          const rCount = mode === 'start' ? 75 : Math.min(airRain.length, Math.round(cfg.rain * 45));
+          ctx.strokeStyle = 'rgba(226,232,240,0.42)'; ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          for (let i = 0; i < rCount; i++) {
+            const r = airRain[i];
+            const rx = ((r.x + animT * 0.25 * gustDir) % 1 + 1) % 1 * W;
+            const ry = ((r.y + animT * r.s * 1.4) % 1) * H;
+            ctx.moveTo(rx, ry); ctx.lineTo(rx + gustDir * (cfg.wind * 0.28), ry + r.l);
+          }
+          ctx.stroke();
+          if (rainFog > 0.04) {
+            ctx.fillStyle = 'rgba(186,230,253,' + (rainFog * 0.26).toFixed(2) + ')';
+            ctx.fillRect(0, 0, W, H);
+            const dCount = Math.min(glassDrops.length, Math.round(rainFog * glassDrops.length));
+            ctx.fillStyle = 'rgba(226,232,240,' + (rainFog * 0.56).toFixed(2) + ')';
+            for (let i = 0; i < dCount; i++) {
+              const d = glassDrops[i];
+              ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.r * rainFog + 0.8, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+
+        // Sweeping Wiper Blade
+        if (wiperMode > 0 || mode === 'start' || wiperJammed) {
+          ctx.save(); ctx.translate(W * 0.5, H * 0.90); ctx.rotate(-0.95 + wiperPhase * 1.9);
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -H * 0.84); ctx.stroke();
+          ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, -H * 0.82); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Lightning Bolt Flash
+        if (lightning > 0.02) {
+          ctx.fillStyle = 'rgba(241,245,249,' + (lightning * 0.45).toFixed(2) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Cab Mullions
+        ctx.fillStyle = '#0b111c';
+        ctx.fillRect(0, 0, 13, H); ctx.fillRect(W - 13, 0, 13, H); ctx.fillRect(0, 0, W, 32);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.strokeRect(13, 32, W - 26, H - 32);
+
+        // Cab-Brow LED Guidance Strip (glitches on LED fault / LV.8–10)
+        drawLedGuidance(m);
+        ctx.restore();
+      }
+
+      function drawLedGuidance(m) {
+        const bw = Math.min(250, W - 44), bh = 21;
+        const bx = (W - bw) / 2, by = 5;
+        const ready = isDockReady(m);
+        const ledDead = (faults.has('led') || cfg.lv >= 9) && Math.sin(animT * 19) > 0.42;
+
+        ctx.save();
+        ctx.fillStyle = '#04070d';
+        ctx.strokeStyle = ready && !ledDead ? '#34d399' : '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
+
+        if (ledDead) {
+          ctx.font = '900 10px monospace'; ctx.fillStyle = '#ef4444'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('LED SIGNAL ERR', bx + bw / 2, by + bh / 2);
+          ctx.restore();
+          return;
+        }
+        ctx.font = '900 10px monospace'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = Math.abs(m.lat) <= cfg.latTol ? '#34d399' : '#fbbf24';
+        ctx.textAlign = 'left';
+        ctx.fillText((Math.abs(m.lat) <= cfg.latTol ? '•' : (m.lat > 0 ? '◀' : '▶')) + ' ' + Math.round(Math.abs(m.lat) * 100) + 'cm', bx + 8, by + bh / 2);
+
+        const pct = clamp(1 - m.minGap / 2.2, 0, 1);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(bx + 68, by + 6.5, 74, 8);
+        ctx.fillStyle = ready ? '#34d399' : '#f59e0b'; ctx.fillRect(bx + 68, by + 6.5, 74 * pct, 8);
+
+        ctx.fillStyle = Math.abs(m.dz) <= cfg.zTol ? '#34d399' : '#38bdf8';
+        ctx.textAlign = 'right';
+        ctx.fillText((Math.abs(m.dz) <= cfg.zTol ? '✓' : (m.dz > 0 ? '▼' : '▲')) + ' ' + Math.abs(m.angErrDeg).toFixed(1) + '°', bx + bw - 8, by + bh / 2);
+        ctx.restore();
+      }
+
+      /* ================= 12. CCTV MONITOR WITH STATIC & NO SIG ================= */
+      function renderCCTV() {
+        const cw = cctvCanvas.width, ch = cctvCanvas.height;
+        const b = bridges[activeIdx];
+        const m = measureBridge(b);
+        cctx.fillStyle = '#050a12'; cctx.fillRect(0, 0, cw, ch);
+
+        if (faults.has('cctv') || cfg.lv >= 8) {
+          if (cctvNoSig > 0) cctvNoSig -= 0.016;
+          else if (Math.random() < 0.008) cctvNoSig = 0.6 + Math.random() * 0.9;
+        }
+        if (cctvNoSig > 0) {
+          cctx.fillStyle = '#1e293b'; cctx.fillRect(0, 0, cw, ch);
+          cctx.fillStyle = '#f87171'; cctx.font = 'bold 12px monospace'; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+          cctx.fillText('NO SIG', cw / 2, ch / 2);
+          return;
+        }
+
+        if (cctvMode === 'TOP') {
+          const sc = cw / 9.5;
+          const ox = cw * 0.52 - b.doorX * sc * 0.35, oy = ch * 0.38;
+          cctx.strokeStyle = '#38bdf8'; cctx.lineWidth = 2; cctx.beginPath();
+          for (let x = -5.5; x <= 12; x += 0.35) {
+            const y = fuselageSurfaceY(ac, x, m.effZ);
+            if (x === -5.5) cctx.moveTo(ox + x * sc, oy + y * sc); else cctx.lineTo(ox + x * sc, oy + y * sc);
+          }
+          cctx.stroke();
+          cctx.fillStyle = '#34d399'; cctx.fillRect(ox + (b.doorX - b.doorW / 2) * sc, oy - 3, b.doorW * sc, 6);
+          cctx.fillStyle = '#ef4444';
+          ac.pitots.forEach(pt => {
+            const py = fuselageSurfaceY(ac, pt.x, pt.z) + pt.len;
+            cctx.beginPath(); cctx.arc(ox + pt.x * sc, oy + py * sc, 2.5, 0, Math.PI * 2); cctx.fill();
+          });
+          bridges.forEach((br, idx) => {
+            const bp = getBumperPts(br);
+            cctx.strokeStyle = idx === activeIdx ? (isDockReady(m) ? '#34d399' : '#fbbf24') : '#64748b';
+            cctx.lineWidth = idx === activeIdx ? 3 : 2;
+            cctx.beginPath(); cctx.moveTo(ox + bp.L.x * sc, oy + bp.L.y * sc); cctx.lineTo(ox + bp.R.x * sc, oy + bp.R.y * sc); cctx.stroke();
+          });
+        } else {
+          const cy = ch * 0.55, sc = ch / 2.4;
+          cctx.fillStyle = 'rgba(52,211,153,0.22)'; cctx.fillRect(0, cy - cfg.zTol * sc, cw, cfg.zTol * 2 * sc);
+          cctx.strokeStyle = '#34d399'; cctx.lineWidth = 1.5; cctx.beginPath(); cctx.moveTo(0, cy); cctx.lineTo(cw, cy); cctx.stroke();
+          cctx.fillStyle = '#38bdf8'; cctx.fillRect(8, cy - 18, 6, 36);
+          const gx = clamp(18 + m.minGap * (cw * 0.34), 16, cw - 12);
+          cctx.fillStyle = Math.abs(m.dz) <= cfg.zTol ? '#34d399' : '#fbbf24';
+          cctx.fillRect(gx, cy - clamp(m.dz, -0.8, 0.8) * sc - 3, cw - gx, 6);
+        }
+
+        // Static fuzz lines on CCTV interference
+        if (faults.has('cctv') || cfg.lv >= 7) {
+          cctx.fillStyle = 'rgba(255,255,255,0.22)';
+          for (let i = 0; i < 6; i++) cctx.fillRect(Math.random() * cw, Math.random() * ch, 18 + Math.random() * 28, 1.5);
+        }
+      }
+
+      /* ================= 13. UI & CONTROLS ================= */
+      function buildLevelGrid() {
+        const grid = document.getElementById('lvGrid'); grid.innerHTML = '';
+        let tot = 0;
+        LEVELS.forEach(l => {
+          const sv = store.levels[l.lv] || { stars: 0, best: 0 }; tot += sv.stars;
+          const btn = document.createElement('button'); btn.type = 'button';
+          btn.className = 'lv-btn ' + l.tier + (l.lv === selectedLv ? ' selected' : '');
+          btn.innerHTML =
+            '<div class="lv-l"><span class="lv-num">LV.' + l.lv + (l.lv === 10 ? ' 💀' : '') + '</span><span class="lv-tag">' + l.tag + '</span></div>' +
+            '<div class="lv-r"><span class="lv-stars">' + '★'.repeat(sv.stars) + '☆'.repeat(3 - sv.stars) + '</span>' +
+            '<span class="lv-best">' + (sv.best > 0 ? sv.best : '--') + '</span></div>';
+          btn.addEventListener('click', () => { selectedLv = l.lv; sfx.unlock(); buildLevelGrid(); });
+          grid.appendChild(btn);
+        });
+        document.getElementById('totalStars').textContent = '★ ' + tot + ' / 30';
+      }
+
+      const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+      function updateJoy(cx, cy) {
+        const r = joyBase.getBoundingClientRect();
+        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy), maxR = 40;
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joy.dx = dx; joy.dy = dy;
+        joyKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+      }
+      joyBase.addEventListener('pointerdown', e => {
+        e.preventDefault(); sfx.unlock(); joy.active = true; joy.id = e.pointerId;
+        joyBase.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY);
+      });
+      joyBase.addEventListener('pointermove', e => { if (!joy.active || e.pointerId !== joy.id) return; e.preventDefault(); updateJoy(e.clientX, e.clientY); });
+      const endJoy = e => {
+        if (!joy.active || (e && e.pointerId !== joy.id)) return;
+        joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joyKnob.style.transform = 'translate(-50%, -50%)';
+      };
+      joyBase.addEventListener('pointerup', endJoy); joyBase.addEventListener('pointercancel', endJoy);
+
+      function bindHold(id, k) {
+        const el = document.getElementById(id);
+        const on = e => { e.preventDefault(); sfx.unlock(); held[k] = true; el.classList.add('active'); };
+        const off = e => { e.preventDefault(); held[k] = false; el.classList.remove('active'); };
+        el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
+        el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
+      }
+      bindHold('btnUp', 'up'); bindHold('btnDn', 'dn'); bindHold('btnRotL', 'rotL'); bindHold('btnRotR', 'rotR');
+
+      document.getElementById('btnBrake').addEventListener('click', () => { sfx.unlock(); brakeOn = !brakeOn; syncHudLabels(); });
+      document.getElementById('btnWiper').addEventListener('click', () => {
+        sfx.unlock();
+        if (wiperJammed) { wiperJammed = false; showToast('水撥已解鎖！', 'ok', 900); }
+        else wiperMode = (wiperMode + 1) % 3;
+        syncHudLabels();
+      });
+
+      document.getElementById('peekL').addEventListener('click', () => { headPanTarget = -0.38; });
+      document.getElementById('peekC').addEventListener('click', () => { headPanTarget = 0; });
+      document.getElementById('peekR').addEventListener('click', () => { headPanTarget = 0.38; });
+      cabCanvas.addEventListener('pointerdown', e => { if (mode !== 'play') return; panDragging = true; panLastX = e.clientX; });
+      cabCanvas.addEventListener('pointermove', e => {
+        if (!panDragging) return;
+        const dx = e.clientX - panLastX; panLastX = e.clientX;
+        headPanYaw = clamp(headPanYaw - dx * 0.0042, -0.42, 0.42); headPanTarget = headPanYaw;
+      });
+      cabCanvas.addEventListener('pointerup', () => { panDragging = false; });
+      cabCanvas.addEventListener('pointercancel', () => { panDragging = false; });
+
+      document.getElementById('cctvBody').addEventListener('click', () => {
+        cctvMode = cctvMode === 'TOP' ? 'SIDE' : 'TOP';
+        document.getElementById('cctvLabel').textContent = 'CCTV ' + cctvMode;
+      });
+      document.getElementById('cctvZoomBtn').addEventListener('click', e => {
+        e.stopPropagation(); cctvBig = !cctvBig;
+        document.getElementById('cctvWrap').classList.toggle('big', cctvBig);
+        setTimeout(resize, 170);
+      });
+
+      function swapBridge() {
+        if (bridges.length <= 1) return;
+        activeIdx = (activeIdx + 1) % bridges.length; syncHudLabels();
+        showToast('切換至 ' + bridges[activeIdx].id, '', 900);
+      }
+      document.getElementById('btnSwap').addEventListener('click', swapBridge);
+      document.getElementById('hudBr').addEventListener('click', swapBridge);
+      document.getElementById('btnDock').addEventListener('click', attemptDock);
+
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (e.code === 'Space' || e.code === 'Enter') { if (mode === 'play') { e.preventDefault(); attemptDock(); } }
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { brakeOn = true; syncHudLabels(); }
+        if (e.code === 'KeyZ') {
+          if (wiperJammed) wiperJammed = false; else wiperMode = (wiperMode + 1) % 3;
+          syncHudLabels();
+        }
+        if (e.code === 'Tab' && bridges.length > 1) { e.preventDefault(); swapBridge(); }
+        if (e.code === 'KeyC') { cctvMode = cctvMode === 'TOP' ? 'SIDE' : 'TOP'; document.getElementById('cctvLabel').textContent = 'CCTV ' + cctvMode; }
+        if (e.code === 'Digit1') headPanTarget = -0.38;
+        if (e.code === 'Digit2') headPanTarget = 0;
+        if (e.code === 'Digit3') headPanTarget = 0.38;
+      });
+      window.addEventListener('keyup', e => {
+        keys[e.code] = false;
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { brakeOn = false; syncHudLabels(); }
+      });
+
+      function toggleMute() {
+        sfx.muted = !sfx.muted;
+        const ic = sfx.muted ? '🔇' : '🔊';
+        document.getElementById('muteBtn').textContent = ic;
+        document.getElementById('startMuteBtn').textContent = ic;
+      }
+      document.getElementById('muteBtn').addEventListener('click', toggleMute);
+      document.getElementById('startMuteBtn').addEventListener('click', toggleMute);
+      document.getElementById('startBtn').addEventListener('click', () => startShift(selectedLv));
+      document.getElementById('rRetryBtn').addEventListener('click', () => startShift(cfg.lv));
+      document.getElementById('rNextBtn').addEventListener('click', () => startShift(cfg.lv < 10 ? cfg.lv + 1 : 10));
+      const goMenu = () => {
+        mode = 'start';
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('startModal').classList.remove('hidden');
+        buildLevelGrid();
+      };
+      document.getElementById('rMenuBtn').addEventListener('click', goMenu);
+      document.getElementById('menuBtn').addEventListener('click', goMenu);
+
+      /* ================= 14. RESIZE & SAFE LOOP ================= */
+      function resize() {
+        const r = stageEl.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) return;
+        W = r.width; H = r.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cabCanvas.width = Math.round(W * dpr);
+        cabCanvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cb = document.getElementById('cctvBody').getBoundingClientRect();
+        if (cb.width > 10 && cb.height > 10) {
+          cctvCanvas.width = Math.round(cb.width * dpr);
+          cctvCanvas.height = Math.round(cb.height * dpr);
+        }
+      }
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (!document.hidden) { update(dt); renderCab(); renderCCTV(); }
+        requestAnimationFrame(loop);
+      }
+
+      loadStore();
+      buildLevelGrid();
+      ac = AIRCRAFT.A350;
+      bridges = [makeBridge('B1', ac.doors[0], 0.2, 2.6, ac.doors[0].sillZ, 0.04)];
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>X-Ray WTF | 搞笑 X 光安檢</title>
+  <style>
+    /* =====================================================================
+       ROOT & WEBKIT-SAFE BASE LAYOUT
+       ===================================================================== */
+    :root {
+      --bg-deep: #060d18;
+      --bg-work: #091322;
+      --bg-panel: #0d1a2f;
+      --bg-card: #13223b;
+      --border: #284166;
+      --border-soft: rgba(148, 163, 184, 0.22);
+      --sky: #38bdf8;
+      --sky-dark: #0284c7;
+      --amber: #f59e0b;
+      --amber-lt: #fbbf24;
+      --green: #10b981;
+      --green-dark: #047857;
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #152540 0%, #050a14 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main app wrapper */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-work);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (min-width: 560px) {
+      .app-shell {
+        height: min(100%, 920px);
+        height: min(100dvh, 920px);
+        border-radius: 26px;
+        border: 1px solid rgba(56, 189, 248, 0.22);
+      }
+    }
+
+    /* Subtle airport yellow/dark caution stripe */
+    .caution-stripe {
+      flex: 0 0 5px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        #f59e0b 0px,
+        #f59e0b 10px,
+        #0f172a 10px,
+        #0f172a 20px
+      );
+      opacity: 0.9;
+    }
+
+    /* =====================================================================
+       1. TOP HUD (flex: 0 0 auto)
+       ===================================================================== */
+    .hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: calc(7px + var(--safe-t)) 8px 7px;
+      background: linear-gradient(180deg, #0b1424 0%, #0f1c33 100%);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .phase-pill {
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 4px 7px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      white-space: nowrap;
+      letter-spacing: 0.2px;
+    }
+    .phase-pill.p2 { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+    .phase-pill.p3 { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.55); }
+    .phase-pill.p4 { background: rgba(249, 115, 22, 0.26); color: #fdba74; border-color: rgba(251, 146, 60, 0.65); }
+    .phase-pill.p5 { background: rgba(239, 68, 68, 0.28); color: #fecaca; border-color: rgba(248, 113, 113, 0.72); }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(9, 19, 34, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      font-variant-numeric: tabular-nums;
+      min-width: 40px;
+    }
+    .stat-pill .lbl {
+      font-size: 7px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+    }
+    .stat-pill .val {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.18;
+    }
+    .stat-pill.score .val { color: var(--amber-lt); }
+    .stat-pill.combo .val { color: #34d399; }
+
+    .hearts {
+      font-size: 12.5px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #162640;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 34px;
+      padding: 0;
+    }
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* =====================================================================
+       2. CENTER X-RAY WORKSTATION (flex: 1 1 0)
+       ===================================================================== */
+    .workstation {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 6px 8px;
+      gap: 6px;
+      background: var(--bg-work);
+    }
+
+    .ticket-strip {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #0f1e36 0%, #162b4a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .tk-flight { color: var(--amber-lt); white-space: nowrap; flex-shrink: 0; }
+    .tk-pax { color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: center; }
+    .tk-nat { color: #93c5fd; font-size: 10px; white-space: nowrap; flex-shrink: 0; }
+    .tk-express {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #f59e0b;
+      color: #0f172a;
+      animation: expressPulse 0.6s infinite alternate;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    @keyframes expressPulse {
+      from { opacity: 0.72; transform: scale(0.97); }
+      to   { opacity: 1; transform: scale(1.03); }
+    }
+
+    .xray-frame {
+      position: relative;
+      flex: 1 1 0%;
+      min-height: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #08121f;
+      border: 3px solid #284166;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65), 0 6px 20px rgba(0, 0, 0, 0.45);
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Floating Phase / Alert Banner */
+    .phase-toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 8;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      background: rgba(9, 19, 34, 0.94);
+      border: 1.5px solid var(--amber-lt);
+      color: var(--amber-lt);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .phase-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .phase-toast.bad {
+      border-color: #f87171;
+      color: #fecaca;
+      background: rgba(127, 29, 29, 0.94);
+    }
+    .phase-toast.ok {
+      border-color: #34d399;
+      color: #6ee7b7;
+      background: rgba(6, 78, 59, 0.94);
+    }
+
+    /* 5-Button Dual-Energy Filter Toolbar */
+    .filter-bar {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .flt-btn {
+      position: relative;
+      height: 48px;
+      border-radius: 11px;
+      border: 1.5px solid #284166;
+      background: linear-gradient(180deg, #162640 0%, #0d1a2f 100%);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      cursor: pointer;
+      overflow: hidden;
+      padding: 0;
+    }
+    .flt-btn .k {
+      font-size: 8px;
+      color: #64748b;
+      margin-top: 2px;
+      font-weight: 800;
+    }
+    .flt-btn:active { transform: translateY(1px); }
+    .flt-btn.on-normal { border-color: #38bdf8; background: linear-gradient(180deg, #0369a1, #0c4a6e); color: #e0f2fe; }
+    .flt-btn.on-org    { border-color: #fb923c; background: linear-gradient(180deg, #c2410c, #7c2d12); color: #ffedd5; }
+    .flt-btn.on-met    { border-color: #60a5fa; background: linear-gradient(180deg, #1d4ed8, #1e3a8a); color: #dbeafe; }
+    .flt-btn.on-inv    { border-color: #e2e8f0; background: linear-gradient(180deg, #475569, #1e293b); color: #ffffff; }
+    .flt-btn.frozen    { border-color: #22d3ee; background: linear-gradient(180deg, #0891b2, #164e63); color: #ecfeff; }
+
+    .energy-track {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      bottom: 3px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(5, 10, 20, 0.78);
+      overflow: hidden;
+    }
+    .energy-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+      transition: width 0.08s linear;
+    }
+
+    /* =====================================================================
+       3. BOTTOM THUMB CONTROLS (flex: 0 0 auto)
+       ===================================================================== */
+    .action-deck {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      padding: 7px 9px calc(9px + var(--safe-b));
+      background: linear-gradient(180deg, #0b1526 0%, #050a14 100%);
+      border-top: 1px solid var(--border);
+    }
+    .act-btn {
+      height: 58px;
+      border-radius: 15px;
+      border: 2px solid transparent;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .act-btn:active { transform: translateY(3px); }
+    .act-btn .m { font-size: 16px; font-weight: 900; letter-spacing: 0.4px; }
+    .act-btn .s { font-size: 9.5px; font-weight: 700; opacity: 0.9; margin-top: 2px; }
+    .act-inspect {
+      background: linear-gradient(180deg, #f59e0b 0%, #dc2626 100%);
+      border-color: #fde68a;
+      box-shadow: 0 4px 0 #7f1d1d, 0 8px 18px rgba(239, 68, 68, 0.28);
+    }
+    .act-pass {
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      border-color: #6ee7b7;
+      box-shadow: 0 4px 0 #064e3b, 0 8px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    /* =====================================================================
+       MODAL OVERLAY (FIXED TO VIEWPORT - ROCK SOLID ON iOS WKWEBVIEW)
+       ===================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(14px + var(--safe-t)) 14px calc(14px + var(--safe-b));
+      background: rgba(4, 9, 20, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-sizing: border-box;
+    }
+
+    /* Start Screen Modal */
+    .start-card {
+      width: 100%;
+      max-width: 360px;
+      max-height: 90%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: linear-gradient(180deg, rgba(13, 26, 47, 0.96) 0%, rgba(9, 19, 34, 0.98) 100%);
+      border: 1.5px solid #284166;
+      border-radius: 22px;
+      padding: 24px 20px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      box-sizing: border-box;
+    }
+    .brand {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      color: var(--amber-lt);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .start-title {
+      margin: 0 0 6px;
+      font-size: 36px;
+      font-weight: 900;
+      line-height: 1.05;
+      background: linear-gradient(90deg, #38bdf8, #ffffff, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .start-sub {
+      font-size: 14px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+    .best-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #13223b;
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--amber-lt);
+      margin-bottom: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-primary {
+      width: 100%;
+      height: 52px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #06131f;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #075985, 0 10px 24px rgba(14, 165, 233, 0.35);
+      margin-bottom: 10px;
+    }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #075985; }
+    .btn-secondary {
+      width: 100%;
+      height: 48px;
+      border: 1.5px solid #284166;
+      border-radius: 14px;
+      background: #13223b;
+      color: #f8fafc;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-secondary:active { transform: scale(0.98); }
+
+    /* =====================================================================
+       GALLERY MODAL — PERMANENT iOS WEBKIT SCROLL FIX
+       ===================================================================== */
+    .gallery-modal {
+      width: 100%;
+      max-width: 520px;
+      height: 86%;
+      max-height: 760px;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #0d192e;
+      border: 1.5px solid #284166;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+      box-sizing: border-box;
+    }
+
+    .gallery-header {
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 15px;
+      background: #11213a;
+      border-bottom: 1px solid #284166;
+    }
+    .gallery-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .gallery-close-x {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 50%;
+      border: 1px solid #3b5882;
+      background: #1c2f4f;
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .gallery-close-x:active { transform: scale(0.92); }
+
+    .gallery-tabs {
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px 12px 6px;
+      background: #0a1527;
+    }
+    .gal-tab {
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid #284166;
+      background: #152540;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+    .gal-tab.active {
+      background: #38bdf8;
+      color: #06131f;
+      border-color: #7dd3fc;
+    }
+
+    .gallery-subfilter {
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px 10px;
+      background: #0a1527;
+      border-bottom: 1px solid #284166;
+    }
+    .gal-chip {
+      flex: 1 1 0%;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid #284166;
+      background: #11213a;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+    .gal-chip.active {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+
+    /* Plain display: block wrapper for reliable iOS WebKit scrolling */
+    .gallery-scroll-body {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      display: block;
+      padding: 12px;
+      box-sizing: border-box;
+      background: #0d192e;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      align-content: start;
+      padding-bottom: 18px;
+    }
+
+    .gallery-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #13223b;
+      border: 1px solid #284166;
+    }
+    .gallery-card.wtf { border-top: 3px solid #ef4444; }
+    .gallery-card.ok  { border-top: 3px solid #10b981; }
+    .gallery-card.locked { border-top: 3px solid #475569; }
+
+    .gallery-thumb {
+      position: relative;
+      width: 100%;
+      height: 96px;
+      flex: 0 0 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+    }
+    .gallery-thumb.xray-bg {
+      background: #0b1a2e;
+    }
+    .gallery-thumb.inv-bg {
+      background: #08121f;
+    }
+    .gallery-thumb canvas {
+      width: 92px;
+      height: 84px;
+      display: block;
+    }
+    .gallery-thumb.silhouette canvas {
+      filter: brightness(0);
+      opacity: 0.28;
+    }
+    .seen-mark {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #059669;
+      background: rgba(209, 250, 229, 0.92);
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    .gallery-meta {
+      padding: 8px 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #13223b;
+    }
+    .gal-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .gal-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .gal-badge.wtf { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .gal-badge.ok  { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
+    .gal-badge.unseen { background: rgba(100, 116, 139, 0.28); color: #cbd5e1; }
+    .gal-name {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #f8fafc;
+      line-height: 1.2;
+    }
+    .gal-caption {
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #94a3b8;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .gallery-footer {
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #11213a;
+      border-top: 1px solid #284166;
+    }
+    .gal-hint {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .gal-close-btn {
+      height: 36px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #06131f;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .gal-close-btn:active { transform: scale(0.95); }
+
+    /* =====================================================================
+       REVEAL CARD MODAL (SAFE FLEX SCROLLING)
+       ===================================================================== */
+    .reveal-modal {
+      width: 100%;
+      max-width: 360px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 22px;
+      border: 4px solid #0f172a;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      animation: popCard 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      box-sizing: border-box;
+    }
+    @keyframes popCard {
+      from { transform: scale(0.86) rotate(-1.5deg); opacity: 0.25; }
+      to   { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .reveal-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 18px 16px 12px;
+      text-align: center;
+    }
+    .rev-stamp {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 900;
+      border: 3px solid currentColor;
+      transform: rotate(-3deg);
+      margin-bottom: 10px;
+    }
+    .st-ok   { color: #059669; background: #d1fae5; }
+    .st-bad  { color: #dc2626; background: #fee2e2; }
+    .st-warn { color: #d97706; background: #fef3c7; }
+    .rev-art {
+      width: 196px;
+      height: 136px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: radial-gradient(circle, #ffffff 0%, #e2e8f0 100%);
+      border: 2px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rev-name { font-size: 20px; font-weight: 900; color: #0f172a; }
+    .rev-tag {
+      display: inline-block;
+      margin: 5px 0 8px;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .tag-wtf   { background: #fee2e2; color: #b91c1c; }
+    .tag-legal { background: #d1fae5; color: #047857; }
+    .rev-quote {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.48;
+      border-left: 4px solid var(--amber);
+    }
+    .reveal-footer {
+      flex: 0 0 auto;
+      padding: 0 16px 15px;
+    }
+    .rev-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #fde047;
+      font-size: 15.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       END-OF-SHIFT CLIPBOARD REPORT MODAL (SAFE FLEX SCROLLING)
+       ===================================================================== */
+    .report-modal {
+      width: 100%;
+      max-width: 400px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 20px;
+      border-top: 10px solid #1e293b;
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.88);
+      box-sizing: border-box;
+    }
+    .rep-head {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .rep-k { font-size: 9.5px; font-weight: 800; letter-spacing: 1px; color: var(--amber-lt); }
+    .rep-t { font-size: 17px; font-weight: 900; margin-top: 2px; }
+    .rep-new {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #fbbf24;
+      color: #0f172a;
+    }
+    .rep-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px;
+    }
+    .rep-rank {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      border: 2px solid #f59e0b;
+      font-size: 14.5px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .rep-comment {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+    .rep-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .rep-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .rep-cell .l { font-size: 9.5px; font-weight: 700; color: #64748b; }
+    .rep-cell .v { font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .rep-breakdown {
+      display: flex;
+      justify-content: space-between;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+    .rep-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px 2px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .rep-mini {
+      flex: 0 0 70px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 4px;
+      text-align: center;
+    }
+    .rep-mini canvas { width: 58px; height: 42px; display: block; margin: 0 auto; }
+    .rep-mini span { font-size: 8.5px; font-weight: 800; color: #334155; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rep-footer {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8px;
+      padding: 10px 14px 14px;
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .rep-btn {
+      height: 46px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .rep-retry { background: #f59e0b; color: #0f172a; }
+    .rep-gal   { background: #0f172a; color: #f8fafc; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Top HUD -->
+    <header class="hud">
+      <div class="hud-left">
+        <span id="phaseBadge" class="phase-pill">早更熱身</span>
+        <div class="stat-pill"><span class="lbl">已掃</span><span id="hudBags" class="val">0</span></div>
+        <div class="stat-pill combo"><span class="lbl">連擊</span><span id="hudCombo" class="val">x1</span></div>
+        <div class="stat-pill score"><span class="lbl">SCORE</span><span id="hudScore" class="val">0</span></div>
+      </div>
+
+      <div class="hud-right">
+        <span id="hudHearts" class="hearts" aria-label="生命">❤️❤️❤️</span>
+        <button id="galHudBtn" class="icon-btn" type="button" title="圖鑑" aria-label="圖鑑">📖</button>
+        <button id="muteBtn" class="icon-btn" type="button" title="音效" aria-label="音效">🔊</button>
+      </div>
+    </header>
+
+    <div class="caution-stripe"></div>
+
+    <!-- 2. Center X-Ray Workstation -->
+    <main class="workstation">
+      <div class="ticket-strip">
+        <span id="tkFlight" class="tk-flight">CX504 NRT</span>
+        <span id="tkPax" class="tk-pax">陳大文</span>
+        <span id="tkNat" class="tk-nat">HKG</span>
+        <span id="tkExpress" class="tk-express hidden">急單 ×2</span>
+      </div>
+
+      <div class="xray-frame" id="xrayFrame">
+        <canvas id="gameCanvas"></canvas>
+        <div id="phaseToast" class="phase-toast">早更熱身開始</div>
+      </div>
+
+      <!-- 5-Button Dual-Energy Filter Toolbar -->
+      <div class="filter-bar">
+        <button id="fNormal" class="flt-btn on-normal" type="button">正常<span class="k">雙能量</span></button>
+        <button id="fOrg"    class="flt-btn" type="button">有機<span class="k">橙色</span></button>
+        <button id="fMet"    class="flt-btn" type="button">金屬<span class="k">藍色</span></button>
+        <button id="fInv"    class="flt-btn" type="button">反相<span class="k">黑白</span></button>
+        <button id="fFreeze" class="flt-btn" type="button">
+          凍結<span class="k">暫停</span>
+          <div class="energy-track"><div id="freezeFill" class="energy-fill"></div></div>
+        </button>
+      </div>
+    </main>
+
+    <!-- 3. Bottom Thumb Controls -->
+    <footer class="action-deck">
+      <button id="btnInspect" class="act-btn act-inspect" type="button">
+        <span class="m">← 開箱截查</span>
+        <span class="s">扣留搞笑違禁</span>
+      </button>
+      <button id="btnPass" class="act-btn act-pass" type="button">
+        <span class="m">安全放行 →</span>
+        <span class="s">合法無問題</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- =================================================================
+       MODAL 1: START SCREEN
+       ================================================================= -->
+  <div id="startOverlay" class="modal-overlay">
+    <div class="start-card">
+      <div class="brand">CAPTBERGLABS · AIRPORT UNIVERSE</div>
+      <h1 class="start-title">X-Ray WTF</h1>
+      <div class="start-sub">搞笑 X 光安檢 · 無盡挑戰版</div>
+      <div class="best-pill">🏆 最高 <span id="bestScore">0</span> 分 · 最多 <span id="bestBags">0</span> 喼</div>
+      <button id="startBtn" class="btn-primary" type="button">開始安檢</button>
+      <button id="startGalBtn" class="btn-secondary" type="button">圖鑑 (<span id="startSeen">0</span>/28)</button>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 2: ITEM GALLERY (WebKit-Safe Explicit Height + Block Scroll)
+       ================================================================= -->
+  <div id="galOverlay" class="modal-overlay hidden">
+    <div class="gallery-modal" role="dialog" aria-modal="true" aria-label="圖鑑">
+      <div class="gallery-header">
+        <h2>📖 圖鑑 (已見識 <span id="galSeen">0</span> / 28)</h2>
+        <button id="galCloseX" class="gallery-close-x" type="button" aria-label="關閉">×</button>
+      </div>
+
+      <div class="gallery-tabs">
+        <button id="tabColor" class="gal-tab active" type="button">彩色原物</button>
+        <button id="tabXray"  class="gal-tab" type="button">X 光透視</button>
+        <button id="tabOrg"   class="gal-tab" type="button">有機</button>
+        <button id="tabMet"   class="gal-tab" type="button">金屬</button>
+      </div>
+
+      <div class="gallery-subfilter">
+        <button id="subAll" class="gal-chip active" type="button">全部 (28)</button>
+        <button id="subWtf" class="gal-chip" type="button">搞笑違禁 (14)</button>
+        <button id="subOk"  class="gal-chip" type="button">合法陷阱 (14)</button>
+      </div>
+
+      <div class="gallery-scroll-body" id="galScrollBody">
+        <div id="galGrid" class="gallery-grid"></div>
+      </div>
+
+      <div class="gallery-footer">
+        <span class="gal-hint">上下滑動瀏覽全部 28 件物品</span>
+        <button id="galCloseBtn" class="gal-close-btn" type="button">關閉圖鑑</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 3: COMEDIC FULL-COLOR REVEAL CARD
+       ================================================================= -->
+  <div id="revealOverlay" class="modal-overlay hidden">
+    <div class="reveal-modal" role="dialog" aria-modal="true">
+      <div class="reveal-scroll">
+        <div id="revStamp" class="rev-stamp st-ok">截查成功！</div>
+        <div class="rev-art"><canvas id="revealCanvas" width="184" height="128"></canvas></div>
+        <div id="revName" class="rev-name">戴黑超芝娃娃</div>
+        <div id="revTag" class="rev-tag tag-wtf">搞笑違禁</div>
+        <div id="revQuote" class="rev-quote">「汪！我都想睇櫻花咋！」</div>
+      </div>
+      <div class="reveal-footer">
+        <button id="revBtn" class="rev-btn" type="button">繼續執勤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 4: END-OF-SHIFT CLIPBOARD REPORT
+       ================================================================= -->
+  <div id="reportOverlay" class="modal-overlay hidden">
+    <div class="report-modal" role="dialog" aria-modal="true">
+      <div class="rep-head">
+        <div>
+          <div class="rep-k">HKG AIRPORT SECURITY · SHIFT REPORT</div>
+          <div class="rep-t">安檢收工報告單</div>
+        </div>
+        <span id="repNew" class="rep-new hidden">新紀錄！</span>
+      </div>
+      <div class="rep-scroll">
+        <div id="repRank" class="rep-rank">S 傳奇鷹眼</div>
+        <div id="repComment" class="rep-comment">連隻芝娃娃都逃唔過你法眼！</div>
+        <div class="rep-grid">
+          <div class="rep-cell"><div class="l">最終分數</div><div id="repScore" class="v">0</div></div>
+          <div class="rep-cell"><div class="l">最高紀錄</div><div id="repBest" class="v">0</div></div>
+          <div class="rep-cell"><div class="l">已掃行李</div><div id="repBags" class="v">0</div></div>
+          <div class="rep-cell"><div class="l">最高連擊</div><div id="repCombo" class="v">x1</div></div>
+          <div class="rep-cell"><div class="l">準確率</div><div id="repAcc" class="v">100%</div></div>
+          <div class="rep-cell"><div class="l">新發現</div><div id="repNewItems" class="v">0 件</div></div>
+        </div>
+        <div class="rep-breakdown">
+          <span>截查 WTF：<b id="repCaught">0</b></span>
+          <span>放走：<b id="repMissed">0</b></span>
+          <span>誤開：<b id="repFalse">0</b></span>
+        </div>
+        <div id="repStrip" class="rep-strip hidden"></div>
+      </div>
+      <div class="rep-footer">
+        <button id="retryBtn" class="rep-btn rep-retry" type="button">再嚟一局</button>
+        <button id="repGalBtn" class="rep-btn rep-gal" type="button">查看圖鑑</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. Safe Persistence ================= */
+      const STORE_KEY = 'xray_wtf_endless_v2';
+      let memStore = { bestScore: 0, bestBags: 0, seen: {} };
+
+      function loadStore() {
+        try {
+          const raw = window.localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              memStore = {
+                bestScore: Number(p.bestScore) || 0,
+                bestBags: Number(p.bestBags) || 0,
+                seen: (p.seen && typeof p.seen === 'object') ? p.seen : {}
+              };
+            }
+          }
+        } catch (e) {}
+        return memStore;
+      }
+
+      function saveStore() {
+        try {
+          window.localStorage.setItem(STORE_KEY, JSON.stringify(memStore));
+        } catch (e) {}
+      }
+
+      function markSeen(id) {
+        if (!memStore.seen[id]) {
+          memStore.seen[id] = true;
+          saveStore();
+          return true;
+        }
+        return false;
+      }
+
+      function seenCount() {
+        return Object.keys(memStore.seen).length;
+      }
+
+      /* ================= 2. Flights, Names, 5 Escalating Phases ================= */
+      const FLIGHTS = ['CX504 NRT', 'UO622 KIX', 'HX284 TPE', 'BA028 LHR', 'SQ891 SIN', 'JL026 HND', 'CX255 LHR', 'KE178 ICN'];
+      const NAMES = ['陳大文', '肥仔明', '阿芬', 'Uncle Ray', '表妹琪', '隔離師奶', '趕時間阿哥', '戴帽阿叔', '打卡阿敏'];
+      const NATS = ['HKG', 'JPN', 'GBR', 'KOR', 'TWN', 'SGP', 'AUS'];
+
+      const PHASES = [
+        { idx: 1, name: '早更熱身', short: '早更', cls: '',   minBag: 1,  speed: 56,  filler: 2, rot: 0.14, darkBox: 0.00, express: 0.00 },
+        { idx: 2, name: '繁忙時段', short: '繁忙', cls: 'p2', minBag: 7,  speed: 72,  filler: 3, rot: 0.28, darkBox: 0.10, express: 0.10 },
+        { idx: 3, name: '爆機高峰', short: '高峰', cls: 'p3', minBag: 16, speed: 88,  filler: 4, rot: 0.45, darkBox: 0.22, express: 0.16 },
+        { idx: 4, name: '紅眼地獄', short: '地獄', cls: 'p4', minBag: 28, speed: 106, filler: 5, rot: 0.65, darkBox: 0.34, express: 0.24 },
+        { idx: 5, name: '終極考驗', short: '終極', cls: 'p5', minBag: 42, speed: 122, filler: 5, rot: 0.85, darkBox: 0.45, express: 0.30 }
+      ];
+
+      function getPhase(bagNum) {
+        let cur = PHASES[0];
+        for (const p of PHASES) if (bagNum >= p.minBag) cur = p;
+        return cur;
+      }
+
+      /* ================= 3. 28 Bespoke Items ================= */
+      const ITEMS = [
+        // 14 Wholesome Hilarious WTF Items
+        { id: 'chihuahua',      name: '戴黑超芝娃娃',     wtf: true,  cat: 'org', cap: '汪！想跟主人去睇櫻花', qOk: '「汪！我都想跟主人去東京睇櫻花咋！」', qMiss: '機艙廣播：有隻芝娃娃喺商務位吠足成程！' },
+        { id: 'roast_goose',    name: '原隻深井燒鵝',     wtf: true,  cat: 'org', cap: '排咗兩粒鐘買嘅深井燒鵝', qOk: '「唔係咁都要充公嘛？我排咗兩粒鐘買㗎！」', qMiss: '機艙飄滿深井燒鵝香，空服員全部流晒口水！' },
+        { id: 'bubble_tea',     name: '2公升巨型珍珠奶茶', wtf: true,  cat: 'org', cap: '液體嚴重超過 100ml', qOk: '「少甜走冰咋，液體超過 100ml 呀大佬！」', qMiss: '氣流爆開 2L 珍奶，成條走廊變成珍珠溜冰場！' },
+        { id: 'durian',         name: '大刺榴槤',         wtf: true,  cat: 'org', cap: '包八層保鮮紙都聞到', qOk: '「包咗八層保鮮紙都俾你聞到？」', qMiss: '貓山王香氣席捲機艙，氧氣罩差啲彈出嚟！' },
+        { id: 'rice_cooker_pb', name: '塞滿尿袋嘅電飯煲', wtf: true,  cat: 'met', cap: '十幾個鋰電池塞滿鍋', qOk: '「怕去到日本冇電順便煲飯咋…」', qMiss: '行李架溫度飆升，全機人幫個電飯煲搧風！' },
+        { id: 'husband',        name: '縮埋偷渡嘅老公',   wtf: true,  cat: 'org', cap: '慳錢唔買商務位', qOk: '「老婆話買唔到商務位叫我屈埋入喼慳錢…」', qMiss: '貨艙傳嚟打呼嚕聲，機組人員嚇到報警！' },
+        { id: 'bowling_ball',   name: '保齡球',           wtf: true,  cat: 'met', cap: '手提行李嚴重超重', qOk: '「手提行李限重 7kg，你粒球已經 7.2kg 呀！」', qMiss: '一開行李架，粒保齡球碌落嚟差啲擊中 VIP！' },
+        { id: 'lobster',        name: '生猛波士頓龍蝦',   wtf: true,  cat: 'org', cap: '對鉗仲喺度郁緊', qOk: '「生猛先好食嘛！喂唔好夾我隻手指！」', qMiss: '緊急廣播：有隻大龍蝦喺 34C 座位底行緊！' },
+        { id: 'fat_cat',        name: '肥橘貓',           wtf: true,  cat: 'org', cap: '扮毛公仔失敗', qOk: '「喵～（扮毛公仔失敗，條尾喺度郁！）」', qMiss: '肥橘貓霸咗機長位瞓覺，全機 delay 半粒鐘！' },
+        { id: 'hotpot',         name: '鴛鴦火鍋連電磁爐', wtf: true,  cat: 'org', cap: '準備喺機上打邊爐', qOk: '「仲滾緊㗎！準備喺機上面打邊爐嘛！」', qMiss: '麻辣湯底漏出，隔離乘客即刻變咗烈焰紅唇！' },
+        { id: 'goldfish_bowl',  name: '金魚缸連金魚',     wtf: true,  cat: 'org', cap: '魚仔無買機票唔准上', qOk: '「魚仔無買機票唔准上機㗎！」', qMiss: '金魚缸倒瀉，兩條金魚喺走廊游緊蝶式！' },
+        { id: 'shampoo_5l',     name: '5公升巨型洗頭水',  wtf: true,  cat: 'org', cap: '液體超標成 50 倍', qOk: '「呢支可以用兩年，過關只准 100ml 呀！」', qMiss: '洗頭水漏晒，成個貨艙變成泡泡派對！' },
+        { id: 'salted_fish',    name: '原條鹹魚',         wtf: true,  cat: 'org', cap: '氣味核彈級手信', qOk: '「哇！成個安檢站阿姐即刻戴返口罩！」', qMiss: '鹹魚威力太強，冷氣開最大都散唔到味！' },
+        { id: 'dumbbell',       name: '20公斤啞鈴',       wtf: true,  cat: 'met', cap: '行李架頂唔順呀', qOk: '「去旅行一日唔操肌唔舒服嘛…」', qMiss: '行李架頂唔順 20kg，差啲成格塌落嚟！' },
+
+        // 14 Tricky Legal Decoys
+        { id: 'hair_dryer',     name: '風筒',             wtf: false, cat: 'met', cap: '剪影超似科幻武器', qFalse: '「人哋個風筒咋！個形似唔代表要拆我個喼！」' },
+        { id: 'massage_gun',    name: '筋膜按摩槍',       wtf: false, cat: 'met', cap: 'X 光下好可疑其實安全', qFalse: '「行街行到腳攰帶枝按摩槍咋，唔好咁緊張啦！」' },
+        { id: 'umbrella',       name: '摺疊雨傘',         wtf: false, cat: 'met', cap: '長金屬骨易誤判', qFalse: '「落雨帶把遮都唔得？你太耐冇見過遮呀？」' },
+        { id: 'toblerone',      name: '特大三角朱古力',   wtf: false, cat: 'org', cap: '機場必買合法手信', qFalse: '「呢條手信朱古力嚟㗎，拆爛晒邊個賠？」' },
+        { id: 'rubber_duck',    name: '空心橡皮鴨',       wtf: false, cat: 'org', cap: '空心塑膠唔係真鴨', qFalse: '「空心塑膠鴨咋！邊有活體動物呀！」' },
+        { id: 'selfie_stick',   name: '自拍神棍',         wtf: false, cat: 'met', cap: '打卡專用伸縮棒', qFalse: '「影打卡相用㗎，你當我帶咗咩器材？」' },
+        { id: 'neck_pillow',    name: '紫色護頸枕',       wtf: false, cat: 'org', cap: '長途機瞓覺良伴', qFalse: '「長途機瞓覺用，似牛角包都唔使開箱啦！」' },
+        { id: 'butter_cookies', name: '藍罐曲奇',         wtf: false, cat: 'met', cap: '香港經典鐵盒手信', qFalse: '「香港經典手信！入面真係裝曲奇唔係針線！」' },
+        { id: 'curling_iron',   name: '捲髮棒',           wtf: false, cat: 'met', cap: '整頭髮必備電器', qFalse: '「女仔整頭髮用具咋，睇清楚啦！」' },
+        { id: 'empty_bottle',   name: '空水樽',           wtf: false, cat: 'org', cap: '一滴水都冇完全合法', qFalse: '「喺門口飲乾晒一滴水都冇！白開箱！」' },
+        { id: 'mini_fan',       name: '手提迷你風扇',     wtf: false, cat: 'met', cap: '夏天消暑小風扇', qFalse: '「夏天熱帶把 USB 風扇咋，連呢啲都截查？」' },
+        { id: 'egg_tarts',      name: '港式蛋撻盒',       wtf: false, cat: 'org', cap: '固體糕點可以上機', qFalse: '「固體烘焙糕點合法上機㗎，整碎啲酥皮點算！」' },
+        { id: 'high_heels',     name: '高跟鞋',           wtf: false, cat: 'met', cap: '鞋跟有金屬芯', qFalse: '「高跟鞋嚟㗎！整花我即刻搵經理！」' },
+        { id: 'dslr_camera',    name: '單反相機',         wtf: false, cat: 'met', cap: '大支鏡頭超似砲筒', qFalse: '「攝影師嚟㗎，枝鏡頭貴過你份人工啊！」' }
+      ];
+      const WTF_LIST = ITEMS.filter(i => i.wtf);
+      const OK_LIST  = ITEMS.filter(i => !i.wtf);
+
+      /* ================= 4. Web Audio SFX ================= */
+      class SFX {
+        constructor() { this.ctx = null; this.muted = false; }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, now);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(vol || 0.08, now + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(now); o.stop(now + dur + 0.02);
+          } catch (e) {}
+        }
+        bagIn()    { this.tone(125, 78, 0.09, 'triangle', 0.06); }
+        beep()     { this.tone(980, 660, 0.045, 'square', 0.04); }
+        freeze()   { this.tone(1100, 380, 0.22, 'triangle', 0.08); }
+        thud()     { this.tone(180, 72, 0.11, 'sine', 0.14); }
+        passOk(c)  { const p = Math.min(1.45, 1 + c * 0.045); this.tone(523 * p, 659 * p, 0.09, 'triangle', 0.08); this.tone(784 * p, 1046 * p, 0.13, 'sine', 0.07, 0.06); }
+        caught(id) {
+          this.thud();
+          if (id === 'chihuahua') { this.tone(760, 1080, 0.07, 'sawtooth', 0.05, 0.05); this.tone(860, 1200, 0.07, 'sawtooth', 0.05, 0.14); }
+          else if (id === 'fat_cat') { this.tone(720, 460, 0.22, 'triangle', 0.08, 0.06); }
+          else { this.tone(523, 659, 0.1, 'triangle', 0.08, 0.04); this.tone(784, 1046, 0.16, 'triangle', 0.08, 0.11); }
+        }
+        buzz()     { this.tone(240, 170, 0.16, 'sawtooth', 0.09); this.tone(175, 110, 0.22, 'sawtooth', 0.09, 0.14); }
+        report()   { this.tone(587, 880, 0.16, 'sine', 0.09); this.tone(1174, 1174, 0.22, 'sine', 0.07, 0.12); }
+      }
+      const sfx = new SFX();
+
+      /* ================= 5. Dual-Energy X-Ray Colors ================= */
+      function xrayStyle(mat, flt, isFill) {
+        let a = isFill ? 0.28 : 0.94;
+        let fill = '#34d399', stroke = '#10b981';
+        if (mat === 'org')        { fill = isFill ? '#fb923c' : '#fb923c'; stroke = '#fed7aa'; }
+        else if (mat === 'org_d') { fill = isFill ? '#ea580c' : '#f97316'; stroke = '#fdba74'; }
+        else if (mat === 'met')   { fill = isFill ? '#60a5fa' : '#3b82f6'; stroke = '#bfdbfe'; }
+        else if (mat === 'met_d') { fill = isFill ? '#3b82f6' : '#2563eb'; stroke = '#93c5fd'; }
+        else if (mat === 'bone')  { fill = '#fef3c7'; stroke = '#fde68a'; }
+
+        if (flt === 'org') {
+          a = (mat === 'org' || mat === 'org_d' || mat === 'bone') ? (isFill ? 0.25 : 0.98) : (isFill ? 0.06 : 0.16);
+        } else if (flt === 'met') {
+          a = (mat === 'met' || mat === 'met_d') ? (isFill ? 0.25 : 0.98) : (isFill ? 0.06 : 0.16);
+        } else if (flt === 'inv') {
+          if (mat === 'met' || mat === 'met_d') { fill = '#f8fafc'; stroke = '#ffffff'; a = isFill ? 0.22 : 0.96; }
+          else if (mat === 'org' || mat === 'org_d' || mat === 'bone') { fill = '#cbd5e1'; stroke = '#e2e8f0'; a = isFill ? 0.18 : 0.85; }
+          else { fill = '#64748b'; stroke = '#94a3b8'; a = isFill ? 0.12 : 0.58; }
+        }
+        return { fill, stroke, a };
+      }
+
+      function sty(c, mat, flt, isFill) {
+        const s = xrayStyle(mat, flt, isFill);
+        c.fillStyle = s.fill;
+        c.strokeStyle = s.stroke;
+        c.globalAlpha = s.a;
+      }
+
+      /* ================= 6. Vector Drawing (X-Ray & Full Color) ================= */
+      function drawXRayItem(c, id, flt, t, isFill) {
+        c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+        switch (id) {
+          case 'chihuahua':
+            sty(c, 'org', flt, isFill);
+            c.beginPath(); c.ellipse(-4, 6, 17, 11, 0, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(16, -6, 12, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.moveTo(10, -14); c.lineTo(6, -30); c.lineTo(18, -17); c.fill();
+            c.beginPath(); c.moveTo(21, -15); c.lineTo(28, -29); c.lineTo(27, -11); c.fill();
+            c.lineWidth = 4; c.beginPath(); c.moveTo(-20, 4); c.quadraticCurveTo(-30, -5 + Math.sin(t * 9) * 4, -27, -16); c.stroke();
+            c.beginPath(); c.moveTo(-12, 14); c.lineTo(-14, 27); c.moveTo(6, 14); c.lineTo(8, 27); c.stroke();
+            sty(c, 'bone', flt, isFill); c.lineWidth = 1.8;
+            c.beginPath(); c.moveTo(-14, 4); c.lineTo(14, -4); c.stroke();
+            sty(c, 'met_d', flt, isFill); c.lineWidth = 2.6;
+            c.beginPath(); c.arc(14, -7, 4.4, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.arc(24, -6, 4.1, 0, Math.PI * 2); c.stroke();
+            break;
+          case 'roast_goose':
+            sty(c, 'org_d', flt, isFill);
+            c.beginPath(); c.ellipse(-2, 6, 26, 16, -0.05, 0, Math.PI * 2); c.fill();
+            c.lineWidth = 9; c.beginPath(); c.moveTo(18, -2); c.quadraticCurveTo(28, -20, 14, -25); c.stroke();
+            sty(c, 'org', flt, isFill);
+            c.beginPath(); c.ellipse(-10, 19, 9, 5.5, 0.3, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(6, 19, 8.5, 5.5, -0.2, 0, Math.PI * 2); c.fill();
+            sty(c, 'bone', flt, isFill); c.lineWidth = 2;
+            c.beginPath(); c.moveTo(-18, 6); c.lineTo(14, 4); c.stroke();
+            for (let rx = -12; rx <= 8; rx += 5) { c.beginPath(); c.moveTo(rx, -1); c.lineTo(rx - 2, 11); c.stroke(); }
+            break;
+          case 'bubble_tea':
+            sty(c, 'mix', flt, isFill); c.lineWidth = 2.5;
+            c.beginPath(); c.moveTo(-22, -24); c.lineTo(22, -24); c.lineTo(16, 28); c.lineTo(-16, 28); c.closePath(); c.stroke();
+            sty(c, 'org', flt, isFill);
+            c.beginPath(); c.moveTo(-20, -14 + Math.sin(t * 4) * 2); c.lineTo(20, -14 - Math.sin(t * 4) * 2); c.lineTo(15, 27); c.lineTo(-15, 27); c.closePath(); c.fill();
+            sty(c, 'org_d', flt, isFill);
+            for (let p = 0; p < 8; p++) { c.beginPath(); c.arc(-10 + (p % 4) * 6.5, 22 - Math.floor(p / 4) * 6, 3.1, 0, Math.PI * 2); c.fill(); }
+            sty(c, 'mix', flt, isFill); c.fillRect(-3, -38, 6, 62);
+            break;
+          case 'durian':
+            sty(c, 'org_d', flt, isFill);
+            c.beginPath();
+            for (let i = 0; i < 32; i++) {
+              const a = (i * Math.PI) / 16, r = i % 2 === 0 ? 30 : 21;
+              if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.88);
+              else c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.88);
+            }
+            c.closePath(); c.fill();
+            sty(c, 'bone', flt, isFill);
+            c.beginPath(); c.ellipse(-7, 0, 7, 10, 0, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(8, 0, 6.5, 9.5, 0, 0, Math.PI * 2); c.fill();
+            break;
+          case 'rice_cooker_pb':
+            sty(c, 'mix', flt, isFill); c.beginPath(); c.roundRect(-24, -14, 48, 40, 10); c.fill();
+            c.beginPath(); c.ellipse(0, -14, 24, 9, 0, 0, Math.PI * 2); c.fill();
+            sty(c, 'met_d', flt, isFill);
+            for (let r = 0; r < 3; r++) for (let col = 0; col < 3; col++) c.fillRect(-19 + col * 13, -6 + r * 10, 11, 8);
+            break;
+          case 'husband':
+            sty(c, 'org', flt, isFill); c.beginPath(); c.ellipse(0, 2, 26, 20, 0, 0, Math.PI * 2); c.fill();
+            sty(c, 'bone', flt, isFill); c.lineWidth = 2.6;
+            c.beginPath(); c.arc(-13, -10, 10, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.moveTo(-6, -2); c.quadraticCurveTo(4, 14, 16, 6); c.stroke();
+            c.beginPath(); c.moveTo(16, 6); c.lineTo(12, -10); c.lineTo(2, -2); c.stroke();
+            sty(c, 'met_d', flt, isFill); c.lineWidth = 1.8;
+            c.beginPath(); c.arc(-16, -10, 3, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.arc(-9, -10, 3, 0, Math.PI * 2); c.stroke();
+            break;
+          case 'bowling_ball':
+            sty(c, 'met_d', flt, isFill); c.beginPath(); c.arc(0, 0, 28, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#0b1a2e'; c.globalAlpha = 0.96;
+            c.beginPath(); c.arc(-7, -10, 4, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(6, -10, 4, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(0, 2, 4.5, 0, Math.PI * 2); c.fill();
+            break;
+          case 'lobster':
+            sty(c, 'org', flt, isFill);
+            for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(-18 + i * 8, 8 - i * 2, 7.5 - i * 0.4, 10 - i * 0.5, 0.25, 0, Math.PI * 2); c.fill(); }
+            c.beginPath(); c.ellipse(20, -11, 11, 5.5, -0.4 + Math.sin(t * 6) * 0.12, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(20, 10, 11, 5.5, 0.4 - Math.sin(t * 6) * 0.12, 0, Math.PI * 2); c.fill();
+            c.lineWidth = 2; c.beginPath(); c.moveTo(12, -2); c.quadraticCurveTo(28, -22, 34, -14); c.stroke();
+            c.beginPath(); c.moveTo(12, 2); c.quadraticCurveTo(28, 22, 34, 16); c.stroke();
+            break;
+          case 'fat_cat':
+            sty(c, 'org', flt, isFill);
+            c.beginPath(); c.ellipse(-2, 5, 24, 18, 0, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(14, -10, 12, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.moveTo(6, -18); c.lineTo(8, -30); c.lineTo(15, -20); c.fill();
+            c.beginPath(); c.moveTo(16, -20); c.lineTo(25, -29); c.lineTo(24, -16); c.fill();
+            c.lineWidth = 6; c.beginPath(); c.moveTo(-22, 12); c.quadraticCurveTo(-34, 4, -26, -12 + Math.sin(t * 4) * 4); c.stroke();
+            break;
+          case 'hotpot':
+            sty(c, 'met', flt, isFill); c.lineWidth = 3; c.beginPath(); c.arc(0, 2, 26, 0, Math.PI * 2); c.fill(); c.stroke();
+            sty(c, 'org_d', flt, isFill); c.beginPath(); c.arc(0, 2, 21, Math.PI * 0.5, Math.PI * 1.5); c.fill();
+            sty(c, 'org', flt, isFill); c.beginPath(); c.arc(0, 2, 21, -Math.PI * 0.5, Math.PI * 0.5); c.fill();
+            sty(c, 'met_d', flt, isFill); c.lineWidth = 2.6;
+            c.beginPath(); c.moveTo(0, -19); c.bezierCurveTo(10, -8, -10, 12, 0, 23); c.stroke();
+            c.beginPath(); c.moveTo(-28, -22); c.lineTo(6, 10); c.stroke();
+            break;
+          case 'goldfish_bowl':
+            sty(c, 'mix', flt, isFill); c.lineWidth = 2.6; c.beginPath(); c.arc(0, 2, 26, 0, Math.PI * 2); c.stroke();
+            sty(c, 'org', flt, isFill); c.save(); c.beginPath(); c.arc(0, 2, 24, 0, Math.PI * 2); c.clip();
+            c.fillRect(-26, -6 + Math.sin(t * 4) * 2, 52, 36);
+            sty(c, 'bone', flt, isFill);
+            const fx = Math.sin(t * 2.4) * 9;
+            c.beginPath(); c.ellipse(fx, 6, 7.5, 4.2, 0, 0, Math.PI * 2); c.fill();
+            c.restore();
+            break;
+          case 'shampoo_5l':
+            sty(c, 'mix', flt, isFill); c.lineWidth = 2.6;
+            c.beginPath(); c.roundRect(-20, -18, 40, 48, 8); c.stroke();
+            c.fillRect(-7, -28, 14, 10);
+            c.beginPath(); c.roundRect(10, -10, 14, 24, 5); c.stroke();
+            sty(c, 'org', flt, isFill); c.beginPath(); c.roundRect(-18, -10, 36, 38, 6); c.fill();
+            break;
+          case 'salted_fish':
+            sty(c, 'org_d', flt, isFill);
+            c.beginPath(); c.ellipse(-2, 2, 30, 11, 0, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.moveTo(24, 2); c.lineTo(36, -12); c.lineTo(36, 16); c.closePath(); c.fill();
+            sty(c, 'bone', flt, isFill); c.lineWidth = 1.9;
+            c.beginPath(); c.moveTo(-26, 2); c.lineTo(24, 2); c.stroke();
+            for (let x = -18; x <= 14; x += 6) { c.beginPath(); c.moveTo(x, -6); c.lineTo(x + 2, 10); c.stroke(); }
+            break;
+          case 'dumbbell':
+            sty(c, 'met_d', flt, isFill);
+            c.fillRect(-16, -5, 32, 10);
+            c.beginPath(); c.roundRect(-30, -20, 14, 40, 4); c.fill();
+            c.beginPath(); c.roundRect(16, -20, 14, 40, 4); c.fill();
+            break;
+          case 'hair_dryer':
+            sty(c, 'mix', flt, isFill);
+            c.beginPath(); c.roundRect(-24, -20, 44, 22, 8); c.fill();
+            c.beginPath(); c.roundRect(-4, -2, 14, 28, 5); c.fill();
+            sty(c, 'met_d', flt, isFill); c.lineWidth = 2.2;
+            c.beginPath(); c.arc(10, -9, 7, 0, Math.PI * 2); c.stroke();
+            break;
+          case 'massage_gun':
+            sty(c, 'mix', flt, isFill);
+            c.beginPath(); c.roundRect(-16, -16, 36, 18, 6); c.fill();
+            c.beginPath(); c.roundRect(-4, 0, 14, 28, 5); c.fill();
+            sty(c, 'org', flt, isFill); c.beginPath(); c.arc(-24, -7, 9, 0, Math.PI * 2); c.fill();
+            break;
+          case 'umbrella':
+            sty(c, 'met', flt, isFill); c.lineWidth = 2.2;
+            for (let y = -8; y <= 8; y += 4) { c.beginPath(); c.moveTo(-28, y); c.lineTo(18, y); c.stroke(); }
+            sty(c, 'met_d', flt, isFill); c.lineWidth = 3.2;
+            c.beginPath(); c.moveTo(18, 0); c.lineTo(26, 0); c.arc(26, 7, 7, -Math.PI * 0.5, Math.PI * 0.65); c.stroke();
+            break;
+          case 'toblerone':
+            sty(c, 'org', flt, isFill);
+            for (let x = -28; x <= 22; x += 10) { c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 5, -10); c.lineTo(x + 10, 10); c.closePath(); c.fill(); }
+            sty(c, 'mix', flt, isFill); c.lineWidth = 2; c.strokeRect(-30, -12, 62, 24);
+            break;
+          case 'rubber_duck':
+            sty(c, 'org', flt, isFill); c.lineWidth = 3.5;
+            c.beginPath(); c.ellipse(-2, 6, 22, 14, 0, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.arc(12, -12, 11, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.moveTo(22, -13); c.lineTo(31, -9); c.lineTo(22, -6); c.closePath(); c.stroke();
+            break;
+          case 'selfie_stick':
+            sty(c, 'met', flt, isFill); c.lineWidth = 3.8;
+            c.beginPath(); c.moveTo(-30, 8); c.lineTo(22, -10); c.stroke();
+            sty(c, 'met_d', flt, isFill); c.fillRect(18, -22, 8, 18);
+            break;
+          case 'neck_pillow':
+            sty(c, 'org', flt, isFill); c.lineWidth = 13;
+            c.beginPath(); c.arc(0, 0, 18, Math.PI * 0.2, Math.PI * 0.8, true); c.stroke();
+            break;
+          case 'butter_cookies':
+            sty(c, 'met', flt, isFill); c.lineWidth = 3.5; c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.stroke();
+            sty(c, 'org', flt, isFill);
+            for (let i = 0; i < 6; i++) { const a = (i * Math.PI * 2) / 6; c.beginPath(); c.arc(Math.cos(a) * 13, Math.sin(a) * 13, 5.5, 0, Math.PI * 2); c.fill(); }
+            break;
+          case 'curling_iron':
+            sty(c, 'met', flt, isFill); c.lineWidth = 4;
+            c.beginPath(); c.moveTo(-26, -6); c.lineTo(18, -14); c.moveTo(-26, 6); c.lineTo(18, 12); c.stroke();
+            break;
+          case 'empty_bottle':
+            sty(c, 'mix', flt, isFill); c.lineWidth = 2.6;
+            c.beginPath(); c.roundRect(-12, -16, 24, 42, 6); c.stroke(); c.strokeRect(-6, -24, 12, 8);
+            break;
+          case 'mini_fan':
+            sty(c, 'met', flt, isFill); c.lineWidth = 2.2; c.beginPath(); c.arc(-8, -10, 14, 0, Math.PI * 2); c.stroke();
+            sty(c, 'mix', flt, isFill); c.fillRect(-12, 4, 8, 20);
+            break;
+          case 'egg_tarts':
+            sty(c, 'mix', flt, isFill); c.lineWidth = 2; c.strokeRect(-28, -18, 56, 36);
+            sty(c, 'org', flt, isFill);
+            for (let r = 0; r < 2; r++) for (let col = 0; col < 3; col++) { c.beginPath(); c.arc(-17 + col * 17, -8 + r * 16, 6.5, 0, Math.PI * 2); c.fill(); }
+            break;
+          case 'high_heels':
+            sty(c, 'met_d', flt, isFill);
+            c.beginPath(); c.moveTo(-24, 6); c.lineTo(14, 6); c.lineTo(4, -6); c.lineTo(-18, -14); c.closePath(); c.fill();
+            c.fillRect(-22, 6, 4, 14);
+            break;
+          case 'dslr_camera':
+            sty(c, 'met_d', flt, isFill); c.beginPath(); c.roundRect(-28, -14, 28, 30, 4); c.fill();
+            sty(c, 'met', flt, isFill); c.fillRect(0, -10, 28, 22);
+            break;
+        }
+        c.restore();
+      }
+
+      function drawColorItem(c, id) {
+        c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = '#1e293b'; c.lineWidth = 2.4;
+        const setFill = (col) => { c.fillStyle = col; };
+        switch (id) {
+          case 'chihuahua':
+            setFill('#e7b980'); c.beginPath(); c.ellipse(-6, 8, 19, 12, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.arc(16, -6, 13, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.moveTo(9, -15); c.lineTo(4, -32); c.lineTo(18, -18); c.closePath(); c.fill(); c.stroke();
+            c.beginPath(); c.moveTo(22, -16); c.lineTo(30, -30); c.lineTo(28, -11); c.closePath(); c.fill(); c.stroke();
+            setFill('#0f172a'); c.beginPath(); c.arc(13, -7, 5, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(24, -6, 4.6, 0, Math.PI * 2); c.fill();
+            break;
+          case 'roast_goose':
+            setFill('#b45309'); c.beginPath(); c.ellipse(-2, 6, 26, 16, -0.06, 0, Math.PI * 2); c.fill(); c.stroke();
+            setFill('#d97706'); c.beginPath(); c.ellipse(-10, 20, 9, 5.5, 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.ellipse(7, 20, 8.5, 5.5, -0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          case 'bubble_tea':
+            setFill('#d6b48a'); c.beginPath(); c.moveTo(-22, -22); c.lineTo(22, -22); c.lineTo(16, 28); c.lineTo(-16, 28); c.closePath(); c.fill(); c.stroke();
+            setFill('#1e293b'); for (let p = 0; p < 8; p++) { c.beginPath(); c.arc(-9 + (p % 4) * 6, 21 - Math.floor(p / 4) * 6, 3, 0, Math.PI * 2); c.fill(); }
+            setFill('#f43f5e'); c.fillRect(-4, -36, 8, 28); c.strokeRect(-4, -36, 8, 28);
+            break;
+          case 'durian':
+            setFill('#a3a832'); c.beginPath();
+            for (let i = 0; i < 32; i++) { const a = (i * Math.PI) / 16, r = i % 2 === 0 ? 31 : 22; if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.9); else c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.9); }
+            c.closePath(); c.fill(); c.stroke();
+            setFill('#fde047'); c.beginPath(); c.ellipse(-6, 0, 8, 11, 0, 0, Math.PI * 2); c.fill();
+            break;
+          case 'rice_cooker_pb':
+            setFill('#e2e8f0'); c.beginPath(); c.roundRect(-24, -14, 48, 40, 10); c.fill(); c.stroke();
+            setFill('#3b82f6'); for (let col = 0; col < 3; col++) { c.fillRect(-18 + col * 13, -10, 10, 16); c.strokeRect(-18 + col * 13, -10, 10, 16); }
+            break;
+          case 'husband':
+            setFill('#60a5fa'); c.beginPath(); c.roundRect(-20, -4, 40, 26, 12); c.fill(); c.stroke();
+            setFill('#fcd3a0'); c.beginPath(); c.arc(-10, -14, 12, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          case 'bowling_ball':
+            setFill('#312e81'); c.beginPath(); c.arc(0, 0, 28, 0, Math.PI * 2); c.fill(); c.stroke();
+            setFill('#0f172a'); c.beginPath(); c.arc(-6, -10, 3.8, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(7, -10, 3.8, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(1, 2, 4.2, 0, Math.PI * 2); c.fill();
+            break;
+          case 'lobster':
+            setFill('#ea580c'); c.beginPath(); c.ellipse(-8, 6, 22, 12, -0.2, 0, Math.PI * 2); c.fill(); c.stroke();
+            setFill('#dc2626'); c.beginPath(); c.ellipse(18, -10, 12, 6, -0.4, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.ellipse(18, 10, 12, 6, 0.4, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          case 'fat_cat':
+            setFill('#fb923c'); c.beginPath(); c.ellipse(-2, 6, 25, 18, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.arc(14, -10, 12, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          case 'hotpot':
+            setFill('#94a3b8'); c.beginPath(); c.arc(0, 2, 27, 0, Math.PI * 2); c.fill(); c.stroke();
+            setFill('#dc2626'); c.beginPath(); c.arc(0, 2, 22, Math.PI * 0.5, Math.PI * 1.5); c.fill();
+            setFill('#fef08a'); c.beginPath(); c.arc(0, 2, 22, -Math.PI * 0.5, Math.PI * 0.5); c.fill();
+            break;
+          case 'goldfish_bowl':
+            setFill('#bae6fd'); c.beginPath(); c.arc(0, 2, 26, 0, Math.PI * 2); c.fill(); c.stroke();
+            setFill('#f97316'); c.beginPath(); c.ellipse(-2, 6, 8, 5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          case 'shampoo_5l':
+            setFill('#ec4899'); c.beginPath(); c.roundRect(-20, -18, 40, 48, 8); c.fill(); c.stroke();
+            setFill('#f8fafc'); c.fillRect(-12, -4, 24, 18); c.strokeRect(-12, -4, 24, 18);
+            break;
+          case 'salted_fish':
+            setFill('#94a3b8'); c.beginPath(); c.ellipse(-2, 2, 30, 11, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.moveTo(24, 2); c.lineTo(36, -12); c.lineTo(36, 16); c.closePath(); c.fill(); c.stroke();
+            break;
+          case 'dumbbell':
+            setFill('#475569'); c.fillRect(-16, -5, 32, 10); c.strokeRect(-16, -5, 32, 10);
+            setFill('#1e293b'); c.beginPath(); c.roundRect(-30, -20, 14, 40, 4); c.fill(); c.stroke();
+            c.beginPath(); c.roundRect(16, -20, 14, 40, 4); c.fill(); c.stroke();
+            break;
+          case 'hair_dryer':
+            setFill('#f472b6'); c.beginPath(); c.roundRect(-24, -20, 44, 22, 8); c.fill(); c.stroke();
+            c.beginPath(); c.roundRect(-4, -2, 14, 28, 5); c.fill(); c.stroke();
+            break;
+          case 'massage_gun':
+            setFill('#334155'); c.beginPath(); c.roundRect(-16, -16, 36, 18, 6); c.fill(); c.stroke();
+            c.beginPath(); c.roundRect(-4, 0, 14, 28, 5); c.fill(); c.stroke();
+            setFill('#f97316'); c.beginPath(); c.arc(-24, -7, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          case 'umbrella':
+            setFill('#38bdf8'); c.beginPath(); c.roundRect(-28, -8, 46, 16, 6); c.fill(); c.stroke();
+            c.strokeStyle = '#92400e'; c.lineWidth = 4; c.beginPath(); c.moveTo(18, 0); c.lineTo(26, 0); c.arc(26, 7, 7, -Math.PI * 0.5, Math.PI * 0.65); c.stroke();
+            break;
+          case 'toblerone':
+            setFill('#facc15'); c.fillRect(-30, -12, 60, 24); c.strokeRect(-30, -12, 60, 24);
+            setFill('#78350f'); for (let x = -26; x <= 18; x += 11) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 5, -8); c.lineTo(x + 10, 8); c.closePath(); c.fill(); }
+            break;
+          case 'rubber_duck':
+            setFill('#fde047'); c.beginPath(); c.ellipse(-2, 6, 22, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.arc(12, -12, 11, 0, Math.PI * 2); c.fill(); c.stroke();
+            setFill('#f97316'); c.beginPath(); c.moveTo(22, -13); c.lineTo(31, -9); c.lineTo(22, -6); c.closePath(); c.fill(); c.stroke();
+            break;
+          case 'selfie_stick':
+            c.strokeStyle = '#475569'; c.lineWidth = 5; c.beginPath(); c.moveTo(-28, 12); c.lineTo(22, -10); c.stroke();
+            setFill('#0f172a'); c.fillRect(16, -24, 12, 20);
+            break;
+          case 'neck_pillow':
+            c.strokeStyle = '#a78bfa'; c.lineWidth = 14; c.beginPath(); c.arc(0, 0, 18, Math.PI * 0.2, Math.PI * 0.8, true); c.stroke();
+            break;
+          case 'butter_cookies':
+            setFill('#1d4ed8'); c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.fill(); c.stroke();
+            setFill('#fcd34d'); for (let i = 0; i < 6; i++) { const a = (i * Math.PI * 2) / 6; c.beginPath(); c.arc(Math.cos(a) * 12, Math.sin(a) * 12, 5, 0, Math.PI * 2); c.fill(); }
+            break;
+          case 'curling_iron':
+            setFill('#f43f5e'); c.fillRect(-26, -12, 46, 8); c.strokeRect(-26, -12, 46, 8); c.fillRect(-26, 4, 46, 8); c.strokeRect(-26, 4, 46, 8);
+            break;
+          case 'empty_bottle':
+            setFill('#e0f2fe'); c.beginPath(); c.roundRect(-12, -16, 24, 42, 6); c.fill(); c.stroke();
+            setFill('#0284c7'); c.fillRect(-6, -24, 12, 8);
+            break;
+          case 'mini_fan':
+            setFill('#67e8f9'); c.beginPath(); c.arc(-8, -10, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillRect(-12, 4, 8, 20); c.strokeRect(-12, 4, 8, 20);
+            break;
+          case 'egg_tarts':
+            setFill('#f59e0b'); c.fillRect(-28, -18, 56, 36); c.strokeRect(-28, -18, 56, 36);
+            setFill('#fde047'); for (let r = 0; r < 2; r++) for (let col = 0; col < 3; col++) { c.beginPath(); c.arc(-17 + col * 17, -8 + r * 16, 6.5, 0, Math.PI * 2); c.fill(); }
+            break;
+          case 'high_heels':
+            setFill('#ef4444'); c.beginPath(); c.moveTo(-24, 6); c.lineTo(14, 6); c.lineTo(4, -6); c.lineTo(-18, -14); c.closePath(); c.fill(); c.stroke();
+            c.fillRect(-22, 6, 4, 14);
+            break;
+          case 'dslr_camera':
+            setFill('#1e293b'); c.beginPath(); c.roundRect(-28, -14, 28, 30, 4); c.fill(); c.stroke();
+            c.fillRect(0, -10, 28, 22); c.strokeRect(0, -10, 28, 22);
+            setFill('#38bdf8'); c.beginPath(); c.arc(24, 1, 6, 0, Math.PI * 2); c.fill();
+            break;
+        }
+        c.restore();
+      }
+
+      /* ================= 7. Game State & Loop ================= */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const xrayFrame = document.getElementById('xrayFrame');
+      const phaseToast = document.getElementById('phaseToast');
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+      let cw = 390, ch = 400, dpr = 1;
+      let animT = 0, lastTs = 0;
+      let mode = 'start'; // start | play | reveal | gallery | report
+      let prevMode = 'start';
+      let flt = 'normal';
+      let galMode = 'color'; // color | xray | org | met
+      let galSub = 'all';    // all | wtf | ok
+      let toastTimer = null;
+
+      let g = {
+        score: 0, bags: 0, hearts: 3, combo: 0, maxCombo: 0,
+        caught: 0, missed: 0, falseAlarm: 0, newItems: 0,
+        phaseIdx: 1,
+        freeze: false, energy: 100,
+        bag: null, dragX: 0, dragStart: null,
+        runItems: [], popups: [], stamp: null
+      };
+
+      function showToast(msg, kind, ms) {
+        phaseToast.textContent = msg;
+        phaseToast.className = 'phase-toast show' + (kind === 'ok' ? ' ok' : kind === 'bad' ? ' bad' : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => phaseToast.classList.remove('show'), ms || 1500);
+      }
+
+      function syncHud() {
+        document.getElementById('hudScore').textContent = String(g.score);
+        document.getElementById('hudBags').textContent = String(g.bags);
+        document.getElementById('hudCombo').textContent = 'x' + Math.max(1, g.combo);
+        document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, g.hearts)) + '🖤'.repeat(Math.max(0, 3 - g.hearts));
+        const p = getPhase(Math.max(1, g.bags + 1));
+        const pb = document.getElementById('phaseBadge');
+        pb.textContent = p.short;
+        pb.className = 'phase-pill' + (p.cls ? ' ' + p.cls : '');
+        document.getElementById('freezeFill').style.width = Math.round(g.energy) + '%';
+        document.getElementById('fFreeze').classList.toggle('frozen', g.freeze);
+      }
+
+      function setFilter(f) {
+        flt = f;
+        sfx.beep();
+        ['fNormal', 'fOrg', 'fMet', 'fInv'].forEach(id => {
+          document.getElementById(id).className = 'flt-btn';
+        });
+        if (f === 'normal') document.getElementById('fNormal').classList.add('on-normal');
+        if (f === 'org')    document.getElementById('fOrg').classList.add('on-org');
+        if (f === 'met')    document.getElementById('fMet').classList.add('on-met');
+        if (f === 'inv')    document.getElementById('fInv').classList.add('on-inv');
+      }
+
+      function spawnBag() {
+        const nextNum = g.bags + 1;
+        const p = getPhase(nextNum);
+        if (p.idx > g.phaseIdx) {
+          g.phaseIdx = p.idx;
+          showToast('進入階段 ' + p.idx + '：' + p.name + '！', 'bad', 1800);
+        }
+        const isWtf = Math.random() < 0.50;
+        const main = isWtf ? pick(WTF_LIST) : pick(OK_LIST);
+        const isExpress = Math.random() < p.express;
+        const fillers = [];
+        for (let i = 0; i < p.filler; i++) {
+          fillers.push({
+            ox: (Math.random() - 0.5) * 145,
+            oy: (Math.random() - 0.5) * 76,
+            k: i % 3,
+            rot: (Math.random() - 0.5) * 1.1
+          });
+        }
+        g.bag = {
+          isWtf, main, isExpress,
+          dark: Math.random() < p.darkBox,
+          ox: (Math.random() - 0.5) * 42,
+          oy: (Math.random() - 0.5) * 26,
+          rot: (Math.random() - 0.5) * p.rot,
+          fillers,
+          x: -95,
+          speed: p.speed * (isExpress ? 1.24 : 1.0)
+        };
+        g.dragX = 0;
+        document.getElementById('tkFlight').textContent = pick(FLIGHTS);
+        document.getElementById('tkPax').textContent = pick(NAMES);
+        document.getElementById('tkNat').textContent = pick(NATS);
+        document.getElementById('tkExpress').classList.toggle('hidden', !isExpress);
+        sfx.bagIn();
+        syncHud();
+      }
+
+      function startRun() {
+        sfx.unlock();
+        g = {
+          score: 0, bags: 0, hearts: 3, combo: 0, maxCombo: 0,
+          caught: 0, missed: 0, falseAlarm: 0, newItems: 0,
+          phaseIdx: 1,
+          freeze: false, energy: 100,
+          bag: null, dragX: 0, dragStart: null,
+          runItems: [], popups: [], stamp: null
+        };
+        setFilter('normal');
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('reportOverlay').classList.add('hidden');
+        document.getElementById('revealOverlay').classList.add('hidden');
+        document.getElementById('galOverlay').classList.add('hidden');
+        mode = 'play';
+        spawnBag();
+      }
+
+      function showReveal(item, stampText, stampCls, quote) {
+        if (markSeen(item.id)) g.newItems++;
+        g.runItems.push(item);
+        mode = 'reveal';
+        g.freeze = false;
+        const rc = document.getElementById('revealCanvas').getContext('2d');
+        rc.clearRect(0, 0, 184, 128);
+        rc.save(); rc.translate(92, 66); rc.scale(1.55, 1.55);
+        drawColorItem(rc, item.id);
+        rc.restore();
+        const st = document.getElementById('revStamp');
+        st.textContent = stampText;
+        st.className = 'rev-stamp ' + stampCls;
+        document.getElementById('revName').textContent = item.name;
+        const tg = document.getElementById('revTag');
+        tg.textContent = item.wtf ? '搞笑違禁' : '合法物品';
+        tg.className = 'rev-tag ' + (item.wtf ? 'tag-wtf' : 'tag-legal');
+        document.getElementById('revQuote').textContent = quote;
+        document.getElementById('revBtn').textContent = g.hearts <= 0 ? '睇收工報告單' : '繼續執勤';
+        document.getElementById('revealOverlay').classList.remove('hidden');
+      }
+
+      function decide(action, timeout) {
+        if (mode !== 'play' || !g.bag) return;
+        sfx.unlock();
+        const b = g.bag;
+        g.bags++;
+        g.freeze = false;
+        g.energy = Math.min(100, g.energy + 18);
+
+        if (timeout) {
+          g.combo = 0; g.hearts = Math.max(0, g.hearts - 1); g.missed++;
+          sfx.buzz();
+          syncHud();
+          showReveal(b.main, '超時失誤！ -1 ❤️', 'st-bad', '太遲決定啦！件行李已經碌咗入禁區！');
+          return;
+        }
+        if (action === 'pass') {
+          if (!b.isWtf) {
+            if (markSeen(b.main.id)) g.newItems++;
+            g.combo++;
+            if (g.combo > g.maxCombo) g.maxCombo = g.combo;
+            const pts = 100 * Math.max(1, g.combo) * (b.isExpress ? 2 : 1);
+            g.score += pts;
+            sfx.passOk(g.combo);
+            g.popups.push({ text: '+' + pts, x: cw * 0.5, y: ch * 0.34, t: 0.78 });
+            g.stamp = { text: '放行!', color: '#10b981', t: 0.34 };
+            syncHud();
+            spawnBag();
+          } else {
+            g.combo = 0; g.hearts = Math.max(0, g.hearts - 1); g.missed++;
+            sfx.buzz();
+            syncHud();
+            showReveal(b.main, '走漏違禁！ -1 ❤️', 'st-bad', b.main.qMiss);
+          }
+        } else {
+          if (b.isWtf) {
+            g.combo++;
+            if (g.combo > g.maxCombo) g.maxCombo = g.combo;
+            g.caught++;
+            const pts = 150 * Math.max(1, g.combo) * (b.isExpress ? 2 : 1);
+            g.score += pts;
+            sfx.caught(b.main.id);
+            syncHud();
+            showReveal(b.main, '截查成功！ +' + pts, 'st-ok', b.main.qOk);
+          } else {
+            g.combo = 0; g.hearts = Math.max(0, g.hearts - 1); g.falseAlarm++;
+            sfx.buzz();
+            syncHud();
+            showReveal(b.main, '誤開正常喼！ -1 ❤️', 'st-warn', b.main.qFalse);
+          }
+        }
+      }
+
+      function dismissReveal() {
+        if (mode !== 'reveal') return;
+        document.getElementById('revealOverlay').classList.add('hidden');
+        if (g.hearts <= 0) openReport();
+        else { mode = 'play'; spawnBag(); }
+      }
+
+      function openReport() {
+        mode = 'report';
+        sfx.report();
+        let isNew = false;
+        if (g.score > memStore.bestScore) { memStore.bestScore = g.score; isNew = true; }
+        if (g.bags > memStore.bestBags)   { memStore.bestBags = g.bags; }
+        saveStore();
+
+        const acc = g.bags > 0 ? Math.round(((g.bags - g.missed - g.falseAlarm) / g.bags) * 100) : 100;
+        let rank = 'D 放生大師', comment = '成機乘客都多謝你放咗隻榴槤上去…';
+        if (g.score >= 6000)      { rank = 'S 傳奇鷹眼'; comment = '赤鱲角最強關員，連隻芝娃娃都逃唔過你法眼！'; }
+        else if (g.score >= 3000) { rank = 'A 資深關員'; comment = '穩到震！機場主管即刻叫你加薪！'; }
+        else if (g.score >= 1500) { rank = 'B 穩陣安檢'; comment = '手勢唔錯喎，下次睇實啲暗黑行李箱就破紀錄！'; }
+        else if (g.score >= 600)  { rank = 'C 眼花新人'; comment = '風筒同芝娃娃都搞亂？快啲飲杯咖啡清醒下！'; }
+
+        document.getElementById('repNew').classList.toggle('hidden', !isNew || g.score === 0);
+        document.getElementById('repRank').textContent = rank;
+        document.getElementById('repComment').textContent = comment;
+        document.getElementById('repScore').textContent = String(g.score);
+        document.getElementById('repBest').textContent = String(memStore.bestScore);
+        document.getElementById('repBags').textContent = String(g.bags);
+        document.getElementById('repCombo').textContent = 'x' + Math.max(1, g.maxCombo);
+        document.getElementById('repAcc').textContent = acc + '%';
+        document.getElementById('repNewItems').textContent = g.newItems + ' 件';
+        document.getElementById('repCaught').textContent = String(g.caught);
+        document.getElementById('repMissed').textContent = String(g.missed);
+        document.getElementById('repFalse').textContent = String(g.falseAlarm);
+
+        const strip = document.getElementById('repStrip');
+        if (g.runItems.length > 0) {
+          strip.classList.remove('hidden');
+          strip.innerHTML = '';
+          g.runItems.slice(-8).forEach(it => {
+            const box = document.createElement('div');
+            box.className = 'rep-mini';
+            const mc = document.createElement('canvas');
+            mc.width = 76; mc.height = 54;
+            const mctx = mc.getContext('2d');
+            mctx.save(); mctx.translate(38, 28); mctx.scale(0.65, 0.65);
+            drawColorItem(mctx, it.id);
+            mctx.restore();
+            const sp = document.createElement('span');
+            sp.textContent = it.name;
+            box.appendChild(mc); box.appendChild(sp);
+            strip.appendChild(box);
+          });
+        } else {
+          strip.classList.add('hidden');
+        }
+        document.getElementById('reportOverlay').classList.remove('hidden');
+      }
+
+      /* ================= 8. Gallery (WebKit-Safe Grid Rendering) ================= */
+      function renderGallery() {
+        document.getElementById('galSeen').textContent = String(seenCount());
+        const grid = document.getElementById('galGrid');
+        grid.innerHTML = '';
+
+        const list = ITEMS.filter(it => {
+          if (galSub === 'wtf') return it.wtf;
+          if (galSub === 'ok') return !it.wtf;
+          return true;
+        });
+
+        list.forEach(it => {
+          const isSeen = !!memStore.seen[it.id];
+          const card = document.createElement('div');
+          card.className = 'gallery-card ' + (isSeen ? (it.wtf ? 'wtf' : 'ok') : 'locked');
+
+          const thumb = document.createElement('div');
+          thumb.className = 'gallery-thumb'
+            + (galMode === 'color' ? '' : (galMode === 'inv' ? ' inv-bg' : ' xray-bg'))
+            + (isSeen ? '' : ' silhouette');
+
+          if (isSeen) {
+            const ck = document.createElement('span');
+            ck.className = 'seen-mark';
+            ck.textContent = '✓ 已見識';
+            thumb.appendChild(ck);
+          }
+
+          const cv = document.createElement('canvas');
+          cv.width = 184;
+          cv.height = 168;
+          const x = cv.getContext('2d');
+          x.save();
+          x.translate(92, 86);
+          x.scale(1.65, 1.65);
+          if (galMode === 'color') drawColorItem(x, it.id);
+          else drawXRayItem(x, it.id, galMode === 'xray' ? 'normal' : galMode, 0, false);
+          x.restore();
+          thumb.appendChild(cv);
+
+          const meta = document.createElement('div');
+          meta.className = 'gallery-meta';
+
+          const badgeRow = document.createElement('div');
+          badgeRow.className = 'gal-badge-row';
+          const badge = document.createElement('span');
+          if (!isSeen) {
+            badge.className = 'gal-badge unseen';
+            badge.textContent = '未遇過';
+          } else if (it.wtf) {
+            badge.className = 'gal-badge wtf';
+            badge.textContent = '違禁';
+          } else {
+            badge.className = 'gal-badge ok';
+            badge.textContent = '合法';
+          }
+          badgeRow.appendChild(badge);
+
+          const nm = document.createElement('div');
+          nm.className = 'gal-name';
+          nm.textContent = isSeen ? it.name : '???';
+
+          const cap = document.createElement('div');
+          cap.className = 'gal-caption';
+          cap.textContent = isSeen ? it.cap : '繼續掃喼就有機會見到！';
+
+          meta.appendChild(badgeRow);
+          meta.appendChild(nm);
+          meta.appendChild(cap);
+
+          card.appendChild(thumb);
+          card.appendChild(meta);
+          grid.appendChild(card);
+        });
+
+        const sb = document.getElementById('galScrollBody');
+        if (sb) sb.scrollTop = 0;
+      }
+
+      function openGallery() {
+        if (mode === 'gallery') return;
+        prevMode = mode;
+        mode = 'gallery';
+        renderGallery();
+        document.getElementById('galOverlay').classList.remove('hidden');
+      }
+
+      function closeGallery() {
+        document.getElementById('galOverlay').classList.add('hidden');
+        document.getElementById('startSeen').textContent = String(seenCount());
+        document.getElementById('bestScore').textContent = String(memStore.bestScore);
+        document.getElementById('bestBags').textContent = String(memStore.bestBags);
+        mode = prevMode;
+      }
+
+      /* ================= 9. Render & Update ================= */
+      function render() {
+        const isInv = flt === 'inv';
+        ctx.fillStyle = isInv ? '#08121f' : '#0b1a2e';
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Conveyor rollers
+        const beltY = ch * 0.80;
+        ctx.fillStyle = isInv ? '#1e293b' : '#132642';
+        ctx.fillRect(0, beltY, cw, ch - beltY);
+        ctx.fillStyle = isInv ? '#475569' : '#244166';
+        const sc = (animT * (g.freeze ? 0 : 52)) % 28;
+        for (let x = -28; x < cw + 28; x += 28) {
+          ctx.fillRect(x + sc, beltY + 4, 12, 12);
+        }
+
+        // Subtle scanlines
+        ctx.fillStyle = 'rgba(255,255,255,0.025)';
+        for (let y = 0; y < ch; y += 4) ctx.fillRect(0, y, cw, 1);
+
+        // Ambient animated X-ray bag on start screen
+        if (mode === 'start') {
+          const ax = ((animT * 58) % (cw + 220)) - 110;
+          ctx.save();
+          ctx.translate(ax, ch * 0.48);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(-95, -58, 190, 116, 16); ctx.stroke();
+          drawXRayItem(ctx, 'chihuahua', 'normal', animT, false);
+          ctx.restore();
+        }
+
+        // Active bag
+        if (g.bag && (mode === 'play' || mode === 'reveal')) {
+          const b = g.bag;
+          const bw = Math.min(242, cw * 0.65);
+          const bh = Math.min(152, ch * 0.44);
+          ctx.save();
+          ctx.translate(b.x + g.dragX, ch * 0.46);
+          ctx.rotate(g.dragX * 0.0012);
+
+          ctx.fillStyle = b.dark ? 'rgba(30, 58, 138, 0.32)' : 'rgba(16, 185, 129, 0.09)';
+          ctx.strokeStyle = isInv ? '#cbd5e1' : (b.dark ? '#60a5fa' : '#34d399');
+          ctx.lineWidth = b.dark ? 4.5 : 3;
+          ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 15); ctx.fill(); ctx.stroke();
+
+          if (b.isExpress) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(-bw / 2 + 10, -bh / 2 - 12, 62, 16);
+            ctx.fillStyle = '#0f172a'; ctx.font = '900 9.5px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText('EXPRESS', -bw / 2 + 41, -bh / 2 - 1);
+          }
+
+          b.fillers.forEach(f => {
+            ctx.save();
+            ctx.translate(f.ox * (bw / 240), f.oy * (bh / 150));
+            ctx.rotate(f.rot);
+            sty(ctx, f.k === 2 ? 'met' : 'org', flt, true);
+            if (f.k === 0) ctx.fillRect(-24, -14, 48, 28);
+            else if (f.k === 1) { ctx.beginPath(); ctx.roundRect(-18, -12, 36, 24, 6); ctx.fill(); }
+            else { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 1.5); ctx.stroke(); }
+            ctx.restore();
+          });
+
+          ctx.save();
+          ctx.translate(b.ox * (bw / 240), b.oy * (bh / 150));
+          ctx.rotate(b.rot);
+          ctx.scale(1.18, 1.18);
+          drawXRayItem(ctx, b.main.id, flt, animT, false);
+          ctx.restore();
+
+          if (Math.abs(g.dragX) > 26) {
+            const p = g.dragX > 0;
+            ctx.fillStyle = p ? '#34d399' : '#fbbf24';
+            ctx.font = '900 22px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText(p ? '放行 →' : '← 截查', 0, 6);
+          }
+          ctx.restore();
+        }
+
+        // Stamp & Floating Score Popups
+        if (g.stamp) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, g.stamp.t * 4);
+          ctx.translate(cw * 0.5, ch * 0.44);
+          ctx.rotate(-0.12);
+          ctx.strokeStyle = g.stamp.color;
+          ctx.lineWidth = 4;
+          ctx.fillStyle = 'rgba(9, 19, 34, 0.9)';
+          ctx.beginPath(); ctx.roundRect(-58, -22, 116, 44, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = g.stamp.color;
+          ctx.font = '900 22px system-ui';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(g.stamp.text, 0, 1);
+          ctx.restore();
+        }
+        g.popups.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, p.t * 2);
+          ctx.fillStyle = '#34d399';
+          ctx.font = '900 22px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        });
+
+        // Rubber tunnel curtains on left & right
+        ctx.fillStyle = 'rgba(5, 10, 20, 0.92)';
+        for (let i = 0; i < 3; i++) {
+          ctx.fillRect(i * 6, 0, 4, ch);
+          ctx.fillRect(cw - 6 - i * 6, 0, 4, ch);
+        }
+      }
+
+      function update(dt) {
+        animT += dt;
+        if (g.stamp) { g.stamp.t -= dt; if (g.stamp.t <= 0) g.stamp = null; }
+        g.popups.forEach(p => { p.y -= 38 * dt; p.t -= dt; });
+        g.popups = g.popups.filter(p => p.t > 0);
+
+        if (mode !== 'play' || !g.bag) return;
+
+        if (g.freeze) {
+          g.energy = Math.max(0, g.energy - 34 * dt);
+          if (g.energy <= 0) g.freeze = false;
+          syncHud();
+        } else {
+          g.bag.x += g.bag.speed * dt;
+          if (g.energy < 100) {
+            g.energy = Math.min(100, g.energy + 12 * dt);
+            document.getElementById('freezeFill').style.width = Math.round(g.energy) + '%';
+          }
+          if (g.bag.x > cw + 82) decide('pass', true);
+        }
+      }
+
+      function resize() {
+        try {
+          const r = xrayFrame.getBoundingClientRect();
+          if (r.width < 10 || r.height < 10) return;
+          cw = r.width; ch = r.height;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(cw * dpr);
+          canvas.height = Math.round(ch * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (e) {}
+      }
+
+      function loop(ts) {
+        try {
+          if (!lastTs) lastTs = ts;
+          const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          update(dt);
+          render();
+        } catch (e) {}
+        requestAnimationFrame(loop);
+      }
+
+      /* ================= 10. Event Bindings ================= */
+      canvas.addEventListener('pointerdown', (e) => {
+        if (mode !== 'play' || !g.bag) return;
+        sfx.unlock();
+        g.dragStart = e.clientX;
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (g.dragStart === null || mode !== 'play') return;
+        g.dragX = Math.max(-130, Math.min(130, e.clientX - g.dragStart));
+      });
+      const endSwipe = () => {
+        if (g.dragStart === null) return;
+        if (g.dragX > 54) decide('pass', false);
+        else if (g.dragX < -54) decide('inspect', false);
+        g.dragX = 0; g.dragStart = null;
+      };
+      canvas.addEventListener('pointerup', endSwipe);
+      canvas.addEventListener('pointercancel', endSwipe);
+
+      document.getElementById('fNormal').addEventListener('click', () => setFilter('normal'));
+      document.getElementById('fOrg').addEventListener('click', () => setFilter('org'));
+      document.getElementById('fMet').addEventListener('click', () => setFilter('met'));
+      document.getElementById('fInv').addEventListener('click', () => setFilter('inv'));
+      document.getElementById('fFreeze').addEventListener('click', () => {
+        if (mode !== 'play') return;
+        if (!g.freeze && g.energy > 12) { g.freeze = true; sfx.freeze(); }
+        else g.freeze = false;
+        syncHud();
+      });
+
+      document.getElementById('btnInspect').addEventListener('click', () => decide('inspect', false));
+      document.getElementById('btnPass').addEventListener('click', () => decide('pass', false));
+      document.getElementById('startBtn').addEventListener('click', startRun);
+      document.getElementById('retryBtn').addEventListener('click', startRun);
+      document.getElementById('revBtn').addEventListener('click', dismissReveal);
+
+      document.getElementById('galHudBtn').addEventListener('click', openGallery);
+      document.getElementById('startGalBtn').addEventListener('click', openGallery);
+      document.getElementById('repGalBtn').addEventListener('click', openGallery);
+      document.getElementById('galCloseX').addEventListener('click', closeGallery);
+      document.getElementById('galCloseBtn').addEventListener('click', closeGallery);
+
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+      });
+
+      // Gallery primary tabs
+      ['tabColor', 'tabXray', 'tabOrg', 'tabMet'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          ['tabColor', 'tabXray', 'tabOrg', 'tabMet'].forEach(t => document.getElementById(t).classList.remove('active'));
+          document.getElementById(id).classList.add('active');
+          galMode = id === 'tabColor' ? 'color' : id === 'tabXray' ? 'xray' : id === 'tabOrg' ? 'org' : 'met';
+          sfx.beep();
+          renderGallery();
+        });
+      });
+
+      // Gallery secondary filter chips
+      ['subAll', 'subWtf', 'subOk'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          ['subAll', 'subWtf', 'subOk'].forEach(t => document.getElementById(t).classList.remove('active'));
+          document.getElementById(id).classList.add('active');
+          galSub = id === 'subAll' ? 'all' : id === 'subWtf' ? 'wtf' : 'ok';
+          sfx.beep();
+          renderGallery();
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (e.key === 'Escape' && mode === 'gallery') { closeGallery(); return; }
+        if (e.key === 'Enter') {
+          if (mode === 'start' || mode === 'report') startRun();
+          else if (mode === 'reveal') dismissReveal();
+          return;
+        }
+        if (mode !== 'play') return;
+        if (e.key === 'ArrowLeft' || k === 'a') decide('inspect', false);
+        if (e.key === 'ArrowRight' || k === 'd') decide('pass', false);
+        if (k === '1') setFilter('normal');
+        if (k === '2') setFilter('org');
+        if (k === '3') setFilter('met');
+        if (k === '4') setFilter('inv');
+        if (e.key === ' ' || k === 'f') { e.preventDefault(); document.getElementById('fFreeze').click(); }
+      });
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+      function boot() {
+        loadStore();
+        document.getElementById('bestScore').textContent = String(memStore.bestScore);
+        document.getElementById('bestBags').textContent = String(memStore.bestBags);
+        document.getElementById('startSeen').textContent = String(seenCount());
+        resize();
+        syncHud();
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+      else boot();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Cleared for Takeoff｜控制塔實景指揮官</title>
+  <style>
+    :root {
+      --bg: #070d16;
+      --panel: #0d1726;
+      --panel-2: #122138;
+      --border: #223756;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-lt: #34d399;
+      --amber: #f59e0b;
+      --amber-lt: #fbbf24;
+      --red: #ef4444;
+      --red-lt: #f87171;
+      --cyan: #38bdf8;
+      --lime: #a3e635;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .hidden { display: none !important; }
+
+    #app {
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      position: relative;
+      box-shadow: 0 0 60px rgba(0,0,0,0.85);
+    }
+
+    /* ================= 1. TOP HUD ================= */
+    .hud {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: calc(6px + var(--safe-t)) 8px 6px;
+      background: linear-gradient(180deg, #0b1422 0%, #0f1c30 100%);
+      border-bottom: 1px solid var(--border);
+      z-index: 15;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .phase-badge {
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 7px;
+      border: 1px solid rgba(56,189,248,0.45);
+      background: rgba(56,189,248,0.16);
+      color: #7dd3fc;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+    }
+    .phase-badge.p2 { background: rgba(251,191,36,0.18); color: #fde68a; border-color: rgba(251,191,36,0.5); }
+    .phase-badge.p3 { background: rgba(249,115,22,0.22); color: #fdba74; border-color: rgba(249,115,22,0.55); }
+    .phase-badge.p4 { background: rgba(129,140,248,0.22); color: #c7d2fe; border-color: rgba(129,140,248,0.55); }
+    .phase-badge.p5 { background: rgba(239,68,68,0.24); color: #fecaca; border-color: rgba(248,113,113,0.65); }
+
+    .score-pill {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: #08101c;
+      border: 1px solid rgba(148,163,184,0.2);
+      font-variant-numeric: tabular-nums;
+    }
+    .score-pill .lbl { font-size: 8.5px; font-weight: 800; color: var(--muted); }
+    .score-pill .val { font-size: 14px; font-weight: 900; color: var(--amber-lt); }
+
+    .seals {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: #08101c;
+      border: 1px solid rgba(148,163,184,0.18);
+      font-size: 12px;
+    }
+    .seal-off { opacity: 0.22; filter: grayscale(1); }
+
+    .wind-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      padding: 3px 6px;
+      border-radius: 7px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(148,163,184,0.22);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #14243d;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex: 0 0 30px;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .complaint-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .complaint-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #cbd5e1;
+      white-space: nowrap;
+      min-width: 58px;
+      font-variant-numeric: tabular-nums;
+    }
+    .complaint-track {
+      flex: 1 1 auto;
+      height: 7px;
+      border-radius: 999px;
+      background: #060b13;
+      border: 1px solid rgba(148,163,184,0.2);
+      overflow: hidden;
+    }
+    .complaint-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.2s ease, background 0.25s ease;
+    }
+    .complaint-fill.mid { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .complaint-fill.high { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+    /* ================= 2. TOWER WINDOW STAGE ================= */
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: #091322;
+    }
+
+    #towerCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    /* Approach Timeline Strip floating at top inside stage */
+    .approach-strip {
+      position: absolute;
+      top: 7px;
+      left: 8px;
+      right: 8px;
+      height: 54px;
+      background: rgba(7, 13, 22, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 11px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 4px 12px 2px;
+      z-index: 6;
+      pointer-events: auto;
+    }
+    .app-axis {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .app-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 13px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(148,163,184,0.28) 0%, rgba(56,189,248,0.5) 85%, rgba(251,191,36,0.95) 100%);
+    }
+    .app-tick {
+      position: absolute;
+      bottom: 1px;
+      transform: translateX(-50%);
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .app-tick.rwy { color: #fbbf24; font-weight: 900; }
+    .app-tick::before {
+      content: "";
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1px;
+      height: 7px;
+      background: rgba(148,163,184,0.45);
+    }
+
+    .app-blips {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 14px;
+    }
+    .app-chip {
+      position: absolute;
+      bottom: 2px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 5px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid #475569;
+      color: #f8fafc;
+      font-size: 9px;
+      font-weight: 900;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .app-chip.selected {
+      border-color: #fde047;
+      box-shadow: 0 0 0 1.5px rgba(253,224,71,0.55), 0 4px 12px rgba(0,0,0,0.6);
+      z-index: 4;
+    }
+    .app-chip .cat {
+      font-size: 8px;
+      padding: 0px 3px;
+      border-radius: 4px;
+      font-weight: 900;
+      color: #071018;
+    }
+    .cat-H { background: #fb923c; }
+    .cat-M { background: #38bdf8; }
+    .cat-L { background: #a3e635; }
+    .app-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex: 0 0 6px;
+    }
+    .dot-no { background: #fbbf24; animation: blink 0.55s infinite alternate; }
+    .dot-clr { background: #10b981; box-shadow: 0 0 6px #10b981; }
+    .dot-ga { background: #f43f5e; }
+    @keyframes blink { from { opacity: 0.3; } to { opacity: 1; } }
+
+    /* Floating Phase / Bonus Stamp */
+    .stage-toast {
+      position: absolute;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 9;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      background: rgba(7, 13, 22, 0.92);
+      border: 1.5px solid var(--amber-lt);
+      color: var(--amber-lt);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .stage-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .stage-toast.good { border-color: #34d399; color: #6ee7b7; background: rgba(6,78,59,0.92); }
+    .stage-toast.bad { border-color: #f87171; color: #fecaca; background: rgba(127,29,29,0.92); }
+
+    /* Safe Intercept Border Flash */
+    .conflict-ring {
+      position: absolute;
+      inset: 0;
+      border: 5px solid transparent;
+      pointer-events: none;
+      z-index: 8;
+      transition: border-color 0.15s ease;
+    }
+    .conflict-ring.active {
+      border-color: #f43f5e;
+      box-shadow: inset 0 0 36px rgba(244,63,94,0.55);
+      animation: ringFlash 0.32s infinite alternate;
+    }
+    @keyframes ringFlash {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
+
+    /* ================= 3. BOTTOM ATC CONSOLE DECK ================= */
+    .console {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px 9px max(10px, var(--safe-b));
+      background: linear-gradient(180deg, #0c1626 0%, #070d16 100%);
+      border-top: 1px solid var(--border);
+      z-index: 15;
+    }
+
+    .vhf-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 9px;
+      background: #060b13;
+      border: 1px solid rgba(56,189,248,0.22);
+      font-size: 11px;
+      font-weight: 800;
+      color: #cbd5e1;
+      overflow: hidden;
+    }
+    .vhf-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+    .vhf-strip.alert {
+      border-color: rgba(248,113,113,0.7);
+      background: rgba(69,10,10,0.65);
+      color: #fecaca;
+    }
+    .vhf-strip.good {
+      border-color: rgba(52,211,153,0.65);
+      background: rgba(6,78,59,0.55);
+      color: #a7f3d0;
+    }
+
+    /* Fixed-height crossing slot so layout never jumps */
+    .cross-btn {
+      width: 100%;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid #223756;
+      background: #0f1b2e;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .cross-btn.waiting {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fde68a;
+      color: #0f172a;
+      box-shadow: 0 0 16px rgba(245,158,11,0.45);
+      animation: crossPulse 0.7s infinite alternate;
+    }
+    .cross-btn.active {
+      background: #172554;
+      border-color: #60a5fa;
+      color: #93c5fd;
+    }
+    @keyframes crossPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.015); }
+    }
+
+    /* 2x2 Ergonomic ATC Pushbutton Grid */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .atc-btn {
+      position: relative;
+      height: 58px;
+      border-radius: 14px;
+      border: 2px solid #2a4063;
+      background: linear-gradient(180deg, #162640 0%, #0e192c 100%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 6px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #070d16;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+    }
+    .atc-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #070d16; }
+    .atc-btn .main { font-size: 14.5px; font-weight: 900; letter-spacing: 0.4px; line-height: 1.1; }
+    .atc-btn .sub { font-size: 10px; font-weight: 800; opacity: 0.9; margin-top: 2px; white-space: nowrap; }
+    .atc-btn .badge {
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #38bdf8;
+      color: #06131f;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #070d16;
+    }
+
+    .btn-lineup {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #0369a1 0%, #0c4a6e 100%);
+      box-shadow: 0 3px 0 #082f49;
+    }
+    .btn-takeoff {
+      border-color: #34d399;
+      background: linear-gradient(180deg, #059669 0%, #065f46 100%);
+      box-shadow: 0 3px 0 #022c22;
+    }
+    .btn-takeoff.wake-warn {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #d97706 0%, #78350f 100%);
+      box-shadow: 0 3px 0 #451a03;
+      animation: wakePulse 0.6s infinite alternate;
+    }
+    .btn-takeoff.rto-help {
+      border-color: #fde047;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      color: #0f172a;
+      box-shadow: 0 3px 0 #451a03;
+    }
+    @keyframes wakePulse {
+      from { filter: brightness(0.95); }
+      to { filter: brightness(1.18); }
+    }
+
+    .btn-land {
+      border-color: #2dd4bf;
+      background: linear-gradient(180deg, #0d9488 0%, #115e59 100%);
+      box-shadow: 0 3px 0 #042f2e;
+    }
+    .btn-ga {
+      border-color: #fb7185;
+      background: linear-gradient(180deg, #e11d48 0%, #881337 100%);
+      box-shadow: 0 3px 0 #4c0519;
+    }
+    .atc-btn.dim { opacity: 0.45; }
+
+    /* ================= 4. SAFE MODALS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(4, 9, 18, 0.8);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(14px + var(--safe-t)) 14px calc(14px + var(--safe-b));
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #101f36 0%, #091322 100%);
+      border: 1.5px solid #2c466b;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+    }
+
+    .modal-head {
+      flex: 0 0 auto;
+      padding: 16px 18px 10px;
+      text-align: center;
+      border-bottom: 1px solid rgba(148,163,184,0.14);
+    }
+    .brand-pill {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      color: var(--amber-lt);
+      background: rgba(245,158,11,0.15);
+      border: 1px solid rgba(251,191,36,0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #38bdf8, #ffffff, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .modal-sub {
+      margin-top: 4px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    .modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px;
+    }
+
+    .best-bar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #07101c;
+      border: 1px solid rgba(251,191,36,0.3);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--amber-lt);
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .legend-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(7, 13, 22, 0.72);
+      border: 1px solid rgba(148,163,184,0.16);
+    }
+    .legend-item b { color: #fde68a; }
+
+    .modal-foot {
+      flex: 0 0 auto;
+      padding: 10px 16px 16px;
+      border-top: 1px solid rgba(148,163,184,0.14);
+      background: rgba(7,13,22,0.45);
+    }
+
+    .btn-start {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #042117;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #064e3b, 0 10px 24px rgba(16,185,129,0.3);
+    }
+    .btn-start:active { transform: translateY(2px); box-shadow: 0 2px 0 #064e3b; }
+
+    /* Conflict Safe Intercept Banner */
+    .conflict-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(24, 12, 18, 0.96);
+      border: 2.5px solid #f43f5e;
+      border-radius: 18px;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(244,63,94,0.45);
+    }
+    .conflict-code {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #fda4af;
+      margin-bottom: 6px;
+    }
+    .conflict-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .conflict-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fecdd3;
+      line-height: 1.4;
+    }
+
+    /* HK ATC Clipboard Report */
+    .clipboard {
+      width: 100%;
+      max-width: 400px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 20px;
+      border-top: 10px solid #1e293b;
+      box-shadow: 0 26px 64px rgba(0,0,0,0.9);
+    }
+    .clip-head {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .clip-k { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: var(--amber-lt); }
+    .clip-t { font-size: 16.5px; font-weight: 900; margin-top: 2px; }
+    .clip-stamp {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 7px;
+      border: 2px solid currentColor;
+      transform: rotate(-4deg);
+    }
+    .stamp-red { color: #fca5a5; background: rgba(153,27,27,0.5); }
+    .stamp-gold { color: #fde047; background: rgba(146,64,14,0.55); }
+
+    .clip-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px;
+    }
+    .clip-cause {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #b91c1c;
+      margin-bottom: 4px;
+    }
+    .clip-comment {
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .clip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .clip-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .clip-cell .l { font-size: 9px; font-weight: 700; color: #64748b; }
+    .clip-cell .v { font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .clip-foot {
+      flex: 0 0 auto;
+      padding: 10px 16px 14px;
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .btn-retry {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #fde047;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 1. TOP HUD -->
+    <header class="hud">
+      <div class="hud-row">
+        <div class="hud-group">
+          <span id="phaseBadge" class="phase-badge">早更晴空</span>
+          <div class="score-pill"><span class="lbl">SCORE</span><span id="hudScore" class="val">0</span></div>
+          <div id="hudSeals" class="seals" aria-label="安全印章">🛡️🛡️🛡️</div>
+        </div>
+        <div class="hud-group">
+          <span id="hudWind" class="wind-pill">070/06KT</span>
+          <button id="helpBtn" class="icon-btn" type="button" title="說明" aria-label="說明">?</button>
+          <button id="muteBtn" class="icon-btn" type="button" title="音效" aria-label="音效">🔊</button>
+        </div>
+      </div>
+      <div class="complaint-row">
+        <span id="compLabel" class="complaint-label">投訴 0%</span>
+        <div class="complaint-track"><div id="compFill" class="complaint-fill"></div></div>
+      </div>
+    </header>
+
+    <!-- 2. TOWER WINDOW STAGE -->
+    <main class="stage" id="stage">
+      <canvas id="towerCanvas"></canvas>
+
+      <!-- Floating Approach Timeline Strip -->
+      <div class="approach-strip" id="approachStrip">
+        <div class="app-axis">
+          <div class="app-line"></div>
+          <span class="app-tick" style="left: 4%;">8 NM</span>
+          <span class="app-tick" style="left: 28%;">6 NM</span>
+          <span class="app-tick" style="left: 52%;">4 NM</span>
+          <span class="app-tick" style="left: 76%;">2 NM</span>
+          <span class="app-tick rwy" style="left: 96%;">07R</span>
+          <div id="appBlips" class="app-blips"></div>
+        </div>
+      </div>
+
+      <div id="stageToast" class="stage-toast">早更晴空開始</div>
+      <div id="conflictRing" class="conflict-ring"></div>
+    </main>
+
+    <!-- 3. BOTTOM ATC RADIO & PUSHBUTTON CONSOLE -->
+    <footer class="console">
+      <div id="vhfStrip" class="vhf-strip">
+        <span id="vhfText" class="vhf-text">🎙️ HKG Tower 118.4 MHz — 準備當值，跑道 07R 使用中</span>
+      </div>
+
+      <button id="btnCross" class="cross-btn" type="button">OPS 跑道巡查：待機中</button>
+
+      <div class="btn-grid">
+        <button id="btnLineup" class="atc-btn btn-lineup" type="button">
+          <span class="main">LINE UP</span>
+          <span id="subLineup" class="sub">入跑道等待</span>
+          <span id="qBadge" class="badge hidden">0</span>
+        </button>
+        <button id="btnTakeoff" class="atc-btn btn-takeoff" type="button">
+          <span id="mainTakeoff" class="main">CLEARED T/O</span>
+          <span id="subTakeoff" class="sub">準許起飛</span>
+        </button>
+        <button id="btnLand" class="atc-btn btn-land" type="button">
+          <span class="main">CLR TO LAND</span>
+          <span id="subLand" class="sub">準許降落</span>
+        </button>
+        <button id="btnGoAround" class="atc-btn btn-ga" type="button">
+          <span class="main">GO AROUND!</span>
+          <span id="subGa" class="sub">復飛 / 取消降落</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START MODAL -->
+  <div id="startModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="brand-pill">CAPTBERGLABS · TOWER 118.4</div>
+        <h1 class="modal-title">Cleared for Takeoff</h1>
+        <div class="modal-sub">控制塔實景指揮官 · 跑道 07R</div>
+      </div>
+      <div class="modal-body">
+        <div class="best-bar">
+          <span>🏆 最高 <b id="startBest">0</b> 分</span>
+          <span>✈️ 最多 <b id="startBestMov">0</b> 架次</span>
+        </div>
+        <div class="legend-list">
+          <div class="legend-item"><b>起降四掣：</b> `LINE UP` 入跑道、`CLEARED T/O` 起飛、`CLR TO LAND` 準降、`GO AROUND` 復飛。</div>
+          <div class="legend-item"><b>尾流與故障：</b> 重型機 <b>H</b> 後需等尾流倒數；遇 <b>RTO</b> 或 <b>OPS</b> 橫過，果斷叫復飛可獲 <b>GOOD SAVE!</b></div>
+          <div class="legend-item"><b>零撞機安全制：</b> 間隔違規會強制自動復飛並扣 1 盾（3 盾扣完或投訴 100% 即收工）。</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="startBtn" class="btn-start" type="button">開始當值</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div id="helpModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="brand-pill">QUICK REFERENCE</div>
+        <h2 class="modal-title" style="font-size:20px;">控制塔快速指南</h2>
+      </div>
+      <div class="modal-body">
+        <div class="legend-list">
+          <div class="legend-item"><b>頂部進場條：</b> 點選任何飛機標籤可鎖定該機發 `CLR TO LAND` 或 `GO AROUND`。</div>
+          <div class="legend-item"><b>重型機尾流 (H)：</b> M / L 小機緊隨 H 機起降前要留意 `WAKE` 倒數，搶跑會增加投訴。</div>
+          <div class="legend-item"><b>跑道橫過 (OPS)：</b> 中間黃色橫條亮起時，趁跑道安全空檔一按放行。</div>
+          <div class="legend-item"><b>RTO 故障機：</b> 起飛中止時 `CLEARED T/O` 會變成 <b>催促離場</b>，狂按加快拖走！</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="closeHelpBtn" class="btn-start" type="button">繼續當值</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAFE INTERCEPT CONFLICT BANNER -->
+  <div id="conflictModal" class="modal-overlay hidden" style="background: rgba(30, 6, 12, 0.55); pointer-events: none;">
+    <div class="conflict-card">
+      <div class="conflict-code">⚠️ CAD SAFETY INTERCEPT</div>
+      <div class="conflict-title">SEPARATION VIOLATION — AUTO GO-AROUND</div>
+      <div id="conflictReason" class="conflict-desc">跑道仍被佔用，系統強制復飛！(-1 安全盾)</div>
+    </div>
+  </div>
+
+  <!-- GAME OVER CLIPBOARD -->
+  <div id="reportModal" class="modal-overlay hidden">
+    <div class="clipboard">
+      <div class="clip-head">
+        <div>
+          <div class="clip-k">HKG TOWER SHIFT LOG · RWY 07R</div>
+          <div class="clip-t">香港控制塔值勤報告單</div>
+        </div>
+        <span id="repStamp" class="clip-stamp stamp-red">停牌調查</span>
+      </div>
+      <div class="clip-body">
+        <div id="repCause" class="clip-cause">民航處停牌！</div>
+        <div id="repComment" class="clip-comment">間隔控制要再緊湊啲，下次記得果斷叫 Go Around！</div>
+        <div class="clip-grid">
+          <div class="clip-cell"><div class="l">最終分數</div><div id="repScore" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">最高紀錄</div><div id="repBest" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">最高階段</div><div id="repPhase" class="v">早更</div></div>
+          <div class="clip-cell"><div class="l">總架次</div><div id="repMov" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">GOOD SAVE</div><div id="repSave" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">OPS 橫過</div><div id="repCross" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">違規次數</div><div id="repViol" class="v">0</div></div>
+          <div class="clip-cell"><div class="l">最高連擊</div><div id="repStreak" class="v">x1</div></div>
+          <div class="clip-cell"><div class="l">最終投訴</div><div id="repComp" class="v">0%</div></div>
+        </div>
+      </div>
+      <div class="clip-foot">
+        <button id="retryBtn" class="btn-retry" type="button">再開一更</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. Safe Storage ================= */
+      const STORE_KEY = 'captberglabs_tower_07r_v1';
+      let mem = { bestScore: 0, bestHandled: 0 };
+      function loadStore() {
+        try {
+          const raw = window.localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              mem.bestScore = Number(p.bestScore) || 0;
+              mem.bestHandled = Number(p.bestHandled) || 0;
+            }
+          }
+        } catch (e) {}
+      }
+      function saveStore() {
+        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(mem)); } catch (e) {}
+      }
+
+      /* ================= 2. Audio Synthesizer ================= */
+      class TowerAudio {
+        constructor() { this.ctx = null; this.muted = false; }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, now);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), now + dur);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(vol || 0.08, now + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(now); o.stop(now + dur + 0.02);
+          } catch (e) {}
+        }
+        squelch() { this.tone(1800, 900, 0.04, 'triangle', 0.04); }
+        takeoff() { this.tone(160, 420, 0.45, 'sawtooth', 0.05); }
+        touchdown() { this.tone(680, 220, 0.09, 'triangle', 0.08); }
+        goAround() { this.tone(880, 880, 0.09, 'square', 0.06); this.tone(660, 660, 0.12, 'square', 0.06, 0.11); }
+        goodSave() { this.tone(523, 659, 0.1, 'triangle', 0.09); this.tone(784, 1046, 0.18, 'sine', 0.09, 0.08); }
+        crossing() { this.tone(740, 740, 0.06, 'sine', 0.06); this.tone(988, 988, 0.08, 'sine', 0.06, 0.08); }
+        conflict() { this.tone(960, 720, 0.22, 'sawtooth', 0.11); this.tone(960, 720, 0.22, 'sawtooth', 0.11, 0.26); }
+      }
+      const sfx = new TowerAudio();
+
+      /* ================= 3. Airlines & Phases ================= */
+      const LIVERIES = [
+        { code: 'CX', body: '#f8fafc', tail: '#006564', stripe: '#b91c1c' },
+        { code: 'UO', body: '#f8fafc', tail: '#6d28d9', stripe: '#a855f7' },
+        { code: 'HX', body: '#f8fafc', tail: '#dc2626', stripe: '#f59e0b' },
+        { code: 'BR', body: '#f8fafc', tail: '#047857', stripe: '#f97316' },
+        { code: 'SQ', body: '#f8fafc', tail: '#1e3a8a', stripe: '#eab308' },
+        { code: 'JL', body: '#f8fafc', tail: '#e11d48', stripe: '#9f1239' },
+        { code: 'NH', body: '#f8fafc', tail: '#1d4ed8', stripe: '#38bdf8' },
+        { code: 'GA', body: '#f8fafc', tail: '#0284c7', stripe: '#38bdf8' }
+      ];
+
+      const PHASES = [
+        { idx: 1, name: '早更晴空', cls: '',   minMov: 0,  windBase: 6,  arrInt: 9.5,  depInt: 10.5, heavyCh: 0.08, crossCh: 0.0,  rtoCh: 0.0,  slowCh: 0.0 },
+        { idx: 2, name: '繁忙時段', cls: 'p2', minMov: 5,  windBase: 10, arrInt: 7.8,  depInt: 8.6,  heavyCh: 0.34, crossCh: 0.18, rtoCh: 0.0,  slowCh: 0.12 },
+        { idx: 3, name: '黃昏側風', cls: 'p3', minMov: 12, windBase: 16, arrInt: 6.8,  depInt: 7.6,  heavyCh: 0.38, crossCh: 0.34, rtoCh: 0.12, slowCh: 0.2 },
+        { idx: 4, name: '夜航高峰', cls: 'p4', minMov: 21, windBase: 13, arrInt: 6.0,  depInt: 6.8,  heavyCh: 0.42, crossCh: 0.32, rtoCh: 0.20, slowCh: 0.28 },
+        { idx: 5, name: '紅眼暴雨', cls: 'p5', minMov: 32, windBase: 24, arrInt: 5.3,  depInt: 6.0,  heavyCh: 0.48, crossCh: 0.38, rtoCh: 0.26, slowCh: 0.34 }
+      ];
+
+      function getPhase(mov) {
+        let p = PHASES[0];
+        for (const item of PHASES) if (mov >= item.minMov) p = item;
+        return p;
+      }
+
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+      /* ================= 4. Canvas & State ================= */
+      const canvas = document.getElementById('towerCanvas');
+      const ctx = canvas.getContext('2d');
+      const stage = document.getElementById('stage');
+      let W = 390, H = 480, dpr = 1;
+      let animT = 0, lastTs = 0;
+
+      let gameMode = 'start'; // start | play | pause | freeze | over
+      let freezeTimer = 0;
+      let toastTimer = null;
+
+      let g = {
+        score: 0, handled: 0, takeoffs: 0, landings: 0,
+        seals: 3, violations: 0, complaint: 0,
+        streak: 0, maxStreak: 0, goodSaves: 0, crossings: 0,
+        phaseIdx: 1, windDir: 70, windSpd: 6,
+        wakeTimer: 0, wakeMax: 8.5,
+        arrTimer: 2.0, depTimer: 1.5, crossTimer: 16,
+        selectedArrId: null,
+        arrivals: [],
+        departures: [], // holding queue at A1
+        linedUp: null,
+        rollingOut: null,
+        crossing: null, // { id, callsign, state: 'waiting'|'crossing', progress, waitTime }
+        exiting: [],
+        climbing: [],
+        puffs: [],
+        rain: [],
+        lightning: 0
+      };
+      let nextId = 1;
+
+      // Build reusable rain array
+      for (let i = 0; i < 65; i++) {
+        g.rain.push({ x: Math.random(), y: Math.random(), spd: 0.7 + Math.random() * 0.7, len: 12 + Math.random() * 14 });
+      }
+
+      function makeFlight(role, forceCat) {
+        const liv = pick(LIVERIES);
+        const num = Math.floor(100 + Math.random() * 880);
+        const p = getPhase(g.handled);
+        let cat = forceCat || 'M';
+        if (!forceCat) {
+          const r = Math.random();
+          if (r < p.heavyCh) cat = 'H';
+          else if (r < p.heavyCh + 0.22) cat = 'L';
+          else cat = 'M';
+        }
+        return {
+          id: nextId++,
+          callsign: liv.code + num,
+          liv,
+          cat,
+          role,
+          cleared: false,
+          ga: false,
+          nm: role === 'arr' ? 7.8 : 0,
+          speedNm: role === 'arr' ? (cat === 'H' ? 0.56 : cat === 'L' ? 0.44 : 0.50) : 0,
+          rollPos: 0, // 0..1 across runway
+          rollSpd: 0,
+          rto: false,
+          rtoTimer: 0,
+          slowVacate: false,
+          waitTime: 0,
+          yOff: 0,
+          pitch: 0,
+          scale: cat === 'H' ? 1.24 : cat === 'L' ? 0.80 : 1.0
+        };
+      }
+
+      function setVhf(text, kind) {
+        const el = document.getElementById('vhfStrip');
+        document.getElementById('vhfText').textContent = text;
+        el.className = 'vhf-strip' + (kind === 'alert' ? ' alert' : kind === 'good' ? ' good' : '');
+      }
+
+      function showToast(text, kind, ms) {
+        const el = document.getElementById('stageToast');
+        el.textContent = text;
+        el.className = 'stage-toast show' + (kind === 'good' ? ' good' : kind === 'bad' ? ' bad' : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1500);
+      }
+
+      function addComplaint(delta) {
+        g.complaint = Math.max(0, Math.min(100, g.complaint + delta));
+        if (g.complaint >= 100 && gameMode === 'play') {
+          endGame('complaint');
+        }
+      }
+
+      function startShift() {
+        sfx.unlock();
+        g.score = 0; g.handled = 0; g.takeoffs = 0; g.landings = 0;
+        g.seals = 3; g.violations = 0; g.complaint = 0;
+        g.streak = 0; g.maxStreak = 0; g.goodSaves = 0; g.crossings = 0;
+        g.phaseIdx = 1; g.windDir = 70; g.windSpd = 6;
+        g.wakeTimer = 0;
+        g.arrTimer = 6.5; g.depTimer = 9.0; g.crossTimer = 18;
+        g.selectedArrId = null;
+        g.arrivals = []; g.departures = [];
+        g.linedUp = null; g.rollingOut = null; g.crossing = null;
+        g.exiting = []; g.climbing = []; g.puffs = [];
+
+        // Immediate smooth opening: 1 departure ready at A1, 1 arrival at 5.2 NM
+        const d0 = makeFlight('dep', 'M');
+        g.departures.push(d0);
+        const a0 = makeFlight('arr', 'M');
+        a0.nm = 5.4;
+        g.arrivals.push(a0);
+        g.selectedArrId = a0.id;
+
+        document.getElementById('startModal').classList.add('hidden');
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('helpModal').classList.add('hidden');
+        document.getElementById('conflictModal').classList.add('hidden');
+        document.getElementById('conflictRing').classList.remove('active');
+
+        gameMode = 'play';
+        setVhf('🎙️ ' + a0.callsign + ': "Final 07R, request landing" / ' + d0.callsign + ' A1 等候');
+        showToast('早更晴空開始 — 跑道 07R', 'good', 1600);
+        syncUI();
+      }
+
+      /* ================= 5. Runway State Helpers ================= */
+      function isRunwayHazard() {
+        if (g.linedUp && g.linedUp.rto) return 'RTO 故障機停在跑道';
+        if (g.crossing && g.crossing.state === 'crossing') return 'OPS 巡查車正在橫過';
+        if (g.rollingOut && (g.rollingOut.slowVacate || g.rollingOut.rollPos < 0.72)) return '前機尚未脫離跑道';
+        if (g.linedUp && g.linedUp.rollPos > 0.02 && g.linedUp.rollPos < 0.85) return '離場機仍在滑跑';
+        return null;
+      }
+
+      function isRunwayOccupied() {
+        return !!(g.linedUp || g.rollingOut || (g.crossing && g.crossing.state === 'crossing'));
+      }
+
+      function getTargetArrival() {
+        if (g.arrivals.length === 0) return null;
+        if (g.selectedArrId !== null) {
+          const found = g.arrivals.find(a => a.id === g.selectedArrId && !a.ga);
+          if (found) return found;
+        }
+        return g.arrivals.filter(a => !a.ga).sort((a, b) => a.nm - b.nm)[0] || null;
+      }
+
+      function getTargetForLand() {
+        const uncleared = g.arrivals.filter(a => !a.ga && !a.cleared).sort((a, b) => a.nm - b.nm);
+        const sel = getTargetArrival();
+        if (sel && !sel.cleared) return sel;
+        return uncleared[0] || sel;
+      }
+
+      /* ================= 6. Player ATC Actions ================= */
+      function actionLineUp() {
+        if (gameMode !== 'play') return;
+        sfx.unlock();
+        if (g.linedUp || g.crossing && g.crossing.state === 'crossing') {
+          showToast('跑道 07R 尚有佔用，稍候！', 'bad', 1100);
+          return;
+        }
+        if (g.departures.length === 0) {
+          showToast('A1 目前無飛機等待', '', 900);
+          return;
+        }
+        const f = g.departures.shift();
+        f.rollPos = 0.02;
+        f.rollSpd = 0;
+        f.rto = false;
+        g.linedUp = f;
+        sfx.squelch();
+        setVhf('🎙️ ' + f.callsign + ': "Line up and wait, runway 07R"');
+        syncUI();
+      }
+
+      function actionTakeoff() {
+        if (gameMode !== 'play') return;
+        sfx.unlock();
+        if (!g.linedUp) {
+          showToast('跑道頭未有飛機！先按 LINE UP', '', 1000);
+          return;
+        }
+        const f = g.linedUp;
+        // If RTO stuck, tapping speeds up vacating!
+        if (f.rto) {
+          f.rtoTimer = Math.max(0.2, f.rtoTimer - 1.8);
+          sfx.squelch();
+          showToast('催促 ' + f.callsign + ' 盡快脫離跑道！', '', 900);
+          return;
+        }
+        if (f.rollSpd > 0) return;
+
+        // Check active Heavy wake turbulence for M/L jets
+        if (g.wakeTimer > 0 && f.cat !== 'H') {
+          addComplaint(16);
+          g.streak = 0;
+          showToast('⚠️ 強尾流未散！' + f.callsign + ' 劇烈顛簸 (+16% 投訴)', 'bad', 1900);
+          setVhf('⚠️ ' + f.callsign + ': "Caution wake turbulence! Bumpy roll!"', 'alert');
+        } else {
+          sfx.takeoff();
+          setVhf('🎙️ ' + f.callsign + ': "Cleared for takeoff 07R!"', 'good');
+        }
+
+        // Phase 3+ occasional RTO fault!
+        const p = getPhase(g.handled);
+        if (p.rtoCh > 0 && Math.random() < p.rtoCh && g.arrivals.length > 0) {
+          f.willRto = true;
+          f.rtoAt = 0.28 + Math.random() * 0.2;
+        }
+        f.rollSpd = f.cat === 'H' ? 0.19 : f.cat === 'L' ? 0.25 : 0.22;
+        syncUI();
+      }
+
+      function actionLand() {
+        if (gameMode !== 'play') return;
+        sfx.unlock();
+        const a = getTargetForLand();
+        if (!a) { showToast('目前無進場飛機', '', 900); return; }
+        if (a.cleared) { showToast(a.callsign + ' 已經準許降落', '', 900); return; }
+        a.cleared = true;
+        g.selectedArrId = a.id;
+        sfx.squelch();
+        setVhf('🎙️ ' + a.callsign + ': "Cleared to land runway 07R"');
+        syncUI();
+      }
+
+      function actionGoAround() {
+        if (gameMode !== 'play') return;
+        sfx.unlock();
+        const a = getTargetArrival();
+        if (!a) { showToast('目前無可復飛飛機', '', 900); return; }
+        const hazard = isRunwayHazard();
+        const occupied = isRunwayOccupied() || g.wakeTimer > 1.5;
+        a.ga = true;
+        a.cleared = false;
+        g.climbing.push({ ...a, x: 0.22, yOff: -12, pitch: -0.28, spd: 0.42 });
+        g.arrivals = g.arrivals.filter(it => it.id !== a.id);
+        sfx.goAround();
+
+        if (hazard || (occupied && a.nm < 4.5)) {
+          g.goodSaves++;
+          g.score += 150;
+          g.streak++;
+          if (g.streak > g.maxStreak) g.maxStreak = g.streak;
+          addComplaint(-4);
+          sfx.goodSave();
+          showToast('GOOD SAVE! +150 (' + (hazard || '避開佔用') + ')', 'good', 1700);
+          setVhf('✅ ' + a.callsign + ': "Going around! Thanks Tower, good call!"', 'good');
+        } else {
+          g.streak = 0;
+          addComplaint(18);
+          showToast('無故復飛！投訴 +18%', 'bad', 1600);
+          setVhf('😤 ' + a.callsign + ': "Going around… Tower, runway looked clear!"', 'alert');
+        }
+        syncUI();
+      }
+
+      function actionCross() {
+        if (gameMode !== 'play') return;
+        if (!g.crossing || g.crossing.state !== 'waiting') return;
+        if (g.linedUp || g.rollingOut) {
+          showToast('跑道有飛機！先清空再放行 OPS', 'bad', 1100);
+          return;
+        }
+        g.crossing.state = 'crossing';
+        g.crossing.progress = 0;
+        sfx.crossing();
+        setVhf('🎙️ OPS-01: "Crossing runway 07R, thank you Tower"');
+        syncUI();
+      }
+
+      /* ================= 7. Safe Intercept (Zero Crash!) ================= */
+      function triggerViolation(reason, arrPlane) {
+        if (gameMode !== 'play') return;
+        g.seals = Math.max(0, g.seals - 1);
+        g.violations++;
+        g.streak = 0;
+        addComplaint(12);
+        sfx.conflict();
+
+        // Force safe climb away — ZERO collision visuals!
+        if (arrPlane) {
+          g.climbing.push({ ...arrPlane, x: 0.14, yOff: -30, pitch: -0.34, spd: 0.48, ga: true });
+          g.arrivals = g.arrivals.filter(it => it.id !== arrPlane.id);
+        }
+        // Clear any stuck hazard gently after violation so player isn't double-penalized
+        if (g.linedUp && g.linedUp.rto) {
+          g.exiting.push({ ...g.linedUp, x: g.linedUp.rollPos, yOff: 0 });
+          g.linedUp = null;
+        }
+
+        gameMode = 'freeze';
+        freezeTimer = 1.7;
+        document.getElementById('conflictReason').textContent = reason + ' (-1 安全盾)';
+        document.getElementById('conflictModal').classList.remove('hidden');
+        document.getElementById('conflictRing').classList.add('active');
+        syncUI();
+      }
+
+      function endGame(cause) {
+        gameMode = 'over';
+        document.getElementById('conflictModal').classList.add('hidden');
+        document.getElementById('conflictRing').classList.remove('active');
+
+        let isNew = false;
+        if (g.score > mem.bestScore) { mem.bestScore = g.score; isNew = true; }
+        if (g.handled > mem.bestHandled) { mem.bestHandled = g.handled; }
+        saveStore();
+
+        const stamp = document.getElementById('repStamp');
+        if (isNew && g.score >= 500) {
+          stamp.textContent = '金牌空管';
+          stamp.className = 'clip-stamp stamp-gold';
+        } else {
+          stamp.textContent = cause === 'seals' ? '停牌調查' : '投訴爆錶';
+          stamp.className = 'clip-stamp stamp-red';
+        }
+        document.getElementById('repCause').textContent = cause === 'seals'
+          ? '民航處停牌！(3 次間隔違規)'
+          : '投訴爆錶 — 寫 Report 通宵！';
+        document.getElementById('repComment').textContent = g.score >= 2500
+          ? '赤鱲角王牌空管！高壓下依然冷靜控場！'
+          : g.goodSaves >= 2
+          ? '幾次 GOOD SAVE 救咗全場，下次再控緊啲等待隊就完美！'
+          : '記得重型機 H 尾流倒數，遇到 RTO 果斷叫 GO AROUND！';
+        document.getElementById('repScore').textContent = String(g.score);
+        document.getElementById('repBest').textContent = String(mem.bestScore);
+        document.getElementById('repPhase').textContent = getPhase(g.handled).name.slice(0, 2);
+        document.getElementById('repMov').textContent = String(g.handled);
+        document.getElementById('repSave').textContent = String(g.goodSaves);
+        document.getElementById('repCross').textContent = String(g.crossings);
+        document.getElementById('repViol').textContent = String(g.violations);
+        document.getElementById('repStreak').textContent = 'x' + Math.max(1, g.maxStreak);
+        document.getElementById('repComp').textContent = Math.round(g.complaint) + '%';
+        document.getElementById('reportModal').classList.remove('hidden');
+      }
+
+      /* ================= 8. Main Simulation Update ================= */
+      function update(dt) {
+        animT += dt;
+        g.puffs.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.r += 14 * dt; p.a -= 1.2 * dt; });
+        g.puffs = g.puffs.filter(p => p.a > 0);
+        g.climbing.forEach(c => { c.x += c.spd * dt; c.yOff -= 85 * dt; });
+        g.climbing = g.climbing.filter(c => c.x < 1.35);
+        g.exiting.forEach(e => { e.yOff += 34 * dt; e.x += 0.04 * dt; });
+        g.exiting = g.exiting.filter(e => e.yOff < 80);
+
+        // Storm lightning glow
+        if (g.phaseIdx >= 5 && Math.random() < dt * 0.14) g.lightning = 0.85;
+        if (g.lightning > 0) g.lightning = Math.max(0, g.lightning - dt * 2.2);
+
+        if (gameMode === 'freeze') {
+          freezeTimer -= dt;
+          if (freezeTimer <= 0) {
+            document.getElementById('conflictModal').classList.add('hidden');
+            document.getElementById('conflictRing').classList.remove('active');
+            if (g.seals <= 0) endGame('seals');
+            else gameMode = 'play';
+          }
+          return;
+        }
+        if (gameMode !== 'play') return;
+
+        const p = getPhase(g.handled);
+        if (p.idx > g.phaseIdx) {
+          g.phaseIdx = p.idx;
+          g.windSpd = p.windBase + Math.floor(Math.random() * 6);
+          g.windDir = 55 + Math.floor(Math.random() * 35);
+          showToast('進入階段 ' + p.idx + '：' + p.name + '！', 'good', 1800);
+        }
+
+        if (g.wakeTimer > 0) g.wakeTimer = Math.max(0, g.wakeTimer - dt);
+
+        // Spawning arrivals, departures & OPS crossing
+        g.arrTimer -= dt;
+        if (g.arrTimer <= 0 && g.arrivals.length < 3) {
+          const a = makeFlight('arr');
+          g.arrivals.push(a);
+          if (!g.selectedArrId) g.selectedArrId = a.id;
+          g.arrTimer = p.arrInt * (0.85 + Math.random() * 0.3);
+          setVhf('🎙️ ' + a.callsign + ' (' + a.cat + '): "Established 07R, ' + a.nm.toFixed(0) + ' miles"');
+        }
+        g.depTimer -= dt;
+        if (g.depTimer <= 0 && g.departures.length < 4) {
+          const d = makeFlight('dep');
+          g.departures.push(d);
+          g.depTimer = p.depInt * (0.85 + Math.random() * 0.3);
+        }
+        if (p.crossCh > 0 && !g.crossing) {
+          g.crossTimer -= dt;
+          if (g.crossTimer <= 0) {
+            if (Math.random() < p.crossCh + 0.35) {
+              g.crossing = { id: nextId++, callsign: pick(['OPS-01', 'BIRD-2', 'TOW-07']), state: 'waiting', progress: 0, waitTime: 0 };
+              sfx.crossing();
+              setVhf('🎙️ ' + g.crossing.callsign + ': "Holding short C, request cross 07R"');
+            }
+            g.crossTimer = 14 + Math.random() * 10;
+          }
+        }
+
+        // Wait fatigue for departures & OPS crossing
+        g.departures.forEach(d => {
+          d.waitTime += dt;
+          if (d.waitTime > 16) addComplaint(dt * 1.15);
+        });
+        if (g.crossing && g.crossing.state === 'waiting') {
+          g.crossing.waitTime += dt;
+          if (g.crossing.waitTime > 14) addComplaint(dt * 1.3);
+        }
+
+        // Active crossing vehicle
+        if (g.crossing && g.crossing.state === 'crossing') {
+          g.crossing.progress += dt * 0.32;
+          if (g.crossing.progress >= 1) {
+            g.crossings++;
+            g.score += 110;
+            addComplaint(-5);
+            showToast(g.crossing.callsign + ' 安全橫過 +110', 'good', 1200);
+            g.crossing = null;
+          }
+        }
+
+        // Lined up / rolling departure
+        if (g.linedUp) {
+          const f = g.linedUp;
+          if (f.rto) {
+            f.rtoTimer -= dt;
+            if (f.rtoTimer <= 0) {
+              g.exiting.push({ ...f, x: f.rollPos, yOff: 0 });
+              g.linedUp = null;
+              showToast(f.callsign + ' 已拖離跑道！', 'good', 1100);
+            }
+          } else if (f.rollSpd > 0) {
+            f.rollPos += f.rollSpd * dt;
+            f.rollSpd += 0.22 * dt;
+            if (f.willRto && f.rollPos >= f.rtoAt) {
+              f.willRto = false;
+              f.rto = true;
+              f.rollSpd = 0;
+              f.rtoTimer = 6.5;
+              sfx.goAround();
+              showToast('⚠️ ' + f.callsign + ' 中止起飛 (RTO)！', 'bad', 1800);
+              setVhf('⚠️ ' + f.callsign + ': "Aborting takeoff! Stopping on runway!"', 'alert');
+            } else if (f.rollPos >= 0.72) {
+              if (f.cat === 'H') { g.wakeTimer = g.wakeMax; }
+              g.climbing.push({ ...f, x: f.rollPos, yOff: 0, pitch: -0.22, spd: 0.45 });
+              g.linedUp = null;
+              g.takeoffs++; g.handled++;
+              g.score += 120; g.streak++;
+              if (g.streak > g.maxStreak) g.maxStreak = g.streak;
+              addComplaint(-4);
+            }
+          }
+        }
+
+        // Rolling out landing jet
+        if (g.rollingOut) {
+          const r = g.rollingOut;
+          const decel = r.slowVacate ? 0.14 : 0.28;
+          r.rollPos += Math.max(0.08, r.rollSpd) * dt;
+          r.rollSpd = Math.max(0.08, r.rollSpd - decel * dt);
+          const exitPos = r.slowVacate ? 0.88 : 0.62;
+          if (r.rollPos >= exitPos) {
+            g.exiting.push({ ...r, x: r.rollPos, yOff: 0 });
+            g.rollingOut = null;
+          }
+        }
+
+        // Approaching arrivals
+        for (let i = g.arrivals.length - 1; i >= 0; i--) {
+          const a = g.arrivals[i];
+          a.nm -= a.speedNm * dt;
+          if (a.nm <= 0.65) {
+            if (!a.cleared) {
+              addComplaint(14);
+              g.streak = 0;
+              sfx.goAround();
+              g.climbing.push({ ...a, x: 0.12, yOff: -24, pitch: -0.3, spd: 0.46, ga: true });
+              g.arrivals.splice(i, 1);
+              showToast('未獲降落許可！' + a.callsign + ' 自動復飛 (+14% 投訴)', 'bad', 1600);
+              setVhf('⚠️ ' + a.callsign + ': "Going around, no landing clearance!"', 'alert');
+            } else if (isRunwayOccupied()) {
+              triggerViolation('跑道仍被佔用，系統強制復飛！', a);
+              return;
+            } else {
+              // Clean touchdown!
+              sfx.touchdown();
+              for (let k = 0; k < 6; k++) {
+                g.puffs.push({ x: 0.16, y: 0, vx: -18 + Math.random() * 14, vy: -8 - Math.random() * 12, r: 4 + Math.random() * 4, a: 0.85 });
+              }
+              if (a.cat === 'H') g.wakeTimer = g.wakeMax;
+              a.rollPos = 0.12;
+              a.rollSpd = 0.34;
+              a.slowVacate = p.slowCh > 0 && Math.random() < p.slowCh;
+              if (a.slowVacate) {
+                showToast('⚠️ ' + a.callsign + ' 錯過 B 出口，慢速滑出 D！', 'bad', 1600);
+              }
+              g.rollingOut = a;
+              g.arrivals.splice(i, 1);
+              g.landings++; g.handled++;
+              g.score += 140; g.streak++;
+              if (g.streak > g.maxStreak) g.maxStreak = g.streak;
+              addComplaint(-5);
+            }
+          }
+        }
+
+        syncUI();
+      }
+
+      /* ================= 9. Sync DOM HUD & Approach Strip ================= */
+      function syncUI() {
+        const p = getPhase(g.handled);
+        const pb = document.getElementById('phaseBadge');
+        pb.textContent = p.name;
+        pb.className = 'phase-badge' + (p.cls ? ' ' + p.cls : '');
+        document.getElementById('hudScore').textContent = String(g.score);
+        document.getElementById('hudSeals').innerHTML =
+          '<span>🛡️</span>'.repeat(g.seals) + '<span class="seal-off">🛡️</span>'.repeat(3 - g.seals);
+        document.getElementById('hudWind').textContent =
+          String(g.windDir).padStart(3, '0') + '/' + String(g.windSpd).padStart(2, '0') + 'KT';
+
+        const pct = Math.round(g.complaint);
+        document.getElementById('compLabel').textContent = '投訴 ' + pct + '%';
+        const cf = document.getElementById('compFill');
+        cf.style.width = pct + '%';
+        cf.className = 'complaint-fill' + (pct >= 70 ? ' high' : pct >= 38 ? ' mid' : '');
+
+        // Approach strip chips
+        const blips = document.getElementById('appBlips');
+        blips.innerHTML = '';
+        const sel = getTargetArrival();
+        g.arrivals.forEach(a => {
+          const leftPct = Math.max(5, Math.min(93, 96 - (a.nm / 8) * 92));
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'app-chip' + (sel && sel.id === a.id ? ' selected' : '');
+          chip.style.left = leftPct + '%';
+          chip.innerHTML =
+            '<span class="app-dot ' + (a.ga ? 'dot-ga' : a.cleared ? 'dot-clr' : 'dot-no') + '"></span>' +
+            '<span class="cat cat-' + a.cat + '">' + a.cat + '</span>' +
+            '<span>' + a.callsign + '</span>';
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            g.selectedArrId = a.id;
+            sfx.squelch();
+            syncUI();
+          });
+          blips.appendChild(chip);
+        });
+
+        // Buttons
+        const qb = document.getElementById('qBadge');
+        if (g.departures.length > 0) {
+          qb.classList.remove('hidden');
+          qb.textContent = String(g.departures.length);
+        } else qb.classList.add('hidden');
+        document.getElementById('subLineup').textContent = g.departures.length > 0
+          ? g.departures[0].callsign + ' (' + g.departures[0].cat + ')'
+          : '無等待飛機';
+
+        const bTo = document.getElementById('btnTakeoff');
+        bTo.classList.remove('wake-warn', 'rto-help');
+        if (g.linedUp && g.linedUp.rto) {
+          bTo.classList.add('rto-help');
+          document.getElementById('mainTakeoff').textContent = '催促離場';
+          document.getElementById('subTakeoff').textContent = g.linedUp.callsign + ' 故障停跑道';
+        } else if (g.linedUp && g.wakeTimer > 0 && g.linedUp.cat !== 'H') {
+          bTo.classList.add('wake-warn');
+          document.getElementById('mainTakeoff').textContent = '⚠️ 尾流 ' + g.wakeTimer.toFixed(1) + 's';
+          document.getElementById('subTakeoff').textContent = '準許 ' + g.linedUp.callsign + ' 起飛';
+        } else {
+          document.getElementById('mainTakeoff').textContent = 'CLEARED T/O';
+          document.getElementById('subTakeoff').textContent = g.linedUp ? g.linedUp.callsign + ' (' + g.linedUp.cat + ')' : '準許起飛';
+        }
+
+        const tl = getTargetForLand();
+        document.getElementById('subLand').textContent = tl ? tl.callsign + ' (' + tl.nm.toFixed(1) + 'NM)' : '準許降落';
+        const tg = getTargetArrival();
+        document.getElementById('subGa').textContent = tg ? '復飛 ' + tg.callsign : '復飛 / 取消降落';
+
+        const bc = document.getElementById('btnCross');
+        if (g.crossing && g.crossing.state === 'waiting') {
+          bc.className = 'cross-btn waiting';
+          bc.textContent = '⚠️ 放行橫過 ' + g.crossing.callsign + ' (等待中)';
+        } else if (g.crossing && g.crossing.state === 'crossing') {
+          bc.className = 'cross-btn active';
+          bc.textContent = '🚗 ' + g.crossing.callsign + ' 正在橫過跑道 07R…';
+        } else {
+          bc.className = 'cross-btn';
+          bc.textContent = 'OPS 跑道巡查：待機中';
+        }
+      }
+
+      /* ================= 10. Render Control Tower Vista ================= */
+      function drawPlane(x, y, f, pitch, landingLight) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(pitch || 0);
+        const s = f.scale || 1;
+        ctx.scale(s, s);
+
+        if (landingLight) {
+          const lg = ctx.createLinearGradient(16, 0, 92, 0);
+          lg.addColorStop(0, 'rgba(255,250,220,0.45)');
+          lg.addColorStop(1, 'rgba(255,250,220,0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.moveTo(16, -2); ctx.lineTo(92, -14); ctx.lineTo(92, 14); ctx.lineTo(16, 2); ctx.closePath(); ctx.fill();
+        }
+
+        // Fuselage
+        ctx.fillStyle = f.liv.body;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 22, 5.2, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        // Tail fin
+        ctx.fillStyle = f.liv.tail;
+        ctx.beginPath();
+        ctx.moveTo(-14, -2); ctx.lineTo(-22, -13); ctx.lineTo(-15, -13); ctx.lineTo(-6, -3); ctx.closePath();
+        ctx.fill();
+
+        // Stripe & wing
+        ctx.fillStyle = f.liv.stripe;
+        ctx.fillRect(-16, -1, 30, 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.moveTo(-2, 1); ctx.lineTo(-10, 8); ctx.lineTo(6, 8); ctx.lineTo(8, 1); ctx.closePath(); ctx.fill();
+
+        // RTO flashing beacon
+        if (f.rto && Math.sin(animT * 18) > 0) {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(0, -8, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Compact callsign tag
+        ctx.fillStyle = 'rgba(7,13,22,0.78)';
+        ctx.beginPath(); ctx.roundRect(x - 24, y - 28 * s, 48, 13, 4); ctx.fill();
+        ctx.fillStyle = f.rto ? '#f87171' : f.cat === 'H' ? '#fb923c' : '#e2e8f0';
+        ctx.font = '800 8.5px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(f.callsign + ' ' + f.cat, x, y - 18.5 * s);
+      }
+
+      function render() {
+        const pIdx = g.phaseIdx;
+        // 1. Dynamic Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, H * 0.6);
+        if (pIdx === 1)      { sky.addColorStop(0, '#0ea5e9'); sky.addColorStop(1, '#bae6fd'); }
+        else if (pIdx === 2) { sky.addColorStop(0, '#0284c7'); sky.addColorStop(1, '#e0f2fe'); }
+        else if (pIdx === 3) { sky.addColorStop(0, '#4c1d95'); sky.addColorStop(0.55, '#ea580c'); sky.addColorStop(1, '#fde68a'); }
+        else if (pIdx === 4) { sky.addColorStop(0, '#020617'); sky.addColorStop(1, '#1e293b'); }
+        else                 { sky.addColorStop(0, '#090d16'); sky.addColorStop(1, '#1f2937'); }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        if (g.lightning > 0.02) {
+          ctx.fillStyle = 'rgba(226,232,240,' + (g.lightning * 0.4) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Horizon coastal hills & water
+        const horY = H * 0.50;
+        ctx.fillStyle = pIdx >= 4 ? '#0f172a' : pIdx === 3 ? '#3b2434' : '#3b6b58';
+        ctx.beginPath();
+        ctx.moveTo(0, horY);
+        ctx.quadraticCurveTo(W * 0.22, horY - 38, W * 0.45, horY - 12);
+        ctx.quadraticCurveTo(W * 0.72, horY - 46, W, horY - 8);
+        ctx.lineTo(W, horY + 12); ctx.lineTo(0, horY + 12); ctx.closePath();
+        ctx.fill();
+
+        // Apron grass ground
+        ctx.fillStyle = pIdx >= 4 ? '#0c1914' : pIdx === 3 ? '#2d3b27' : '#2a5a3b';
+        ctx.fillRect(0, horY, W, H - horY);
+
+        // 2. Runway 07R
+        const rwyY = H * 0.62;
+        const rwyH = 44;
+        const rwyL = 12, rwyR = W - 12, rwyW = rwyR - rwyL;
+        ctx.fillStyle = pIdx >= 4 ? '#1e293b' : '#334155';
+        ctx.fillRect(rwyL, rwyY, rwyW, rwyH);
+
+        // Parallel Taxiway A
+        const taxY = H * 0.80;
+        ctx.fillStyle = '#273449';
+        ctx.fillRect(rwyL, taxY, rwyW, 24);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(rwyL, taxY + 12); ctx.lineTo(rwyR, taxY + 12); ctx.stroke();
+
+        // Rapid Exit B (62%), Exit D (88%) & Holding Point A1
+        ctx.fillStyle = '#273449';
+        ctx.fillRect(rwyL + 22, rwyY + rwyH, 26, taxY - rwyY - rwyH);
+        ctx.fillRect(rwyL + rwyW * 0.62, rwyY + rwyH, 24, taxY - rwyY - rwyH);
+        ctx.fillRect(rwyL + rwyW * 0.88, rwyY + rwyH, 22, taxY - rwyY - rwyH);
+
+        // Crossing Point C (48%)
+        ctx.fillStyle = '#1f2d40';
+        ctx.fillRect(rwyL + rwyW * 0.48 - 10, rwyY - 22, 20, taxY - rwyY + 24);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(rwyL + rwyW * 0.48 - 10, rwyY + rwyH + 3, 20, 3);
+
+        // Piano keys & 07R markings
+        ctx.fillStyle = '#f8fafc';
+        for (let i = 0; i < 4; i++) ctx.fillRect(rwyL + 8, rwyY + 5 + i * 9.5, 16, 4);
+        ctx.font = '900 13px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText('07R', rwyL + 30, rwyY + 26);
+
+        // Centerline dashes & lights
+        ctx.strokeStyle = '#f8fafc'; ctx.setLineDash([16, 14]); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(rwyL + 60, rwyY + rwyH / 2); ctx.lineTo(rwyR - 14, rwyY + rwyH / 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (pIdx >= 3) {
+          for (let lx = rwyL + 10; lx <= rwyR - 10; lx += 34) {
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(lx, rwyY + 2, 2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(lx, rwyY + rwyH - 2, 2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // PAPI 4 lights (2 white / 2 red)
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = i < 2 ? '#ffffff' : '#ef4444';
+          ctx.beginPath(); ctx.arc(rwyL + 28 + i * 7, rwyY - 8, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Wake Turbulence swirling ribbons
+        if (g.wakeTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(251, 191, 36, ' + Math.min(0.85, g.wakeTimer / 6) + ')';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let wx = rwyL + 40; wx < rwyR - 40; wx += 14) {
+            const wy = rwyY + 12 + Math.sin(animT * 7 + wx * 0.06) * 5;
+            if (wx === rwyL + 40) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(15,23,42,0.85)';
+          ctx.beginPath(); ctx.roundRect(W / 2 - 42, rwyY - 24, 84, 18, 9); ctx.fill();
+          ctx.fillStyle = '#fde047'; ctx.font = '900 10px system-ui'; ctx.textAlign = 'center';
+          ctx.fillText('WAKE ' + g.wakeTimer.toFixed(1) + 's', W / 2, rwyY - 11.5);
+          ctx.restore();
+        }
+
+        // Holding queue at A1
+        g.departures.forEach((d, idx) => {
+          const dx = rwyL + 50 + idx * 54;
+          drawPlane(dx, taxY + 12, d, 0, pIdx >= 3);
+          if (d.waitTime > 12) {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(dx - 16, taxY - 10, 32 * Math.min(1, (d.waitTime - 12) / 10), 3);
+          }
+        });
+
+        // OPS crossing vehicle
+        if (g.crossing) {
+          const cx = rwyL + rwyW * 0.48;
+          const cy = g.crossing.state === 'waiting'
+            ? rwyY + rwyH + 14
+            : (rwyY + rwyH + 14) - g.crossing.progress * (rwyH + 34);
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(cx - 8, cy - 5, 16, 10);
+          if (Math.sin(animT * 14) > 0) {
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(cx, cy - 7, 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Lined up / rolling takeoff jet
+        if (g.linedUp) {
+          drawPlane(rwyL + 26 + g.linedUp.rollPos * rwyW, rwyY + rwyH / 2, g.linedUp, g.linedUp.rollPos > 0.5 ? -0.1 : 0, pIdx >= 3);
+        }
+
+        // Rolling out landing jet
+        if (g.rollingOut) {
+          drawPlane(rwyL + g.rollingOut.rollPos * rwyW, rwyY + rwyH / 2, g.rollingOut, 0, pIdx >= 3);
+        }
+
+        // Exiting jets
+        g.exiting.forEach(e => drawPlane(rwyL + e.x * rwyW, rwyY + rwyH / 2 + e.yOff, e, 0.08, false));
+
+        // Climbing / Go-Around jets
+        g.climbing.forEach(c => drawPlane(rwyL + c.x * rwyW, rwyY + rwyH / 2 + c.yOff, c, c.pitch, pIdx >= 3));
+
+        // Visual arriving jets on glide slope from left sky
+        g.arrivals.forEach(a => {
+          if (a.nm <= 4.6) {
+            const prog = 1 - (a.nm / 4.6);
+            const ax = 6 + prog * (rwyL + 16);
+            const ay = (rwyY - 95) + prog * (rwyY + rwyH / 2 - (rwyY - 95));
+            drawPlane(ax, ay, a, 0.06, true);
+          }
+        });
+
+        // Touchdown tire smoke puffs
+        g.puffs.forEach(p => {
+          ctx.fillStyle = 'rgba(248,250,252,' + p.a + ')';
+          ctx.beginPath(); ctx.arc(rwyL + p.x * rwyW, rwyY + rwyH / 2 + p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Storm diagonal rain streaks
+        if (pIdx >= 5) {
+          ctx.strokeStyle = 'rgba(203,213,225,0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          g.rain.forEach(r => {
+            const rx = ((r.x * W) - animT * 140 * r.spd + W * 10) % W;
+            const ry = ((r.y * H) + animT * 520 * r.spd) % H;
+            ctx.moveTo(rx, ry); ctx.lineTo(rx - 6, ry + r.len);
+          });
+          ctx.stroke();
+        }
+      }
+
+      function resize() {
+        try {
+          const rect = stage.getBoundingClientRect();
+          if (rect.width < 10 || rect.height < 10) return;
+          W = rect.width; H = rect.height;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (e) {}
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      /* ================= 11. Bind Events & Boot ================= */
+      document.getElementById('btnLineup').addEventListener('click', actionLineUp);
+      document.getElementById('btnTakeoff').addEventListener('click', actionTakeoff);
+      document.getElementById('btnLand').addEventListener('click', actionLand);
+      document.getElementById('btnGoAround').addEventListener('click', actionGoAround);
+      document.getElementById('btnCross').addEventListener('click', actionCross);
+      document.getElementById('startBtn').addEventListener('click', startShift);
+      document.getElementById('retryBtn').addEventListener('click', startShift);
+
+      document.getElementById('helpBtn').addEventListener('click', () => {
+        if (gameMode === 'play') gameMode = 'pause';
+        document.getElementById('helpModal').classList.remove('hidden');
+      });
+      document.getElementById('closeHelpBtn').addEventListener('click', () => {
+        document.getElementById('helpModal').classList.add('hidden');
+        if (gameMode === 'pause') gameMode = 'play';
+      });
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+      loadStore();
+      document.getElementById('startBest').textContent = String(mem.bestScore);
+      document.getElementById('startBestMov').textContent = String(mem.bestHandled);
+      resize();
+      syncUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
