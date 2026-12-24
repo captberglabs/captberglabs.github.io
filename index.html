@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#080c14" />
+  <title>captberglabs · HKIA Airport Arcade</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --bg-elev: #0f1522;
+      --card: #121928;
+      --card-hover: #172034;
+      --line: #232d42;
+      --text: #f3f6fc;
+      --muted: #8f9cb5;
+      --amber: #f5b942;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --violet: #8b5cf6;
+      --violet-soft: rgba(139, 92, 246, 0.16);
+      --radius: 16px;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 86% 8%, rgba(245, 185, 66, 0.09), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+    }
+
+    .app {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: calc(12px + var(--safe-t)) 14px calc(28px + var(--safe-b));
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 2px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: linear-gradient(180deg, rgba(8, 12, 20, 0.96) 72%, rgba(8, 12, 20, 0));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #1d2840, #0f172a);
+      border: 1px solid #334263;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .brand-text { min-width: 0; }
+    .brand-name {
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .brand-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(245, 185, 66, 0.14);
+      color: var(--amber);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      letter-spacing: 0.04em;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lang-btn {
+      border: 1px solid #2d3954;
+      background: rgba(18, 25, 40, 0.92);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .lang-btn:active { transform: scale(0.96); }
+    .lang-btn:hover { border-color: var(--violet); }
+    .lang-code {
+      font-size: 11px;
+      color: var(--amber);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    /* Hero + Passport */
+    .hero {
+      background: linear-gradient(135deg, rgba(21, 31, 52, 0.94), rgba(13, 19, 32, 0.96));
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero-copy { flex: 1 1 220px; }
+    .hero-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 3px;
+      color: #fff;
+    }
+    .hero-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .passport {
+      flex: 0 0 auto;
+      min-width: 170px;
+      background: rgba(8, 12, 20, 0.6);
+      border: 1px solid #26324a;
+      border-radius: 12px;
+      padding: 9px 12px;
+    }
+    .passport-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      gap: 12px;
+    }
+    .passport-count {
+      color: var(--emerald);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-track {
+      height: 6px;
+      border-radius: 99px;
+      background: #1a2335;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.3s ease;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .search-wrap {
+      flex: 1 1 180px;
+      position: relative;
+    }
+    .search-wrap span {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 12px 9px 32px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--cyan); }
+    .search-input::placeholder { color: #64738f; }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button.active {
+      background: #1f2b44;
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .zones {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .zones::-webkit-scrollbar { display: none; }
+    .zone-chip {
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .zone-chip.active {
+      border-color: rgba(245, 185, 66, 0.55);
+      background: rgba(245, 185, 66, 0.14);
+      color: var(--amber);
+    }
+
+    /* Grid cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(180deg, #131b2b, #0e1421);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+      overflow: hidden;
+    }
+    .card:hover {
+      border-color: #3a4c70;
+      background: linear-gradient(180deg, #182236, #111827);
+    }
+    .card:active { transform: scale(0.98); }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.08);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      flex-shrink: 0;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .gate-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #0a0f1a;
+      color: var(--amber);
+      border: 1px solid #2b354b;
+      letter-spacing: 0.04em;
+    }
+    .visited-dot {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.25;
+      color: #fff;
+    }
+    .card-desc {
+      font-size: 12.2px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.42;
+      flex: 1;
+    }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.055);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .zone-tag {
+      color: #7c8aa6;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    /* Airport Map View */
+    .map-panel {
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 10px;
+      display: none;
+    }
+    .map-panel.show { display: block; }
+    .map-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 2px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .map-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1000 / 620;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #1e2a40;
+      background: #081223;
+    }
+    .map-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .map-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      background: rgba(12, 18, 32, 0.94);
+      color: #fff;
+      border-radius: 999px;
+      padding: 3px 6px;
+      min-width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      transition: transform 0.14s, border-color 0.14s, opacity 0.15s;
+      z-index: 3;
+    }
+    .map-pin.visited { border-color: var(--emerald); }
+    .map-pin.selected {
+      transform: translate(-50%, -50%) scale(1.22);
+      border-color: var(--amber);
+      box-shadow: 0 0 0 4px rgba(245, 185, 66, 0.25), 0 6px 18px rgba(0,0,0,0.6);
+      z-index: 6;
+    }
+    .map-pin.dim { opacity: 0.22; pointer-events: none; }
+    .pin-label {
+      display: none;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #e6ecf8;
+      padding-right: 2px;
+    }
+    @media (min-width: 680px) {
+      .map-pin { height: 32px; padding: 3px 8px; }
+      .pin-label { display: inline; }
+    }
+
+    .map-preview {
+      margin-top: 10px;
+      background: #111827;
+      border: 1px solid #2b3750;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .map-preview-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .map-preview-text { min-width: 0; }
+    .map-preview-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin: 0 0 2px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .map-preview-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .go-btn {
+      text-decoration: none;
+      background: linear-gradient(135deg, #f5b942, #e59f24);
+      color: #111827;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* States */
+    .state-box {
+      text-align: center;
+      padding: 36px 16px;
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .retry-btn {
+      margin-top: 10px;
+      border: 1px solid var(--cyan);
+      background: rgba(56,189,248,0.12);
+      color: var(--cyan);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 11.5px;
+      color: #5b6984;
+    }
+
+    /* Dark Language Modal (inspired by reference) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: min(82dvh, 660px);
+      background: #10131a;
+      border: 1px solid #262c3a;
+      border-radius: 20px;
+      padding: 18px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-title {
+      margin: 0 2px;
+      font-size: 19px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .lang-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .lang-option {
+      width: 100%;
+      background: #141821;
+      border: 1.5px solid #272e3d;
+      color: #cbd5e1;
+      border-radius: 13px;
+      padding: 13px 14px;
+      font-size: 15px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .lang-option:active { transform: scale(0.99); }
+    .lang-option.active {
+      border-color: var(--violet);
+      background: var(--violet-soft);
+      color: #fff;
+      font-weight: 700;
+    }
+    .radio {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.8px solid #444d63;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      color: transparent;
+    }
+    .lang-option.active .radio {
+      border-color: #a78bfa;
+      background: #a78bfa;
+      color: #10131a;
+      font-weight: 900;
+    }
+    .modal-close {
+      width: 100%;
+      border: 1px solid #2c3345;
+      background: #1a1f2b;
+      color: #f1f5f9;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-close:active { background: #232a3a; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🛫</div>
+        <div class="brand-text">
+          <div class="brand-name">
+            <span>captberglabs</span>
+            <span class="brand-pill">HKIA 15</span>
+          </div>
+          <div class="brand-sub" id="subtitleText">HKIA 機場街機宇宙</div>
+        </div>
+      </div>
+      <button class="lang-btn" id="openLangBtn" type="button" aria-label="Language">
+        <span>🌐</span>
+        <span class="lang-code" id="currentLangCode">繁中</span>
+      </button>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="hero-title" id="heroTitle">HKIA Airport Arcade · 15 Stations</p>
+        <p class="hero-desc" id="heroDesc">15 個航空街機崗位，無需安裝撳開即玩</p>
+      </div>
+      <div class="passport">
+        <div class="passport-top">
+          <span id="passportLabel">機組護照</span>
+          <span class="passport-count" id="passportCount">0 / 15</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="passportBar"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="search-wrap">
+        <span>🔎</span>
+        <input id="searchInput" class="search-input" type="search" autocomplete="off" />
+      </div>
+      <div class="seg" role="tablist">
+        <button id="viewGridBtn" class="active" type="button">☰</button>
+        <button id="viewMapBtn" type="button">🗺</button>
+      </div>
+    </div>
+
+    <nav class="zones" id="zoneBar"></nav>
+
+    <main>
+      <div class="grid" id="gameGrid"></div>
+
+      <section class="map-panel" id="mapPanel">
+        <div class="map-hint">
+          <span id="mapHintText"></span>
+          <span style="color:var(--amber);font-family:ui-monospace,monospace;font-size:11px;">RWY 07L / 25R</span>
+        </div>
+        <div class="map-stage" id="mapStage">
+          <svg viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#071224"/>
+                <stop offset="100%" stop-color="#0a1930"/>
+              </linearGradient>
+              <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#17202e"/>
+                <stop offset="100%" stop-color="#121a26"/>
+              </linearGradient>
+            </defs>
+            <rect width="1000" height="620" fill="url(#seaGrad)"/>
+            <!-- Island -->
+            <path d="M55,70 Q500,45 945,70 Q970,320 940,565 Q500,618 60,565 Q30,320 55,70 Z" fill="url(#landGrad)" stroke="#24344d" stroke-width="2"/>
+            <!-- Runway 07L/25R -->
+            <rect x="78" y="84" width="844" height="62" rx="8" fill="#1e2531" stroke="#39465c" stroke-width="2"/>
+            <line x1="120" y1="115" x2="880" y2="115" stroke="#d9e2ef" stroke-width="2.5" stroke-dasharray="16 14" opacity="0.72"/>
+            <text x="95" y="121" fill="#f5b942" font-size="14" font-weight="800" font-family="monospace">07L</text>
+            <text x="878" y="121" fill="#f5b942" font-size="14" font-weight="800" font-family="monospace">25R</text>
+            <!-- Taxiways -->
+            <path d="M210,146 L210,210 L790,210 L790,146" fill="none" stroke="#303c52" stroke-width="18" stroke-linejoin="round"/>
+            <path d="M210,146 L210,210 L790,210 L790,146" fill="none" stroke="#f5b942" stroke-width="2" stroke-dasharray="8 8" opacity="0.55"/>
+            <path d="M500,146 L500,210" stroke="#303c52" stroke-width="18"/>
+            <path d="M155,210 L155,340 L845,340 L845,210" fill="none" stroke="#263145" stroke-width="14"/>
+            <path d="M155,210 L155,340 L845,340 L845,210" fill="none" stroke="#f5b942" stroke-width="1.5" stroke-dasharray="6 8" opacity="0.38"/>
+            <!-- Apron -->
+            <rect x="112" y="272" width="776" height="106" rx="18" fill="#1b2434" stroke="#29364d" stroke-width="1.5" opacity="0.85"/>
+            <!-- Radar rings around tower -->
+            <circle cx="500" cy="240" r="38" fill="rgba(56,189,248,0.08)" stroke="rgba(56,189,248,0.28)" stroke-width="1.5"/>
+            <circle cx="500" cy="240" r="64" fill="none" stroke="rgba(56,189,248,0.12)" stroke-width="1" stroke-dasharray="5 6"/>
+            <!-- Y-Concourse Terminal -->
+            <path d="M250,378 L750,378 L750,425 L590,425 L590,518 L410,518 L410,425 L250,425 Z" fill="#1f2d45" stroke="#38bdf8" stroke-width="1.5" opacity="0.72"/>
+            <!-- Baggage / Cargo halls -->
+            <rect x="108" y="458" width="250" height="72" rx="12" fill="#182233" stroke="#2b3850" stroke-width="1.5"/>
+            <rect x="642" y="458" width="250" height="72" rx="12" fill="#182233" stroke="#2b3850" stroke-width="1.5"/>
+            <!-- Hangars / Cabin deck -->
+            <rect x="330" y="546" width="340" height="52" rx="12" fill="#172030" stroke="#2b3850" stroke-width="1.5"/>
+            <!-- Subtle labels -->
+            <text x="500" y="405" text-anchor="middle" fill="#6d81a3" font-size="11" font-weight="700" letter-spacing="3">TERMINAL 1</text>
+            <text x="233" y="476" text-anchor="middle" fill="#526482" font-size="10" font-weight="700" letter-spacing="2">WEST HALL</text>
+            <text x="767" y="476" text-anchor="middle" fill="#526482" font-size="10" font-weight="700" letter-spacing="2">BHS / CARGO</text>
+          </svg>
+          <div id="mapPins"></div>
+        </div>
+        <div class="map-preview" id="mapPreview"></div>
+      </section>
+
+      <div class="state-box" id="stateBox" style="display:none;"></div>
+    </main>
+
+    <footer class="footer">captberglabs.github.io · Single-File HTML5 Arcade Universe</footer>
+  </div>
+
+  <!-- Language Modal -->
+  <div class="modal-backdrop" id="langModal" role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
+    <div class="modal-card">
+      <h2 class="modal-title" id="langModalTitle">語言</h2>
+      <div class="lang-list" id="langList"></div>
+      <button class="modal-close" id="closeLangBtn" type="button">關閉</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const LANG_KEY = 'captberg_lang';
+      const VISITED_KEY = 'captberg_visited_v1';
+
+      const LANG_LIST = [
+        { code: 'ko', label: '한국어', short: 'KO' },
+        { code: 'en', label: 'English', short: 'EN' },
+        { code: 'ja', label: '日本語', short: 'JA' },
+        { code: 'zh-Hant', label: '繁體中文', short: '繁中' },
+        { code: 'zh-Hans', label: '简体中文', short: '简中' },
+        { code: 'es', label: 'Español', short: 'ES' },
+        { code: 'pt-BR', label: 'Português (Brasil)', short: 'PT' },
+        { code: 'fr', label: 'Français', short: 'FR' },
+        { code: 'de', label: 'Deutsch', short: 'DE' },
+        { code: 'it', label: 'Italiano', short: 'IT' },
+        { code: 'id', label: 'Bahasa Indonesia', short: 'ID' },
+        { code: 'th', label: 'ไทย', short: 'TH' },
+        { code: 'vi', label: 'Tiếng Việt', short: 'VI' }
+      ];
+
+      const UI = {
+        ko: {
+          subtitle: 'HKIA 공항 아케이드 유니버스', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '설치 없이 바로 즐기는 15개의 항공 미니게임', search: '게임 또는 코드 검색…',
+          grid: '목록', map: '지도', all: '전체', runway: '활주로·관제', apron: '계류장',
+          terminal: '터미널·수하물', cabin: '기내·기타', passport: '크루 여권', visited: '플레이함',
+          play: '플레이', langTitle: '언어', close: '닫기', mapHint: '지도의 핀을 눌러 게임을 선택하세요',
+          empty: '일치하는 게임이 없습니다.', loadErr: 'games.json을 불러오지 못했습니다.', retry: '다시 시도'
+        },
+        en: {
+          subtitle: 'HKIA Airport Arcade Universe', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 instant-play aviation mini-games, zero install', search: 'Search game or code…',
+          grid: 'List', map: 'Map', all: 'All', runway: 'Runway / ATC', apron: 'Apron',
+          terminal: 'Terminal', cabin: 'Cabin & Fun', passport: 'Crew Passport', visited: 'Visited',
+          play: 'Play', langTitle: 'Language', close: 'Close', mapHint: 'Tap a pin on the airport map to preview',
+          empty: 'No matching games found.', loadErr: 'Could not load games.json.', retry: 'Retry'
+        },
+        ja: {
+          subtitle: 'HKIA 空港アーケードユニバース', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: 'インストール不要・すぐ遊べる航空ミニゲーム15選', search: 'ゲームやコードを検索…',
+          grid: '一覧', map: 'マップ', all: 'すべて', runway: '滑走路・管制', apron: '駐機場',
+          terminal: 'ターミナル', cabin: '客室・その他', passport: 'クルーパスポート', visited: '訪問済',
+          play: 'プレイ', langTitle: '言語', close: '閉じる', mapHint: 'マップ上のピンをタップして選択',
+          empty: '該当するゲームが見つかりません。', loadErr: 'games.json を読み込めませんでした。', retry: '再試行'
+        },
+        'zh-Hant': {
+          subtitle: 'HKIA 機場街機宇宙', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 個航空街機崗位，無需安裝撳開即玩', search: '搜尋遊戲或代號…',
+          grid: '列表', map: '地圖', all: '全部', runway: '跑道/塔台', apron: '停機坪',
+          terminal: '航廈/行李', cabin: '客艙/休閒', passport: '機組護照', visited: '已造訪',
+          play: '開始執勤', langTitle: '語言', close: '關閉', mapHint: '撳地圖上嘅座標點揀選崗位',
+          empty: '找不到相符的遊戲。', loadErr: '無法載入 games.json，請確認檔案位置。', retry: '重試'
+        },
+        'zh-Hans': {
+          subtitle: 'HKIA 机场街机宇宙', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 个航空街机岗位，无需安装点开即玩', search: '搜索游戏或代号…',
+          grid: '列表', map: '地图', all: '全部', runway: '跑道/塔台', apron: '停机坪',
+          terminal: '航站楼/行李', cabin: '客舱/休闲', passport: '机组护照', visited: '已造访',
+          play: '开始执勤', langTitle: '语言', close: '关闭', mapHint: '点击地图上的坐标点选择岗位',
+          empty: '找不到相符的游戏。', loadErr: '无法加载 games.json，请确认文件位置。', retry: '重试'
+        },
+        es: {
+          subtitle: 'Universo Arcade HKIA', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 minijuegos de aviación instantáneos, sin instalar', search: 'Buscar juego o código…',
+          grid: 'Lista', map: 'Mapa', all: 'Todos', runway: 'Pista / ATC', apron: 'Plataforma',
+          terminal: 'Terminal', cabin: 'Cabina y Ocio', passport: 'Pasaporte', visited: 'Jugado',
+          play: 'Jugar', langTitle: 'Idioma', close: 'Cerrar', mapHint: 'Toca un punto del mapa para elegir',
+          empty: 'No se encontraron juegos.', loadErr: 'No se pudo cargar games.json.', retry: 'Reintentar'
+        },
+        'pt-BR': {
+          subtitle: 'Universo Arcade HKIA', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 minijogos de aviação instantâneos, sem instalar', search: 'Buscar jogo ou código…',
+          grid: 'Lista', map: 'Mapa', all: 'Todos', runway: 'Pista / ATC', apron: 'Pátio',
+          terminal: 'Terminal', cabin: 'Cabine', passport: 'Passaporte', visited: 'Visitado',
+          play: 'Jogar', langTitle: 'Idioma', close: 'Fechar', mapHint: 'Toque em um pino no mapa para abrir',
+          empty: 'Nenhum jogo encontrado.', loadErr: 'Falha ao carregar games.json.', retry: 'Tentar novamente'
+        },
+        fr: {
+          subtitle: 'Univers Arcade HKIA', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 mini-jeux aériens instantanés, sans installation', search: 'Chercher un jeu ou code…',
+          grid: 'Liste', map: 'Carte', all: 'Tous', runway: 'Piste / ATC', apron: 'Tarmac',
+          terminal: 'Terminal', cabin: 'Cabine & Fun', passport: 'Passeport', visited: 'Visité',
+          play: 'Jouer', langTitle: 'Langue', close: 'Fermer', mapHint: 'Touchez une épingle sur la carte',
+          empty: 'Aucun jeu trouvé.', loadErr: 'Impossible de charger games.json.', retry: 'Réessayer'
+        },
+        de: {
+          subtitle: 'HKIA Flughafen-Arcade', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 sofort spielbare Luftfahrt-Minispiele', search: 'Spiel oder Code suchen…',
+          grid: 'Liste', map: 'Karte', all: 'Alle', runway: 'Bahn / ATC', apron: 'Vorfeld',
+          terminal: 'Terminal', cabin: 'Kabine & Spaß', passport: 'Crew-Pass', visited: 'Besucht',
+          play: 'Spielen', langTitle: 'Sprache', close: 'Schließen', mapHint: 'Tippe auf einen Pin auf der Karte',
+          empty: 'Keine passenden Spiele gefunden.', loadErr: 'games.json konnte nicht geladen werden.', retry: 'Erneut'
+        },
+        it: {
+          subtitle: 'Universo Arcade HKIA', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 minigiochi aeronautici istantanei senza installare', search: 'Cerca gioco o codice…',
+          grid: 'Lista', map: 'Mappa', all: 'Tutti', runway: 'Pista / ATC', apron: 'Piazzale',
+          terminal: 'Terminal', cabin: 'Cabina', passport: 'Passaporto', visited: 'Visitato',
+          play: 'Gioca', langTitle: 'Lingua', close: 'Chiudi', mapHint: 'Tocca un segnaposto sulla mappa',
+          empty: 'Nessun gioco trovato.', loadErr: 'Impossibile caricare games.json.', retry: 'Riprova'
+        },
+        id: {
+          subtitle: 'Dunia Arkade Bandara HKIA', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 game mini penerbangan instan tanpa instal', search: 'Cari game atau kode…',
+          grid: 'Daftar', map: 'Peta', all: 'Semua', runway: 'Landasan / ATC', apron: 'Apron',
+          terminal: 'Terminal', cabin: 'Kabin & Seru', passport: 'Paspor Kru', visited: 'Dimainkan',
+          play: 'Main', langTitle: 'Bahasa', close: 'Tutup', mapHint: 'Ketuk pin di peta bandara untuk memilih',
+          empty: 'Game tidak ditemukan.', loadErr: 'Gagal memuat games.json.', retry: 'Coba lagi'
+        },
+        th: {
+          subtitle: 'จักรวาลเกมสนามบิน HKIA', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 มินิเกมการบิน เล่นได้ทันทีไม่ต้องติดตั้ง', search: 'ค้นหาเกมหรือรหัส…',
+          grid: 'รายการ', map: 'แผนที่', all: 'ทั้งหมด', runway: 'รันเวย์ / ATC', apron: 'ลานจอด',
+          terminal: 'อาคารผู้โดยสาร', cabin: 'ห้องโดยสาร', passport: 'พาสปอร์ตลูกเรือ', visited: 'เคยเล่น',
+          play: 'เริ่มเล่น', langTitle: 'ภาษา', close: 'ปิด', mapHint: 'แตะหมุดบนแผนที่เพื่อเลือกเกม',
+          empty: 'ไม่พบเกมที่ค้นหา', loadErr: 'ไม่สามารถโหลด games.json ได้', retry: 'ลองอีกครั้ง'
+        },
+        vi: {
+          subtitle: 'Vũ Trụ Game Sân Bay HKIA', heroTitle: 'HKIA Airport Arcade · 15 Stations',
+          heroDesc: '15 mini-game hàng không chơi ngay không cần cài đặt', search: 'Tìm trò chơi hoặc mã…',
+          grid: 'Danh sách', map: 'Bản đồ', all: 'Tất cả', runway: 'Đường băng / ATC', apron: 'Sân đỗ',
+          terminal: 'Nhà ga', cabin: 'Khoang khách', passport: 'Hộ chiếu tổ bay', visited: 'Đã chơi',
+          play: 'Chơi ngay', langTitle: 'Ngôn ngữ', close: 'Đóng', mapHint: 'Chạm ghim trên bản đồ sân bay để chọn',
+          empty: 'Không tìm thấy trò chơi phù hợp.', loadErr: 'Không thể tải games.json.', retry: 'Thử lại'
+        }
+      };
+
+      const validCodes = new Set(LANG_LIST.map(l => l.code));
+
+      function safeGet(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      }
+      function safeSet(key, val) {
+        try { localStorage.setItem(key, val); } catch {}
+      }
+
+      function detectLang() {
+        const qp = new URLSearchParams(location.search).get('lang');
+        if (qp && validCodes.has(qp)) return qp;
+        const saved = safeGet(LANG_KEY);
+        if (saved && validCodes.has(saved)) return saved;
+        const nav = (navigator.language || 'zh-Hant').toLowerCase();
+        if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-mo') || nav.includes('hant')) return 'zh-Hant';
+        if (nav.startsWith('zh')) return 'zh-Hans';
+        if (nav.startsWith('pt')) return 'pt-BR';
+        const short = nav.split('-')[0];
+        if (validCodes.has(short)) return short;
+        return 'en';
+      }
+
+      function getVisited() {
+        try {
+          const arr = JSON.parse(safeGet(VISITED_KEY) || '[]');
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch {
+          return new Set();
+        }
+      }
+      function markVisited(id) {
+        const set = getVisited();
+        set.add(id);
+        safeSet(VISITED_KEY, JSON.stringify([...set]));
+      }
+
+      function esc(str) {
+        return String(str).replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      function pickText(obj, lang) {
+        if (!obj) return '';
+        return obj[lang] || obj.en || obj['zh-Hant'] || Object.values(obj)[0] || '';
+      }
+
+      let lang = detectLang();
+      let games = [];
+      let activeZone = 'all';
+      let viewMode = 'grid';
+      let selectedMapId = 'butter-landing';
+      let loadFailed = false;
+
+      const els = {
+        subtitleText: document.getElementById('subtitleText'),
+        currentLangCode: document.getElementById('currentLangCode'),
+        heroDesc: document.getElementById('heroDesc'),
+        passportLabel: document.getElementById('passportLabel'),
+        passportCount: document.getElementById('passportCount'),
+        passportBar: document.getElementById('passportBar'),
+        searchInput: document.getElementById('searchInput'),
+        viewGridBtn: document.getElementById('viewGridBtn'),
+        viewMapBtn: document.getElementById('viewMapBtn'),
+        zoneBar: document.getElementById('zoneBar'),
+        gameGrid: document.getElementById('gameGrid'),
+        mapPanel: document.getElementById('mapPanel'),
+        mapHintText: document.getElementById('mapHintText'),
+        mapPins: document.getElementById('mapPins'),
+        mapPreview: document.getElementById('mapPreview'),
+        stateBox: document.getElementById('stateBox'),
+        langModal: document.getElementById('langModal'),
+        langModalTitle: document.getElementById('langModalTitle'),
+        langList: document.getElementById('langList'),
+        openLangBtn: document.getElementById('openLangBtn'),
+        closeLangBtn: document.getElementById('closeLangBtn')
+      };
+
+      function getUI() { return UI[lang] || UI.en; }
+
+      function zoneLabel(zone) {
+        const t = getUI();
+        return ({ all: t.all, runway: t.runway, apron: t.apron, terminal: t.terminal, cabin: t.cabin })[zone] || zone;
+      }
+
+      function renderLangModal() {
+        const t = getUI();
+        els.langModalTitle.textContent = t.langTitle;
+        els.closeLangBtn.textContent = t.close;
+        els.langList.innerHTML = LANG_LIST.map(item => `
+          <button class="lang-option ${item.code === lang ? 'active' : ''}" type="button" data-lang="${item.code}">
+            <span>${esc(item.label)}</span>
+            <span class="radio">${item.code === lang ? '✓' : ''}</span>
+          </button>
+        `).join('');
+        els.langList.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            lang = btn.dataset.lang;
+            safeSet(LANG_KEY, lang);
+            document.documentElement.lang = lang;
+            closeModal();
+            renderAll();
+          });
+        });
+      }
+
+      function renderZones() {
+        const zones = ['all', 'runway', 'apron', 'terminal', 'cabin'];
+        els.zoneBar.innerHTML = zones.map(z => `
+          <button class="zone-chip ${activeZone === z ? 'active' : ''}" type="button" data-zone="${z}">
+            ${esc(zoneLabel(z))}
+          </button>
+        `).join('');
+        els.zoneBar.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeZone = btn.dataset.zone;
+            renderZones();
+            renderGames();
+          });
+        });
+      }
+
+      function getFiltered() {
+        const q = els.searchInput.value.trim().toLowerCase();
+        return games.filter(g => {
+          if (activeZone !== 'all' && g.zone !== activeZone) return false;
+          if (!q) return true;
+          const hay = [
+            g.id, g.code,
+            pickText(g.title, lang), pickText(g.title, 'en'), pickText(g.title, 'zh-Hant'),
+            pickText(g.desc, lang)
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      function renderPassport() {
+        const visited = getVisited();
+        const total = games.length || 15;
+        const count = games.filter(g => visited.has(g.id)).length;
+        els.passportCount.textContent = `${count} / ${total}`;
+        els.passportBar.style.width = `${Math.round((count / total) * 100)}%`;
+      }
+
+      function renderMapPreview(filtered) {
+        const t = getUI();
+        let target = games.find(g => g.id === selectedMapId);
+        if (!target || (filtered.length && !filtered.some(g => g.id === target.id))) {
+          target = filtered[0] || games[0];
+          if (target) selectedMapId = target.id;
+        }
+        if (!target) {
+          els.mapPreview.innerHTML = '';
+          return;
+        }
+        const visited = getVisited().has(target.id);
+        els.mapPreview.innerHTML = `
+          <div class="map-preview-info">
+            <div class="card-icon">${esc(target.emoji || '✈️')}</div>
+            <div class="map-preview-text">
+              <p class="map-preview-title">
+                <span>${esc(pickText(target.title, lang))}</span>
+                <span class="gate-code">${esc(target.code || '')}</span>
+                ${visited ? `<span class="visited-dot">${esc(t.visited)}</span>` : ''}
+              </p>
+              <p class="map-preview-desc">${esc(pickText(target.desc, lang))}</p>
+            </div>
+          </div>
+          <a class="go-btn" href="${esc(target.path)}" data-id="${esc(target.id)}">${esc(t.play)} →</a>
+        `;
+        const link = els.mapPreview.querySelector('a');
+        if (link) link.addEventListener('click', () => markVisited(target.id));
+      }
+
+      function renderGames() {
+        const t = getUI();
+        if (loadFailed) {
+          els.gameGrid.innerHTML = '';
+          els.mapPanel.classList.remove('show');
+          els.stateBox.style.display = 'block';
+          els.stateBox.innerHTML = `
+            <div>${esc(t.loadErr)}</div>
+            <button class="retry-btn" id="retryLoadBtn" type="button">${esc(t.retry)}</button>
+          `;
+          document.getElementById('retryLoadBtn').addEventListener('click', loadGames);
+          return;
+        }
+
+        const filtered = getFiltered();
+        const visited = getVisited();
+        renderPassport();
+
+        if (!filtered.length) {
+          els.gameGrid.innerHTML = '';
+          els.mapPanel.classList.remove('show');
+          els.stateBox.style.display = 'block';
+          els.stateBox.textContent = t.empty;
+          return;
+        }
+
+        els.stateBox.style.display = 'none';
+
+        if (viewMode === 'map') {
+          els.gameGrid.innerHTML = '';
+          els.mapPanel.classList.add('show');
+          const allowed = new Set(filtered.map(g => g.id));
+          if (!allowed.has(selectedMapId)) selectedMapId = filtered[0].id;
+
+          els.mapPins.innerHTML = games.map(g => {
+            const x = ((g.map && g.map.x) || 500) / 10;
+            const y = ((g.map && g.map.y) || 310) / 6.2;
+            const isSel = g.id === selectedMapId;
+            const isVis = visited.has(g.id);
+            const isDim = !allowed.has(g.id);
+            return `
+              <button
+                class="map-pin ${isVis ? 'visited' : ''} ${isSel ? 'selected' : ''} ${isDim ? 'dim' : ''}"
+                style="left:${x}%;top:${y}%;"
+                type="button"
+                data-id="${esc(g.id)}"
+                title="${esc(pickText(g.title, lang))}"
+              >
+                <span>${esc(g.emoji || '✈️')}</span>
+                <span class="pin-label">${esc(g.code || '')}</span>
+              </button>
+            `;
+          }).join('');
+
+          els.mapPins.querySelectorAll('.map-pin').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectedMapId = btn.dataset.id;
+              els.mapPins.querySelectorAll('.map-pin').forEach(p => {
+                p.classList.toggle('selected', p.dataset.id === selectedMapId);
+              });
+              renderMapPreview(filtered);
+            });
+          });
+          renderMapPreview(filtered);
+          return;
+        }
+
+        els.mapPanel.classList.remove('show');
+        els.gameGrid.innerHTML = filtered.map(g => `
+          <a class="card" href="${esc(g.path)}" data-id="${esc(g.id)}">
+            <div class="card-top">
+              <div class="card-icon">${esc(g.emoji || '✈️')}</div>
+              <div class="card-meta">
+                ${visited.has(g.id) ? `<span class="visited-dot">✓ ${esc(t.visited)}</span>` : ''}
+                <span class="gate-code">${esc(g.code || '')}</span>
+              </div>
+            </div>
+            <h3 class="card-title">${esc(pickText(g.title, lang))}</h3>
+            <p class="card-desc">${esc(pickText(g.desc, lang))}</p>
+            <div class="card-foot">
+              <span class="zone-tag">${esc(zoneLabel(g.zone))}</span>
+              <span>${esc(t.play)} →</span>
+            </div>
+          </a>
+        `).join('');
+
+        els.gameGrid.querySelectorAll('.card').forEach(a => {
+          a.addEventListener('click', () => markVisited(a.dataset.id));
+        });
+      }
+
+      function renderAll() {
+        const t = getUI();
+        const langObj = LANG_LIST.find(l => l.code === lang) || LANG_LIST[3];
+        document.documentElement.lang = lang;
+        els.subtitleText.textContent = t.subtitle;
+        els.currentLangCode.textContent = langObj.short;
+        els.heroDesc.textContent = t.heroDesc;
+        els.passportLabel.textContent = t.passport;
+        els.searchInput.placeholder = t.search;
+        els.viewGridBtn.textContent = `☰ ${t.grid}`;
+        els.viewMapBtn.textContent = `🗺 ${t.map}`;
+        els.viewGridBtn.classList.toggle('active', viewMode === 'grid');
+        els.viewMapBtn.classList.toggle('active', viewMode === 'map');
+        els.mapHintText.textContent = t.mapHint;
+        renderZones();
+        renderGames();
+      }
+
+      function openModal() {
+        renderLangModal();
+        els.langModal.classList.add('open');
+      }
+      function closeModal() {
+        els.langModal.classList.remove('open');
+      }
+
+      async function loadGames() {
+        loadFailed = false;
+        try {
+          const res = await fetch('./games.json', { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          games = Array.isArray(data) ? data : [];
+        } catch {
+          loadFailed = true;
+        }
+        renderAll();
+      }
+
+      els.openLangBtn.addEventListener('click', openModal);
+      els.closeLangBtn.addEventListener('click', closeModal);
+      els.langModal.addEventListener('click', e => { if (e.target === els.langModal) closeModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+      els.searchInput.addEventListener('input', renderGames);
+      els.viewGridBtn.addEventListener('click', () => { viewMode = 'grid'; renderAll(); });
+      els.viewMapBtn.addEventListener('click', () => { viewMode = 'map'; renderAll(); });
+
+      // Refresh visited badges on back-navigation (bfcache on iOS Safari)
+      window.addEventListener('pageshow', () => { if (games.length) renderGames(); });
+
+      loadGames();
+    })();
+  </script>
+</body>
+</html>
